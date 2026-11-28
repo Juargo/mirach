@@ -31,6 +31,9 @@ extension OpenAPIMirachAPI {
                 throw IngestaError.serverFailure
             case .serviceUnavailable:
                 throw IngestaError.catalogUnavailable
+            case .forbidden:
+                // Needs Plus; the plans screen will handle it.
+                throw APIError.badStatus(403)
             case .undocumented(let statusCode, _):
                 throw APIError.badStatus(statusCode)
             }
@@ -82,6 +85,9 @@ extension OpenAPIMirachAPI {
                 throw IngestaError.serverFailure
             case .serviceUnavailable:
                 throw IngestaError.catalogUnavailable
+            case .forbidden:
+                // Needs Plus; the plans screen will handle it.
+                throw APIError.badStatus(403)
             case .undocumented(let statusCode, _):
                 throw APIError.badStatus(statusCode)
             }
