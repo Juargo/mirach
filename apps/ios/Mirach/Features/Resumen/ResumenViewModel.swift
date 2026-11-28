@@ -22,6 +22,9 @@ final class ResumenViewModel {
     /// Months with movements, most recent first. Empty until loaded or if that call failed:
     /// the summary does not depend on it.
     private(set) var periodos: [Periodo] = []
+    /// PLA-09: "Tu prueba Plus termina en 3 días". `nil` outside the notice period and while the
+    /// plan is unknown: the summary does not depend on it.
+    private(set) var avisoFinDePrueba: String?
 
     private let api: any MirachAPI
     /// The month asked for; `nil` lets the API choose the latest one (first load).
@@ -43,8 +46,10 @@ final class ResumenViewModel {
         requested = nil
         state = .loading
         async let months = fetchPeriodos()
+        async let plan: Void = fetchPlan()
         await fetch(periodo: nil)
         if let months = await months { periodos = months }
+        await plan
     }
 
     /// "Reintentar": the same query that failed, again.
@@ -60,6 +65,7 @@ final class ResumenViewModel {
         guard case .loaded(let current) = state else { return await retry() }
         await fetch(periodo: current.periodo, keepingContentOnFailure: true)
         if let months = await fetchPeriodos() { periodos = months }
+        await fetchPlan()
     }
 
     func select(_ periodo: Periodo) async {
@@ -87,6 +93,12 @@ final class ResumenViewModel {
             guard mine == generation, !keepingContentOnFailure else { return }
             if let failure = Self.failure(for: error) { state = .failed(failure) }
         }
+    }
+
+    private func fetchPlan() async {
+        // A failed check keeps what was known: the notice is not worth an error.
+        guard let plan = try? await api.plan() else { return }
+        avisoFinDePrueba = PlanEstado.avisoFinDePrueba(plan)
     }
 
     private func fetchPeriodos() async -> [Periodo]? {

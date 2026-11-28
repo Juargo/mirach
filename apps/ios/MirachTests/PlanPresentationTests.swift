@@ -133,3 +133,59 @@ struct PerfilPlanTests {
         #expect(viewModel.plan == FakeMirachAPI.planLanzamiento)
     }
 }
+
+/// PLA-09: "Tu prueba Plus termina en 3 días" on the home screen.
+@MainActor
+struct AvisoFinDePruebaTests {
+    private func trial(aviso: Int?, vigente: Bool = true, origen: PlanCuenta.Origen? = .prueba) -> PlanCuenta {
+        PlanCuenta(
+            esPlus: vigente, origen: origen, venceEn: nil, renueva: false, producto: nil, tienda: nil,
+            prueba: .init(venceEn: Date(timeIntervalSince1970: 1_800_000_000), vigente: vigente, avisoDiasRestantes: aviso),
+            fundador: nil
+        )
+    }
+
+    @Test func saysHowManyDaysAreLeft() {
+        #expect(PlanEstado.avisoFinDePrueba(trial(aviso: 3)) == "Tu prueba Plus termina en 3 días")
+        #expect(PlanEstado.avisoFinDePrueba(trial(aviso: 1)) == "Tu prueba Plus termina en 1 día")
+    }
+
+    @Test func saysNothingOutsideTheNoticePeriodOrWithoutATrial() {
+        #expect(PlanEstado.avisoFinDePrueba(trial(aviso: nil)) == nil)
+        #expect(PlanEstado.avisoFinDePrueba(FakeMirachAPI.planLanzamiento) == nil)
+    }
+
+    @Test func theSummaryLoadsTheNoticeWithTheMonth() async {
+        let api = FakeMirachAPI(resumenResult: .success(SampleData.mes("2026-09")))
+        api.setPlanResults([.success(trial(aviso: 2))])
+        let viewModel = ResumenViewModel(api: api)
+        #expect(viewModel.avisoFinDePrueba == nil)
+
+        await viewModel.load()
+
+        #expect(viewModel.avisoFinDePrueba == "Tu prueba Plus termina en 2 días")
+    }
+
+    @Test func aFailedPlanShowsNoNoticeAndKeepsTheSummary() async {
+        let api = FakeMirachAPI(resumenResult: .success(SampleData.mes("2026-09")))
+        api.setPlanResults([.failure(APIError.badStatus(503))])
+        let viewModel = ResumenViewModel(api: api)
+
+        await viewModel.load()
+
+        #expect(viewModel.avisoFinDePrueba == nil)
+        #expect(viewModel.state == .loaded(SampleData.mes("2026-09")))
+    }
+
+    @Test func aRefreshUpdatesTheNotice() async {
+        let api = FakeMirachAPI(resumenResult: .success(SampleData.mes("2026-09")))
+        api.setPlanResults([.success(trial(aviso: 1)), .success(trial(aviso: nil, vigente: false, origen: nil))])
+        let viewModel = ResumenViewModel(api: api)
+
+        await viewModel.load()
+        #expect(viewModel.avisoFinDePrueba == "Tu prueba Plus termina en 1 día")
+        await viewModel.refresh()
+
+        #expect(viewModel.avisoFinDePrueba == nil)
+    }
+}

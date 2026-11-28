@@ -23,6 +23,12 @@ extension PlanEstado {
         self.init(titulo: "Mirach Plus", detalle: Self.detalle(plan, timeZone: timeZone))
     }
 
+    /// PLA-09: the home screen notice, only inside the notice period the API computes.
+    static func avisoFinDePrueba(_ plan: PlanCuenta) -> String? {
+        guard let dias = plan.prueba?.avisoDiasRestantes else { return nil }
+        return "Tu prueba Plus termina en \(dias) \(dias == 1 ? "día" : "días")"
+    }
+
     private static func detalle(_ plan: PlanCuenta, timeZone: TimeZone) -> String? {
         let fecha = plan.venceEn.map { Format.dayMonthYear($0, timeZone: timeZone) }
         switch plan.origen {
