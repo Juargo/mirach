@@ -176,6 +176,8 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
     private var guardarPerfilPresupuestoResults: [Result<PerfilPresupuesto, any Error>] = []
     private var _guardarPerfilPresupuestoCalls: [PerfilPredefinido] = []
     private var _perfilPresupuestoGate: Gate?
+    private var planResults: [Result<PlanCuenta, any Error>] = [.success(FakeMirachAPI.planLanzamiento)]
+    private var _planCalls = 0
 
     init(
         versionResult: Result<VersionInfo, any Error> = .success(VersionInfo(version: "0", commit: "0")),
@@ -543,6 +545,28 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
         }
         await gate?.wait()
         return try result.get()
+    }
+
+    // MARK: plan
+
+    /// Plus for everyone, as while billing is not turned on.
+    static let planLanzamiento = PlanCuenta(
+        esPlus: true, origen: .lanzamiento, venceEn: nil, renueva: false, producto: nil, tienda: nil,
+        prueba: nil, fundador: nil
+    )
+
+    /// Answers for the next `plan()` calls, in order; the last one repeats.
+    func setPlanResults(_ results: [Result<PlanCuenta, any Error>]) {
+        lock.withLock { planResults = results }
+    }
+
+    var planCalls: Int { lock.withLock { _planCalls } }
+
+    func plan() async throws -> PlanCuenta {
+        try lock.withLock {
+            _planCalls += 1
+            return planResults.count > 1 ? planResults.removeFirst() : planResults[0]
+        }.get()
     }
 
     // MARK: cartolas subidas
