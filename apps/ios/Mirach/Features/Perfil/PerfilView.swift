@@ -109,6 +109,7 @@ struct PerfilView: View {
         case .loaded:
             nameSection
             if let email = viewModel.email { emailSection(email) }
+            if let plan = viewModel.plan { planSection(PlanEstado(plan)) }
             budgetProfileRow
             if viewModel.showsLinkSection { linkSection }
             if viewModel.showsMergeSection || viewModel.mergeResultMessage != nil || viewModel.mergeFailureMessage != nil {
@@ -206,6 +207,23 @@ struct PerfilView: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("perfil.email")
+    }
+
+    private func planSection(_ estado: PlanEstado) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            SectionLabel(PlanEstado.sectionTitle)
+            Text(estado.titulo)
+                .mirachText(.cuerpo)
+                .foregroundStyle(Color.Mirach.Base.foreground)
+            if let detalle = estado.detalle {
+                Text(detalle)
+                    .mirachText(.etiqueta)
+                    .foregroundStyle(Color.Mirach.Base.mutedForeground)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("perfil.plan")
     }
 
     /// "Respalda tus datos": only for an anonymous account, only the providers the server offers.
