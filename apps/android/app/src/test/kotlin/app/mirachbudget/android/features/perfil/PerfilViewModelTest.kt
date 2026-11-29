@@ -6,6 +6,7 @@ import app.mirachbudget.android.core.networking.ConfirmationRejectedException
 import app.mirachbudget.android.core.networking.Consentimientos
 import app.mirachbudget.android.core.networking.CurrentUser
 import app.mirachbudget.android.core.networking.InvalidNameException
+import app.mirachbudget.android.core.networking.PlanCuenta
 import app.mirachbudget.android.core.networking.SessionExpiredException
 import app.mirachbudget.android.core.session.Session
 import app.mirachbudget.android.core.session.SessionController
@@ -26,6 +27,7 @@ import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -770,5 +772,62 @@ class PerfilViewModelTest {
         assertEquals("Consentimiento revocado", PerfilMessages.REVOKED)
         assertEquals("Problema de conexión. Revisa tu conexión e inténtalo de nuevo.", PerfilMessages.revoke(Failure.Connection))
         assertEquals("No pudimos revocar el consentimiento. Inténtalo de nuevo.", PerfilMessages.revoke(Failure.Server))
+    }
+
+    // --- plan (PLA-04)
+
+    private val plus = PlanCuenta(
+        esPlus = true,
+        origen = PlanCuenta.Origen.Lanzamiento,
+        venceEn = null,
+        renueva = false,
+        producto = null,
+        tienda = null,
+        prueba = null,
+        fundador = null,
+    )
+
+    @Test
+    fun thePlanIsReadWithPerfil() = runTest {
+        assertNull(state.plan)
+        api.onPlan = { plus }
+
+        loaded()
+
+        assertEquals(plus, state.plan)
+        assertEquals(1, api.planCalls)
+    }
+
+    @Test
+    fun thePlanSectionIsHiddenWhenItsRequestFailsAndPerfilLoadsAnyway() = runTest {
+        api.onPlan = { throw IOException("offline") }
+
+        loaded()
+
+        assertNull(state.plan)
+        assertEquals(LoadState.Loaded, state.load)
+        assertEquals("Ana", state.nombre)
+    }
+
+    @Test
+    fun aRefreshReadsThePlanAgainAndAFailedOneKeepsWhatWasKnown() = runTest {
+        api.onPlan = { plus }
+        loaded()
+        val free = plus.copy(esPlus = false, origen = null)
+        api.onPlan = { free }
+
+        vm.load()
+        assertEquals(free, state.plan)
+
+        api.onPlan = { throw ApiException(503) }
+        vm.load()
+        assertEquals(free, state.plan)
+    }
+
+    @Test
+    fun cancellingWhileThePlanIsOutIsNotSwallowed() = runTest {
+        api.onPlan = { throw CancellationException("left the screen") }
+
+        assertThrows(CancellationException::class.java) { runBlocking { loaded() } }
     }
 }

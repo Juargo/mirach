@@ -7,6 +7,7 @@ import app.mirachbudget.android.core.networking.ConfirmationRejectedException
 import app.mirachbudget.android.core.networking.CurrentUser
 import app.mirachbudget.android.core.networking.InvalidNameException
 import app.mirachbudget.android.core.networking.MirachApi
+import app.mirachbudget.android.core.networking.PlanCuenta
 import app.mirachbudget.android.core.networking.SessionExpiredException
 import app.mirachbudget.android.core.session.SessionController
 import java.io.IOException
@@ -81,6 +82,8 @@ class PerfilViewModel(
         val cartolasConsent: Boolean? = null,
         val isConfirmingRevocation: Boolean = false,
         val revoke: RevokeState = RevokeState.Idle,
+        /** `null` while the plan is unknown (loading, or its request failed): the section is not shown. */
+        val plan: PlanCuenta? = null,
     ) {
         val canRevoke: Boolean get() = cartolasConsent == true && revoke != RevokeState.Revoking && !isBusyWithSession
 
@@ -123,6 +126,7 @@ class PerfilViewModel(
         if (_state.value.save == SaveState.Saving) return
         loadUser()
         refreshConsent()
+        refreshPlan()
     }
 
     private suspend fun loadUser() {
@@ -172,6 +176,20 @@ class PerfilViewModel(
             }
             _state.update { it.copy(save = next) }
         }
+    }
+
+    // --- plan (PLA-04)
+
+    /** Refreshed with Perfil; a failure keeps what was known and never blocks the rest of the screen. */
+    private suspend fun refreshPlan() {
+        val plan = try {
+            api.plan()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return
+        }
+        _state.update { it.copy(plan = plan) }
     }
 
     // --- statement consent (PRI-06)

@@ -25,6 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -52,6 +53,7 @@ import app.mirachbudget.android.features.perfil.PerfilViewModel.RevokeState
 import app.mirachbudget.android.features.perfil.PerfilViewModel.SaveState
 import app.mirachbudget.android.features.categorias.CenteredMessage
 import app.mirachbudget.android.features.categorias.Loading
+import app.mirachbudget.android.features.plan.PlanEstado
 import kotlinx.coroutines.launch
 
 /** "Perfil": edit the name, see the email, revoke the statement consent, sign out, delete the account. */
@@ -113,6 +115,8 @@ fun PerfilRoute(
                     )
                     state.email?.let { EmailSection(it) }
                     PresupuestoRow(onClick = { openedPresupuesto = true })
+                    // Hidden while the plan is unknown (loading, or its request failed).
+                    state.plan?.let { PlanSection(PlanEstado.of(it)) }
                     // Hidden while the status is unknown (loading, or its request failed).
                     state.cartolasConsent?.let { inForce ->
                         ConsentSection(state = state, inForce = inForce, onRevoke = viewModel::askRevokeConsent)
@@ -192,6 +196,19 @@ private fun EmailSection(email: String) {
         Text("Correo", style = MirachTextStyles.etiqueta, color = MirachTheme.colors.base.mutedForeground)
         // Read only. It may be Apple's private relay address.
         Text(email, style = MirachTextStyles.cuerpo, color = MirachTheme.colors.base.foreground)
+    }
+}
+
+@Composable
+private fun PlanSection(estado: PlanEstado) {
+    // One element for TalkBack: the title of the section, the plan and its detail read together.
+    Column(
+        Modifier.testTag("perfil.plan").semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(MirachSpacing.xs),
+    ) {
+        Text(PlanEstado.SECTION_TITLE, style = MirachTextStyles.etiqueta, color = MirachTheme.colors.base.mutedForeground)
+        Text(estado.titulo, style = MirachTextStyles.cuerpo, color = MirachTheme.colors.base.foreground)
+        estado.detalle?.let { Text(it, style = MirachTextStyles.etiqueta, color = MirachTheme.colors.base.mutedForeground) }
     }
 }
 

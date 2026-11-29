@@ -2,6 +2,7 @@ package app.mirachbudget.android.core.formatting
 
 import app.mirachbudget.android.core.networking.Periodo
 import java.time.Instant
+import java.time.ZoneId
 import java.time.ZoneOffset
 
 /**
@@ -71,6 +72,15 @@ object Format {
     fun shortDate(instant: Instant): String {
         val date = instant.atOffset(ZoneOffset.UTC)
         return "${date.dayOfMonth} ${shortMonthNames[date.monthValue - 1]}"
+    }
+
+    /**
+     * `15 ene 2027`, read in the person's time zone: for instants such as a renewal, not for the
+     * statement days [shortDate] reads in UTC.
+     */
+    fun dayMonthYear(instant: Instant, zone: ZoneId = ZoneId.systemDefault()): String {
+        val date = instant.atZone(zone)
+        return "${date.dayOfMonth} ${shortMonthNames[date.monthValue - 1]} ${date.year}"
     }
 
     private fun signed(amount: Long, positiveSign: String, negativeSign: String): String = when {
