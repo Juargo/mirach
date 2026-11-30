@@ -16,6 +16,8 @@ enum AppEnvironment {
     static let passwordLoginArgument = "-uiTestPasswordLogin"
     /// With the stub: the person has not accepted the statement-processing consent (PRI-02) yet.
     static let noCartolasConsentArgument = "-uiTestNoCartolasConsent"
+    /// With the stub: the free account has already used the banks its plan allows (IMP-24).
+    static let bankLimitArgument = "-uiTestBankLimit"
     /// Debug builds only: `-uiTestFixturePath <file>` makes the Subir screen offer a button that
     /// picks that file, because XCUITest cannot drive the system document picker.
     static let fixturePathArgument = "-uiTestFixturePath"
@@ -63,7 +65,8 @@ enum AppEnvironment {
             )
             let api = StubMirachAPI(
                 passwordLoginEnabled: arguments.contains(passwordLoginArgument),
-                consent: StubConsent(inForce: !arguments.contains(noCartolasConsentArgument))
+                consent: StubConsent(inForce: !arguments.contains(noCartolasConsentArgument)),
+                bankLimitReached: arguments.contains(bankLimitArgument)
             )
             let subir = SubirCartolaViewModel(api: api, staging: staging)
             let session = SessionController(api: api, store: stubStore)
@@ -163,11 +166,15 @@ struct StubMirachAPI: MirachAPI {
     /// Whether the `cartolas` consent is in force; `-uiTestNoCartolasConsent` starts without it.
     var consent = StubConsent(inForce: true)
 
+    /// `-uiTestBankLimit`: the account already uses the banks the free plan allows.
+    var bankLimitReached = false
+
     /// The free plan with the Fundador purchase on sale, so UI tests can open the plans screen.
     func plan() async throws -> PlanCuenta {
         PlanCuenta(
             esPlus: false, origen: nil, venceEn: nil, renueva: false, producto: nil, tienda: nil,
-            prueba: nil, fundador: PlanCuenta.Fundador(cuposTotales: 100, cuposDisponibles: 40)
+            prueba: nil, fundador: PlanCuenta.Fundador(cuposTotales: 100, cuposDisponibles: 40),
+            bancos: bankLimitReached ? .init(maximo: 2, usados: ["Banco de Chile", "BancoEstado"]) : nil
         )
     }
 

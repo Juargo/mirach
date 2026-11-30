@@ -88,6 +88,36 @@ struct PlanAPITests {
         }
     }
 
+    @Test func mapsTheBanksOfTheFreePlan() async throws {
+        let transport = FakeTransport.json(#"""
+        {"plan":"gratis","origen":null,"venceEn":null,"renueva":false,"producto":null,"tienda":null,
+         "prueba":null,"fundador":null,"bancos":{"maximo":2,"usados":["Banco de Chile","BancoEstado"]}}
+        """#)
+
+        let plan = try await makeAPI(transport).plan()
+
+        #expect(plan.bancos == .init(maximo: 2, usados: ["Banco de Chile", "BancoEstado"]))
+        #expect(!plan.esPlus)
+        #expect(plan.fundador == nil)
+    }
+
+    @Test func mapsNoBanksWithPlusAndWhenTheFieldIsAbsent() async throws {
+        let withNull = FakeTransport.json(
+            #"{"plan":"plus","origen":"suscripcion","venceEn":null,"renueva":true,"producto":"plus_anual","tienda":"app_store","prueba":null,"fundador":null,"bancos":null}"#
+        )
+        let absent = FakeTransport.json(
+            #"{"plan":"plus","origen":"suscripcion","venceEn":null,"renueva":true,"producto":"plus_anual","tienda":"app_store","prueba":null,"fundador":null}"#
+        )
+
+        let first = try await makeAPI(withNull).plan()
+        let second = try await makeAPI(absent).plan()
+
+        #expect(first.bancos == nil)
+        #expect(second.bancos == nil)
+        #expect(first == second)
+        #expect(first.producto == "plus_anual")
+    }
+
     @Test func treatsA401AsAnExpiredSessionAndNotifiesOnce() async {
         let expiry = Expiry()
         let transport = FakeTransport.json(#"{"message":"x","code":"SESION_INVALIDA"}"#, status: .unauthorized)

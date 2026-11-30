@@ -73,6 +73,9 @@ final class SubirCartolaViewModel {
     private(set) var state: State = .preparando
     /// Grows by one with every finished import: lets the signed-in shell reload the Resumen.
     private(set) var importsCompleted = 0
+    /// The banks of a free account, from `GET /api/plan`; `nil` while unknown and with Plus. It
+    /// belongs to the account, so only the end of the session drops it.
+    private(set) var freePlanBanks: PlanCuenta.Bancos?
 
     private(set) var catalog: CatalogState = .loading
     /// What the person changed, `rowIndex` to `categoriaId`. Only touched rows are in here.
@@ -427,7 +430,16 @@ final class SubirCartolaViewModel {
     /// checked again when the flow opens.
     func endSession() {
         clear()
+        freePlanBanks = nil
         state = .preparando
+    }
+
+    /// Reads the plan to know the banks of the account. The flow never depends on it: a failed
+    /// read keeps what was known and shows nothing.
+    func refreshPlan() async {
+        let mine = generation
+        guard let plan = try? await api.plan(), mine == generation else { return }
+        freePlanBanks = plan.bancos
     }
 
     // MARK: internals
@@ -465,6 +477,8 @@ final class SubirCartolaViewModel {
             clear()
             importsCompleted += 1
             state = .exito(summary)
+            // The import may have used one more bank; the result never waits on or fails with this.
+            await refreshPlan()
         } catch {
             guard mine == generation else { return }
             await failImport(error, sentEdits: !edits.isEmpty)

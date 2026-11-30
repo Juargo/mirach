@@ -31,6 +31,13 @@ struct PlanCuenta: Equatable, Sendable {
         var cuposDisponibles: Int
     }
 
+    /// The banks of a free account (IMP-24, S15): how many it can import from and which count.
+    struct Bancos: Equatable, Sendable {
+        var maximo: Int
+        /// Names, in the order the API gives them.
+        var usados: [String]
+    }
+
     var esPlus: Bool
     /// `nil` on the free plan.
     var origen: Origen?
@@ -44,4 +51,6 @@ struct PlanCuenta: Equatable, Sendable {
     var prueba: Prueba?
     /// `nil` when the Fundador plan is not on sale.
     var fundador: Fundador?
+    /// `nil` with Plus, which has no bank limit.
+    var bancos: Bancos? = nil
 }
