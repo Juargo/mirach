@@ -25,6 +25,7 @@ export function registrarPlan(
         producto: plan.producto,
         tienda: plan.tienda,
         fundador: plan.fundador,
+        bancos: plan.bancos,
         prueba:
           plan.prueba === null
             ? null

@@ -24,6 +24,18 @@ export interface ILimiteBancos {
   ): Promise<Result<T, PlanPlusRequeridoError>>;
 }
 
+/** Los bancos que cuentan para una cuenta gratis y su máximo (S16). */
+export interface BancosPlanGratis {
+  readonly maximo: number;
+  /** Los primeros `maximo` bancos de la cuenta, en orden de importación. */
+  readonly usados: string[];
+}
+
+/** Lo que `GET /api/plan` necesita del límite de bancos. */
+export interface IBancosPlanGratis {
+  bancosDeLaCuenta(userId: string): Promise<BancosPlanGratis>;
+}
+
 /** Sin límite: para los flujos que no pasan por un plan (scripts del dueño). */
 export const SIN_LIMITE_BANCOS: ILimiteBancos = {
   verificar: () => Promise.resolve(Result.ok(undefined)),
@@ -38,7 +50,9 @@ export const SIN_LIMITE_BANCOS: ILimiteBancos = {
  * bancos no se tocan ni se ocultan (PLA-07); solo no se puede importar más de
  * ellos. Con Plus no hay límite.
  */
-export class LimiteBancosPlanGratis implements ILimiteBancos {
+export class LimiteBancosPlanGratis
+  implements ILimiteBancos, IBancosPlanGratis
+{
   constructor(
     private readonly verificadorPlus: IVerificadorPlus,
     private readonly bancos: IBancosImportadosReader,
@@ -71,6 +85,15 @@ export class LimiteBancosPlanGratis implements ILimiteBancos {
         ? Result.fail(limite.getError())
         : Result.ok(await asegurar());
     });
+  }
+
+  /**
+   * Los bancos que cuentan para la cuenta, por la misma regla que el límite de
+   * la importación. No decide si la cuenta tiene Plus: quien llama lo sabe.
+   */
+  async bancosDeLaCuenta(userId: string): Promise<BancosPlanGratis> {
+    const usados = await this.bancos.bancosEnOrdenDeImportacion(userId);
+    return { maximo: this.maximo, usados: usados.slice(0, this.maximo) };
   }
 
   private async verificarGratis(

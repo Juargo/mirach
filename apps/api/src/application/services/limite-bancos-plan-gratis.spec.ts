@@ -154,4 +154,49 @@ describe('LimiteBancosPlanGratis (IMP-24)', () => {
       expect(reader.bancosEnOrdenDeImportacion).not.toHaveBeenCalled();
     });
   });
+
+  describe('bancosDeLaCuenta (S16)', () => {
+    it('lista los bancos que cuentan, en orden, con el máximo', async () => {
+      const { reader, limite } = crear({ bancos: ['BCI', 'Santander'] });
+
+      expect(await limite.bancosDeLaCuenta('user-1')).toEqual({
+        maximo: 2,
+        usados: ['BCI', 'Santander'],
+      });
+      expect(reader.bancosEnOrdenDeImportacion).toHaveBeenCalledExactlyOnceWith(
+        'user-1',
+      );
+    });
+
+    it('con menos bancos que el máximo, y sin ninguno, lista solo los usados', async () => {
+      expect(
+        await crear({ bancos: ['BCI'] }).limite.bancosDeLaCuenta('user-1'),
+      ).toEqual({ maximo: 2, usados: ['BCI'] });
+      expect(await crear({}).limite.bancosDeLaCuenta('user-1')).toEqual({
+        maximo: 2,
+        usados: [],
+      });
+    });
+
+    it('quien usó más bancos que el máximo ve solo los primeros', async () => {
+      const { limite } = crear({
+        bancos: ['BCI', 'Santander', 'BancoEstado'],
+      });
+
+      expect((await limite.bancosDeLaCuenta('user-1')).usados).toEqual([
+        'BCI',
+        'Santander',
+      ]);
+    });
+
+    it('no cambia el límite de la importación: el tercer banco sigue rechazado', async () => {
+      const { limite } = crear({ bancos: ['BCI', 'Santander'] });
+      await limite.bancosDeLaCuenta('user-1');
+
+      expect((await limite.verificar('user-1', 'BancoEstado')).isFail()).toBe(
+        true,
+      );
+      expect((await limite.verificar('user-1', 'BCI')).isOk()).toBe(true);
+    });
+  });
 });

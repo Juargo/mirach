@@ -3411,6 +3411,54 @@ extension Components {
         ///
         /// - Remark: Generated from `#/components/schemas/PlanResponse`.
         internal struct PlanResponse: Codable, Hashable, Sendable {
+            /// The banks of the free plan (IMP-24): lets the app explain the limit before the file is chosen. null with Plus, which has no limit.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PlanResponse/bancos`.
+            internal struct bancosPayload: Codable, Hashable, Sendable {
+                /// Banks the free plan imports statements from (IMP-24, S15).
+                ///
+                /// - Remark: Generated from `#/components/schemas/PlanResponse/bancos/maximo`.
+                internal var maximo: Swift.Int
+                /// Names of the banks that count for the account: the first `maximo` banks it imported from, by the creation of their first account, in that order. The account of hand-registered movements is not a bank. Importing from any other bank needs Plus.
+                ///
+                /// - Remark: Generated from `#/components/schemas/PlanResponse/bancos/usados`.
+                internal var usados: [Swift.String]
+                /// Creates a new `bancosPayload`.
+                ///
+                /// - Parameters:
+                ///   - maximo: Banks the free plan imports statements from (IMP-24, S15).
+                ///   - usados: Names of the banks that count for the account: the first `maximo` banks it imported from, by the creation of their first account, in that order. The account of hand-registered movements is not a bank. Importing from any other bank needs Plus.
+                internal init(
+                    maximo: Swift.Int,
+                    usados: [Swift.String]
+                ) {
+                    self.maximo = maximo
+                    self.usados = usados
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case maximo
+                    case usados
+                }
+                internal init(from decoder: any Swift.Decoder) throws {
+                    let container = try decoder.container(keyedBy: CodingKeys.self)
+                    self.maximo = try container.decode(
+                        Swift.Int.self,
+                        forKey: .maximo
+                    )
+                    self.usados = try container.decode(
+                        [Swift.String].self,
+                        forKey: .usados
+                    )
+                    try decoder.ensureNoAdditionalProperties(knownKeys: [
+                        "maximo",
+                        "usados"
+                    ])
+                }
+            }
+            /// The banks of the free plan (IMP-24): lets the app explain the limit before the file is chosen. null with Plus, which has no limit.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PlanResponse/bancos`.
+            internal var bancos: Components.Schemas.PlanResponse.bancosPayload?
             /// Seats of the Fundador plan, a one-time purchase that gives Plus for life (PLA-10). null when it is not on sale.
             ///
             /// - Remark: Generated from `#/components/schemas/PlanResponse/fundador`.
@@ -3573,6 +3621,7 @@ extension Components {
             /// Creates a new `PlanResponse`.
             ///
             /// - Parameters:
+            ///   - bancos: The banks of the free plan (IMP-24): lets the app explain the limit before the file is chosen. null with Plus, which has no limit.
             ///   - fundador: Seats of the Fundador plan, a one-time purchase that gives Plus for life (PLA-10). null when it is not on sale.
             ///   - origen: Where Plus comes from: a store subscription, the trial granted by the API, the lifetime grant of a tester, the Fundador purchase, or `lanzamiento` while billing is not turned on yet and every account has Plus. With more than one in force, the one that lasts longest. null on the free plan.
             ///   - plan: Plan in force for the session user (PLA-01).
@@ -3582,6 +3631,7 @@ extension Components {
             ///   - tienda: Store that bills the subscription, where the user cancels it (PLA-04). null for any other origin.
             ///   - venceEn: When Plus ends (ISO-8601 UTC timestamp): the renewal date of a subscription that renews, or the last day of a cancelled subscription or a trial. null on the free plan and when Plus never expires.
             internal init(
+                bancos: Components.Schemas.PlanResponse.bancosPayload? = nil,
                 fundador: Components.Schemas.PlanResponse.fundadorPayload? = nil,
                 origen: Components.Schemas.PlanResponse.origenPayload? = nil,
                 plan: Components.Schemas.PlanResponse.planPayload,
@@ -3591,6 +3641,7 @@ extension Components {
                 tienda: Components.Schemas.PlanResponse.tiendaPayload? = nil,
                 venceEn: Swift.String? = nil
             ) {
+                self.bancos = bancos
                 self.fundador = fundador
                 self.origen = origen
                 self.plan = plan
@@ -3601,6 +3652,7 @@ extension Components {
                 self.venceEn = venceEn
             }
             internal enum CodingKeys: String, CodingKey {
+                case bancos
                 case fundador
                 case origen
                 case plan
@@ -3612,6 +3664,10 @@ extension Components {
             }
             internal init(from decoder: any Swift.Decoder) throws {
                 let container = try decoder.container(keyedBy: CodingKeys.self)
+                self.bancos = try container.decodeIfPresent(
+                    Components.Schemas.PlanResponse.bancosPayload.self,
+                    forKey: .bancos
+                )
                 self.fundador = try container.decodeIfPresent(
                     Components.Schemas.PlanResponse.fundadorPayload.self,
                     forKey: .fundador
@@ -3645,6 +3701,7 @@ extension Components {
                     forKey: .venceEn
                 )
                 try decoder.ensureNoAdditionalProperties(knownKeys: [
+                    "bancos",
                     "fundador",
                     "origen",
                     "plan",
