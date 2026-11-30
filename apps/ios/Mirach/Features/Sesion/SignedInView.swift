@@ -5,6 +5,8 @@ struct SignedInView: View {
     enum Tab: Hashable { case resumen, movimientos, subir, categorias, perfil }
 
     let environment: AppEnvironment.Dependencies
+    /// The signed-in account: the store sells in its name.
+    let userId: String
     @State private var selection = Tab.resumen
     @State private var versionViewModel: ApiVersionViewModel
     /// Bumped after each import so the Resumen reloads the new data.
@@ -16,8 +18,9 @@ struct SignedInView: View {
     /// categories (Resumen, a bucket detail, Categorías, the review of a statement) reads again.
     @State private var catalogRevision = 0
 
-    init(environment: AppEnvironment.Dependencies) {
+    init(environment: AppEnvironment.Dependencies, userId: String) {
         self.environment = environment
+        self.userId = userId
         _versionViewModel = State(initialValue: ApiVersionViewModel(api: environment.api))
     }
 
@@ -29,7 +32,8 @@ struct SignedInView: View {
                 reloadToken: resumenReload,
                 catalogRevision: catalogRevision,
                 onCatalogChange: catalogChanged,
-                onUploadStatement: { selection = .subir }
+                onUploadStatement: { selection = .subir },
+                planes: planes
             )
             .tabItem { Label("Resumen", systemImage: "chart.pie") }
             .tag(Tab.resumen)
@@ -63,7 +67,8 @@ struct SignedInView: View {
                 ),
                 api: environment.api,
                 // A new profile changes every month's targets: the Resumen reads again.
-                onBudgetProfileSaved: statementsChanged
+                onBudgetProfileSaved: statementsChanged,
+                planes: planes
             )
                 .tabItem { Label("Perfil", systemImage: "person.crop.circle") }
                 .tag(Tab.perfil)
@@ -83,6 +88,17 @@ struct SignedInView: View {
     private func statementsChanged() {
         resumenReload += 1
         movimientosReload += 1
+    }
+
+    /// `nil` when this build cannot sell: no screen links to the plans.
+    private var planes: PlanesAccess? {
+        environment.purchases.map { purchases in
+            PlanesAccess(purchases: purchases, userId: userId) {
+                // Plus lifts the limits on months, banks, categories and profiles.
+                statementsChanged()
+                catalogChanged()
+            }
+        }
     }
 
     private func catalogChanged() {

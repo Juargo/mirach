@@ -120,6 +120,16 @@ Si el servidor rechaza la clave (401 `API_KEY_INVALIDA`) se muestra la misma pan
 - **iPhone físico:** firma automática con el equipo `SUX4J95Z5F`; funciona con tu Apple ID del dispositivo. Para repetir la primera autorización (con nombre) revoca la app en Ajustes > tu nombre > Contraseña y seguridad > Inicia sesión con Apple.
 - **Sin red ni Apple ID:** las pruebas de interfaz usan los argumentos `-uiTestStubbedClient`, `-uiTestSavedSession` (arranca con sesión guardada) y `-uiTestMissingAPIKey` (simula la clave vacía) y `-uiTestPasswordLogin` (enciende el formulario de correo; el stub acepta `revisor@example.com` / `correcta`).
 
+### Planes y compras (PLA-03, PLA-05, PLA-10)
+
+- **Quién decide el plan:** el API. La app nunca lee el plan del SDK de la tienda: pregunta `GET /api/plan` y solo usa la tienda para vender y restaurar.
+- **RevenueCat (ADR-012):** `Core/Compras/PlusPurchases.swift` es lo que la app necesita de la tienda y `RevenueCatPurchases` lo implementa. La clave pública del SDK (`appl_...`) está en `project.yml` como `REVENUECAT_API_KEY` y llega a `Info.plist`; no es un secreto. Sin esa clave la app no muestra ningún enlace a los planes.
+- **Identidad:** el SDK se configura con el id interno de la cuenta de Mirach (`appUserID`), nunca de forma anónima, y cada compra o restauración lo vuelve a comprobar. El webhook del API busca la cuenta por ese id; una compra sin él quedaría sin dueño. Al terminar la sesión el SDK olvida la cuenta.
+- **Pantalla «Planes»:** se abre desde «Ver planes» en Perfil y desde el aviso de fin de prueba del Resumen (PLA-09). Muestra el plan de la cuenta, lo que puede comprar y «Restaurar compras». Qué se ofrece: en el plan gratis y durante la prueba, anual, mensual y Fundador; durante el lanzamiento (Plus gratis para todos) solo Fundador; con una suscripción activa o Plus de por vida, nada. El Fundador deja de ofrecerse cuando el API informa cero cupos.
+- **Después de comprar:** el API se entera por el webhook de RevenueCat, que llega unos segundos después. La app vuelve a leer el plan hasta 6 veces, cada 2 segundos; si todavía no cambió, avisa que Plus puede tardar unos minutos en activarse, sin tratarlo como error.
+- **Productos:** `plus_mensual`, `plus_anual` y `plus_fundador`, los mismos ids de App Store Connect, dentro del offering marcado como actual en RevenueCat.
+- **Cliente de prueba:** con `-uiTestStubbedClient` la cuenta está en el plan gratis con cupos de Fundador y la tienda es `StubPlusPurchases` (precios fijos, restaurar no encuentra compras).
+
 ### Subir cartola (T5a)
 
 - **Archivo:** el selector del sistema (`.fileImporter`) limitado a `.xlsx` y `.pdf`. Antes de llamar al API se valida la extensión y los 10 MB; si pasa, se copia a una carpeta temporal propia (`tmp/cartolas/<uuid>/`) con acceso *security-scoped*, porque `commit` necesita el archivo otra vez. La copia se borra al terminar la importación, al descartar, al cambiar de archivo, al cerrar sesión y al arrancar la app (restos de una ejecución interrumpida).
@@ -207,6 +217,8 @@ apps/ios/
     Features/DetalleBucket/ Detalle de bucket: vista, view model, hoja de reclasificación e íconos
     Features/Categorias/    Categorías y Detalle de categoría: vistas, view models, selector de íconos y textos
     Features/Perfil/        Perfil: vista (con la pantalla de eliminar cuenta), view model y textos
+    Features/Plan/          Planes: textos del plan, pantalla de planes y su view model
+    Core/Compras/           lo que la app necesita de la tienda (PlusPurchases) y su adaptador de RevenueCat
     Features/SubirCartola/  Subir cartola: vista, view model (máquina de estados) y textos
     Core/Staging/        copia temporal del archivo elegido y reglas de validación
     Core/Formatting/     formatos del catálogo (dinero, puntos base, meses), sin depender del idioma del dispositivo

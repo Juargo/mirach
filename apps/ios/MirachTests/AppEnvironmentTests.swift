@@ -147,4 +147,26 @@ struct AppEnvironmentTests {
         #expect(staging.purges == 1)
         #expect(live.staging as AnyObject === staging)
     }
+
+    // MARK: purchases
+
+    @Test func endingTheSessionMakesTheStoreForgetTheAccount() async {
+        let purchases = FakePlusPurchases()
+        let live = AppEnvironment.make(
+            arguments: [], apiKey: "k", store: InMemorySessionStore(session: saved), purchases: purchases
+        )
+        #expect(live.purchases as AnyObject === purchases)
+
+        live.session.signOut()
+        // The store is told from a task of its own.
+        for _ in 0..<100 where purchases.calls.isEmpty { await Task.yield() }
+
+        #expect(purchases.calls == [.sessionEnded])
+    }
+
+    @Test func theStubbedLaunchSellsFromTheStubStore() {
+        let stubbed = AppEnvironment.make(arguments: [AppEnvironment.stubbedClientArgument])
+
+        #expect(stubbed.purchases is StubPlusPurchases)
+    }
 }

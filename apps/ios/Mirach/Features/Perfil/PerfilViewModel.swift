@@ -184,7 +184,8 @@ final class PerfilViewModel {
         await plan
     }
 
-    private func loadPlan() async {
+    /// Also called when the plans screen reports a purchase.
+    func loadPlan() async {
         do {
             plan = try await api.plan()
         } catch {
