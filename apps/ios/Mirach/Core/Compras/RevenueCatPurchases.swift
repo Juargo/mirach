@@ -12,6 +12,8 @@ final class RevenueCatPurchases: PlusPurchases {
     private static let logger = Logger(subsystem: "app.mirachbudget.ios", category: "purchases")
 
     private let apiKey: String
+    /// The log out of the session that just ended, while it is still on its way.
+    private var ending: Task<Void, Never>?
 
     init(apiKey: String) {
         self.apiKey = apiKey
@@ -67,6 +69,16 @@ final class RevenueCatPurchases: PlusPurchases {
     }
 
     func sessionEnded() async {
+        let previous = ending
+        let task = Task {
+            await previous?.value
+            await self.logOut()
+        }
+        ending = task
+        await task.value
+    }
+
+    private func logOut() async {
         guard Purchases.isConfigured, !Purchases.shared.isAnonymous else { return }
         do {
             _ = try await Purchases.shared.logOut()
@@ -77,6 +89,9 @@ final class RevenueCatPurchases: PlusPurchases {
 
     /// Makes the SDK act for `userId`: configures it on first use, switches user afterwards.
     private func identify(_ userId: String) async throws {
+        // A log out still on its way must land first: landing later, it would leave the SDK
+        // without an account right before a purchase.
+        await ending?.value
         guard Purchases.isConfigured else {
             Purchases.configure(with: Configuration.Builder(withAPIKey: apiKey).with(appUserID: userId).build())
             return
