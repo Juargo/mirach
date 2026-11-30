@@ -16,9 +16,9 @@ extension OpenAPIMirachAPI {
                 throw APIError.badStatus(400)
             case .unauthorized(let unauthorized):
                 throw rejection(code: try unauthorized.body.json.code, sentToken: sentToken)
-            case .forbidden:
-                // Needs Plus; the plans screen will handle it.
-                throw APIError.badStatus(403)
+            case .forbidden(let forbidden):
+                // A month outside the free plan window (S14): the screens offer the plans.
+                throw APIError.plusRequired(message: try forbidden.body.json.message)
             case .undocumented(let statusCode, _):
                 throw APIError.badStatus(statusCode)
             }
@@ -60,8 +60,13 @@ extension OpenAPIMirachAPI {
             case .notFound:
                 throw ReclasificarError.movementNotFound
             // 403/503 only come with `aplicarAParecidos` (CLA-03); the app never applies to an
-            // internal category because `parecidos` offers nothing there.
-            case .forbidden:
+            // internal category because `parecidos` offers nothing there. The 403 that can come is
+            // a month outside the free plan window (S14).
+            case .forbidden(let forbidden):
+                // The body was never read here: one the app cannot read keeps the generic status.
+                if let body = try? forbidden.body.json, body.code == .PLAN_PLUS_REQUERIDO {
+                    throw APIError.plusRequired(message: body.message)
+                }
                 throw APIError.badStatus(403)
             case .serviceUnavailable:
                 throw APIError.badStatus(503)
@@ -97,9 +102,9 @@ extension OpenAPIMirachAPI {
                 throw APIError.badStatus(503)
             case .unauthorized(let unauthorized):
                 throw rejection(code: try unauthorized.body.json.code, sentToken: sentToken)
-            case .forbidden:
-                // Needs Plus; the plans screen will handle it.
-                throw APIError.badStatus(403)
+            case .forbidden(let forbidden):
+                // A month outside the free plan window (S14): the screens offer the plans.
+                throw APIError.plusRequired(message: try forbidden.body.json.message)
             case .undocumented(let statusCode, _):
                 throw APIError.badStatus(statusCode)
             }

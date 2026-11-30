@@ -74,6 +74,8 @@ struct DetalleBucketView: View {
             .padding(.top, 48)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("detalle.loading")
+        case .failed(.plusRequired):
+            PlusRequiredNote()
         case .failed(let failure):
             VStack(spacing: MirachSpacing.m) {
                 Text(DetalleBucketPresentation.failureMessage(failure))

@@ -10,6 +10,8 @@ final class ResumenViewModel {
         case connection
         /// The server answered with something the app cannot use (5xx, unexpected body).
         case server
+        /// 403 `PLAN_PLUS_REQUERIDO`: the month is outside the free plan window (S14). Retrying cannot help.
+        case plusRequired
     }
 
     enum State: Equatable {
@@ -111,6 +113,7 @@ final class ResumenViewModel {
         switch error {
         case is CancellationError: nil
         case APIError.sessionExpired: nil
+        case APIError.plusRequired: .plusRequired
         case let error as URLError where error.code == .cancelled: nil
         case is URLError: .connection
         default: .server

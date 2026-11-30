@@ -6,6 +6,7 @@ struct PlanesRoute: Hashable {}
 /// What a screen needs to open the plans. Screens receive `nil` when this build cannot sell,
 /// and then show no link.
 struct PlanesAccess {
+    let api: any MirachAPI
     let purchases: any PlusPurchases
     let userId: String
     /// The account got Plus: the shell makes every screen read again, since the limits are gone.

@@ -31,9 +31,10 @@ extension OpenAPIMirachAPI {
             case .badRequest:
                 // The app only sends ids it built itself: a bug, not a user error.
                 throw APIError.badStatus(400)
-            case .forbidden:
-                // Only a custom profile needs Plus, and the app sends predefined ones.
-                throw APIError.badStatus(403)
+            case .forbidden(let forbidden):
+                // Only a custom profile needs Plus and the app sends predefined ones, but the
+                // contract declares it: the screen offers the plans if it ever comes.
+                throw APIError.plusRequired(message: try forbidden.body.json.message)
             case .unauthorized(let unauthorized):
                 throw rejection(code: try unauthorized.body.json.code, sentToken: sentToken)
             case .undocumented(let statusCode, _):

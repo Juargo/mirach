@@ -82,6 +82,7 @@ struct PerfilPresupuestoView: View {
                     .mirachText(.etiqueta)
                     .foregroundStyle(Color.Mirach.Feedback.errorText)
                     .accessibilityIdentifier("perfilPresupuesto.saveError")
+                PlusRequiredAction(for: message)
             }
             Button {
                 Task { await viewModel.save() }

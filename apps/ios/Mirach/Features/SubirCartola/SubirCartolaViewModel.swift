@@ -37,6 +37,9 @@ final class SubirCartolaViewModel {
         case rejected(message: String)
         case temporarilyUnavailable
         case accountProblem
+        /// 403 `PLAN_PLUS_REQUERIDO`: the bank is outside the first banks of a free account (S15).
+        /// The server's text, which may explain the limit. The file stays for another try (with Plus).
+        case plusRequired(message: String)
         case connection
         case server
     }
@@ -45,6 +48,8 @@ final class SubirCartolaViewModel {
         case temporarilyUnavailable
         /// Permanent: retrying cannot help.
         case accountProblem
+        /// 403 `PLAN_PLUS_REQUERIDO` (S15): the same answer as the preview, nothing was saved.
+        case plusRequired(message: String)
         case connection
         case server
 
@@ -517,6 +522,9 @@ final class SubirCartolaViewModel {
         case IngestaError.rejected(let message): state = .errorPrevia(.rejected(message: message))
         case IngestaError.catalogUnavailable: state = .errorPrevia(.temporarilyUnavailable)
         case IngestaError.catalogIncomplete: state = .errorPrevia(.accountProblem)
+        // S15: a bank over the free plan's limit. The file stays, so «Reintentar» works once the account has Plus.
+        case APIError.plusRequired(let message):
+            state = .errorPrevia(.plusRequired(message: PlusRequired.uploadMessage(server: message)))
         // The file and password stay: once accepted, the same preview runs again.
         case IngestaError.consentRequired: state = .consentimiento(failed: false)
         case is URLError, is CancellationError: state = .errorPrevia(.connection)
@@ -554,6 +562,9 @@ final class SubirCartolaViewModel {
             clear()
             state = .inicial(message: Self.unreadableCopyMessage)
         case IngestaError.catalogIncomplete: state = .errorImportacion(.accountProblem)
+        // S15: nothing was saved; the file stays for a retry with Plus or a fresh start.
+        case APIError.plusRequired(let message):
+            state = .errorImportacion(.plusRequired(message: PlusRequired.uploadMessage(server: message)))
         // The file and password stay: once accepted, the preview runs again before any commit.
         case IngestaError.consentRequired: state = .consentimiento(failed: false)
         case IngestaError.catalogUnavailable: state = .errorImportacion(.temporarilyUnavailable)

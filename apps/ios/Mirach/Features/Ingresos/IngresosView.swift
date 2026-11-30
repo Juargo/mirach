@@ -46,6 +46,8 @@ struct IngresosView: View {
             .padding(.top, 48)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("ingresos.loading")
+        case .failed(.plusRequired):
+            PlusRequiredNote()
         case .failed(let failure):
             VStack(spacing: MirachSpacing.m) {
                 Text(failure == .connection

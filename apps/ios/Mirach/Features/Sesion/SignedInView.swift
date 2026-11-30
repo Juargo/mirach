@@ -73,6 +73,8 @@ struct SignedInView: View {
                 .tabItem { Label("Perfil", systemImage: "person.crop.circle") }
                 .tag(Tab.perfil)
         }
+        // Every screen that can get "Esta función es parte de Mirach Plus." reads the way to the plans here.
+        .environment(\.planesAccess, planes)
         .onChange(of: environment.subir.importsCompleted) { statementsChanged() }
         // After a merge the account has new statements, movements and categories: everything reads again.
         .onChange(of: environment.session.mergeRevision) {
@@ -93,7 +95,7 @@ struct SignedInView: View {
     /// `nil` when this build cannot sell: no screen links to the plans.
     private var planes: PlanesAccess? {
         environment.purchases.map { purchases in
-            PlanesAccess(purchases: purchases, userId: userId) {
+            PlanesAccess(api: environment.api, purchases: purchases, userId: userId) {
                 // Plus lifts the limits on months, banks, categories and profiles.
                 statementsChanged()
                 catalogChanged()

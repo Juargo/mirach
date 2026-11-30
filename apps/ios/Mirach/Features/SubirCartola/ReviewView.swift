@@ -380,6 +380,7 @@ struct CategorySheet<CreateForm: View>: View {
                             .foregroundStyle(Color.Mirach.Feedback.errorText)
                             .padding(.bottom, MirachSpacing.m)
                             .accessibilityIdentifier("\(idPrefix).sheet.notice")
+                        PlusRequiredAction(for: notice).padding(.bottom, MirachSpacing.m)
                     }
                     Button { showingForm = true } label: {
                         HStack {

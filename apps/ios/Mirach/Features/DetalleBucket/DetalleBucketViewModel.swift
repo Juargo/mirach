@@ -11,6 +11,8 @@ final class DetalleBucketViewModel {
         case connection
         /// The server answered with something the app cannot use (5xx, unexpected body).
         case server
+        /// 403 `PLAN_PLUS_REQUERIDO`: the month is outside the free plan window (S14). Retrying cannot help.
+        case plusRequired
     }
 
     enum State: Equatable {
@@ -214,6 +216,7 @@ final class DetalleBucketViewModel {
         switch error {
         case is CancellationError: nil
         case APIError.sessionExpired: nil
+        case APIError.plusRequired: .plusRequired
         case let error as URLError where error.code == .cancelled: nil
         case is URLError: .connection
         default: .server
@@ -364,6 +367,9 @@ final class DetalleBucketViewModel {
             await fetch(periodo: periodo, keepingContentOnFailure: true)
         case APIError.sessionExpired, is CancellationError:
             break
+        case APIError.plusRequired:
+            // The month is outside the free plan window (S14): the sheet stays open to leave or buy Plus.
+            sheetNotice = PlusRequired.message
         case is URLError:
             sheetNotice = "No pudimos mover el movimiento. Revisa tu conexión e inténtalo de nuevo."
         default:

@@ -110,6 +110,9 @@ struct ResumenView: View {
             .padding(.top, 48)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("resumen.loading")
+        case .failed(.plusRequired):
+            // The month is Plus: the sheet of the plans is the one the notice and Perfil already use.
+            PlusRequiredNote()
         case .failed(let failure):
             ErrorBlock(failure: failure) { Task { await viewModel.retry() } }
         case .loaded(let mes):
@@ -178,7 +181,7 @@ private struct ErrorBlock: View {
     private var message: String {
         switch failure {
         case .connection: "Problema de conexión. Revisa tu conexión e inténtalo de nuevo."
-        case .server: "No pudimos cargar el resumen. Inténtalo de nuevo en unos segundos."
+        case .server, .plusRequired: "No pudimos cargar el resumen. Inténtalo de nuevo en unos segundos."
         }
     }
 }

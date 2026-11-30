@@ -44,6 +44,7 @@ enum DetalleCategoriaPresentation {
         case CategoriaError.invalidIcon: errors.icon = "Elige un ícono válido de la lista"
         case CategoriaError.isInternal: errors.general = protectedMessage
         case CategoriaError.rejected(let message): errors.general = message
+        case APIError.plusRequired: errors.general = PlusRequired.message
         case is URLError, is CancellationError:
             errors.general = "No pudimos guardar los cambios. Revisa tu conexión e inténtalo de nuevo."
         default: errors.general = "No pudimos guardar los cambios. Inténtalo de nuevo."
@@ -60,6 +61,7 @@ enum DetalleCategoriaPresentation {
         case PatronError.duplicate, PatronError.duplicateOf: errors.pattern = "Ya tienes un patrón con ese texto"
         case PatronError.invalidMatchType: errors.pattern = "Ese tipo de coincidencia no es válido"
         case PatronError.rejected(let message): errors.general = message
+        case APIError.plusRequired: errors.general = PlusRequired.message
         case is URLError, is CancellationError:
             errors.general = "No pudimos guardar el patrón. Revisa tu conexión e inténtalo de nuevo."
         default: errors.general = "No pudimos guardar el patrón. Inténtalo de nuevo."
@@ -69,6 +71,7 @@ enum DetalleCategoriaPresentation {
 
     static func deleteFailure(_ error: any Error, what: String) -> String {
         switch error {
+        case APIError.plusRequired: PlusRequired.message
         case is URLError, is CancellationError:
             "No pudimos eliminar \(what). Revisa tu conexión e inténtalo de nuevo."
         default: "No pudimos eliminar \(what). Inténtalo de nuevo."
