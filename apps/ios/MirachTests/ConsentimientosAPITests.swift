@@ -73,8 +73,8 @@ struct ConsentimientosAPITests {
         #expect(transport.requests.first?.path == "/api/consentimientos")
         let body = try #require(transport.bodies.first)
         let json = try #require(try JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: String])
-        #expect(json == ["tipo": "cartolas", "version": "2026-11-03"])
-        #expect(LegalDocuments.version == "2026-11-03")
+        #expect(json == ["tipo": "cartolas", "version": "2026-12-01"])
+        #expect(LegalDocuments.version == "2026-12-01")
     }
 
     @Test func acceptingSendsAnExpiredSessionThroughTheSingleRelay() async {

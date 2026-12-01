@@ -69,7 +69,7 @@ Play Console > **Política y programas > Contenido de la app** (App content). Fu
 | **Política de privacidad** | URL activa: `https://mirachbudget.app/privacidad`. **[BLOQUEA: landing]**. La página actual solo describe el inicio de sesión con Apple y la app de iPhone: **hay que actualizarla** para cubrir Android y el inicio de sesión con Google (qué recibimos de Google: ID de usuario, nombre y correo) antes de enviarla. Google exige la política en la ficha y dentro de la app (T12 agrega el enlace dentro de la app). |
 | **Acceso a la app** (App access) | «Todas o algunas funciones están restringidas». Agrega instrucciones de acceso (hasta cinco conjuntos): *«Toca "Acceso con correo", ingresa el correo y la contraseña de la cuenta de revisión y pulsa Ingresar.»* con el correo y la contraseña de la cuenta de revisión (ADR-051; las credenciales están en el gestor del dueño, **no** en este repositorio). Indica que la cuenta es de uso exclusivo de revisión. |
 | **Anuncios** | **No**, la app no contiene anuncios. |
-| **Clasificación de contenido** | Completa el cuestionario de la categoría «Utilidad, productividad, comunicación u otra» (no es juego, sin violencia ni contenido sexual, sin apuestas, sin compras): resultado esperado «para todos». Sin cuestionario la app queda «Sin clasificar» y puede retirarse. |
+| **Clasificación de contenido** | Completa el cuestionario de la categoría «Utilidad, productividad, comunicación u otra» (no es juego, sin violencia ni contenido sexual, sin apuestas; sin compras mientras la app no venda Mirach Plus: cuando salga la pantalla de planes, vuelve a responderlo declarando las compras de bienes digitales): resultado esperado «para todos». Sin cuestionario la app queda «Sin clasificar» y puede retirarse. |
 | **Público objetivo** | **18 años o más** únicamente (finanzas personales); así no aplica la política de Familias. |
 | **Funciones financieras** (Financial features) | Obligatoria para todas las apps, también en pistas de prueba ([Help 13849271](https://support.google.com/googleplay/android-developer/answer/13849271)). Mirach no ofrece préstamos, banca, pagos ni asesoría: marca que **no ofrece funciones financieras** y certifícalo. *(Decisión de interpretación: Mirach analiza gastos del usuario sin mover dinero; si Play pide otra categoría, responde según lo que ofrece la app.)* |
 | **Seguridad de los datos** | Ver sección 6. |
@@ -92,6 +92,14 @@ Play Console > Contenido de la app > **Seguridad de los datos**. Borrador basado
 | Información personal | **Dirección de correo electrónico** | Cifrado en la base de datos (AES-256-GCM, ADR-013). |
 | Información personal | **ID de usuario** | Identificador de cuenta. |
 | Información financiera | **Otra información financiera** | Movimientos de las cartolas que sube el usuario (fecha, descripción cifrada, monto, banco) y categorías. No se piden números de tarjeta ni credenciales bancarias. |
+
+**Cuando la app venda Mirach Plus** (compras con el SDK de RevenueCat, ADR-012), agrega esta fila antes de publicar esa versión. Fuente: [documentación de RevenueCat para el formulario](https://www.revenuecat.com/docs/platform-resources/google-platform-resources/google-plays-data-safety).
+
+| Categoría | Tipo | Detalle |
+| --- | --- | --- |
+| Información financiera | **Historial de compras** | Lo recopila RevenueCat junto con el id interno de la cuenta. «Recopilado», **no** compartido (RevenueCat valida las compras por cuenta nuestra y no hay integraciones suyas con terceros), procesamiento efímero **No**, **obligatorio** (no se puede desactivar), finalidades **Funcionalidad de la app** y **Estadísticas**. |
+
+El **ID de usuario** ya declarado suma entonces la finalidad **Estadísticas**. No se declaran identificadores de dispositivo ni de publicidad: la app no usa integraciones de RevenueCat que los lean. La política de privacidad ya nombra a RevenueCat.
 
 No recopila: ubicación, contactos, fotos o videos, audio, historial de navegación, identificadores de dispositivo o publicidad, datos de salud, ni mensajes. Los archivos de cartola se procesan en el servidor para extraer movimientos; confirma en la política si se conservan los archivos originales.
 
