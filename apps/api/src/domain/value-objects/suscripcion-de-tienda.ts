@@ -9,6 +9,7 @@ import {
  * compras al consultarlo (ADR-012 §2), reducida a lo que el API necesita.
  */
 export interface SuscripcionDeTienda {
+  /** Id del producto en el proveedor; no es el identificador de la tienda. */
   readonly producto: string;
   readonly tienda: TiendaSuscripcion;
   /** El proveedor dice que hoy da acceso. */

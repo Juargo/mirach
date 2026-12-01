@@ -30,6 +30,7 @@ const guardada = (
 ): SuscripcionPorVencer => ({
   userId,
   estado: EstadoSuscripcion.Activa,
+  producto: 'plus_mensual',
   venceEn: new Date(AHORA.getTime() + 2 * HORA),
   ...cambios,
 });
@@ -128,6 +129,20 @@ describe('ReconciliarSuscripcionesUseCase', () => {
         },
       },
     ]);
+  });
+
+  it('conserva el producto guardado: la tienda informa su id interno, no el de la tienda', async () => {
+    const { aplicadas, useCase } = crear(
+      [guardada('user-1', { producto: 'plus_anual' })],
+      { 'user-1': Result.ok([deTienda({ producto: 'prod1a2b3c4d5e' })]) },
+    );
+
+    await useCase.execute();
+
+    expect(aplicadas).toHaveLength(1);
+    expect(aplicadas[0].cambio).toMatchObject({
+      suscripcion: { producto: 'plus_anual' },
+    });
   });
 
   it('el id del evento es distinto por cuenta', async () => {

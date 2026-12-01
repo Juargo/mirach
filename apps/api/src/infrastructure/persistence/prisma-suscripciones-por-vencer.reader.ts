@@ -20,12 +20,13 @@ export class PrismaSuscripcionesPorVencerReader implements ISuscripcionesPorVenc
         venceEn: { gte: desde, lte: hasta },
         estado: { not: EstadoSuscripcion.Vencida },
       },
-      select: { userId: true, estado: true, venceEn: true },
+      select: { userId: true, estado: true, producto: true, venceEn: true },
       orderBy: [{ venceEn: 'asc' }, { userId: 'asc' }],
     });
     return filas.map((fila) => ({
       userId: fila.userId,
       estado: fila.estado as EstadoSuscripcion,
+      producto: fila.producto,
       venceEn: fila.venceEn,
     }));
   }

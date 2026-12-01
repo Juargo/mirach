@@ -71,15 +71,30 @@ describe('reconciliación de suscripciones (integración, S17)', () => {
     await prisma.$disconnect();
   });
 
-  it('el lector devuelve solo userId, estado y fecha de las no vencidas dentro de la ventana', async () => {
+  it('el lector devuelve solo userId, estado, producto y fecha de las no vencidas dentro de la ventana', async () => {
     const filas = (await lector.entre(en(-72), en(24))).filter((fila) =>
       fila.userId.startsWith(RUN_ID),
     );
 
     expect(filas).toEqual([
-      { userId: ids.ayer, estado: 'en_gracia', venceEn: en(-24) },
-      { userId: ids.dentro, estado: 'activa', venceEn: en(5) },
-      { userId: ids.limite, estado: 'activa', venceEn: en(24) },
+      {
+        userId: ids.ayer,
+        estado: 'en_gracia',
+        producto: 'plus_mensual',
+        venceEn: en(-24),
+      },
+      {
+        userId: ids.dentro,
+        estado: 'activa',
+        producto: 'plus_mensual',
+        venceEn: en(5),
+      },
+      {
+        userId: ids.limite,
+        estado: 'activa',
+        producto: 'plus_mensual',
+        venceEn: en(24),
+      },
     ]);
   });
 

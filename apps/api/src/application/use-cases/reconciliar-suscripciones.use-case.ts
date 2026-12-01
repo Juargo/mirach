@@ -80,7 +80,9 @@ export class ReconciliarSuscripcionesUseCase {
         {
           tipo: 'suscripcion',
           usuarios: [guardada.userId],
-          suscripcion: nueva,
+          // La API v2 informa el id interno del producto en el proveedor, no
+          // el de la tienda: se conserva el que ya estaba guardado.
+          suscripcion: { ...nueva, producto: guardada.producto },
           ocurridoEn: ahora,
         },
       );

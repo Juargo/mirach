@@ -4,6 +4,8 @@ import type { EstadoSuscripcion } from '../../domain/value-objects/plan';
 export interface SuscripcionPorVencer {
   readonly userId: string;
   readonly estado: EstadoSuscripcion;
+  /** Identificador del producto en la tienda, tal como quedó guardado. */
+  readonly producto: string;
   readonly venceEn: Date;
 }
 
