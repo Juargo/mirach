@@ -861,6 +861,19 @@ describe('loadEnv — cobro de Plus y webhook de RevenueCat (ADR-012, ADR-015)',
     expect(env.PLUS_TRIAL_DAYS).toBe(30);
     expect(env.REVENUECAT_WEBHOOK_SECRET).toBeUndefined();
     expect(env.REVENUECAT_FUNDADOR_PRODUCT_ID).toBeUndefined();
+    expect(env.REVENUECAT_API_KEY).toBeUndefined();
+    expect(env.REVENUECAT_PROJECT_ID).toBeUndefined();
+  });
+
+  it('la clave y el proyecto de la reconciliación son opcionales y se recortan', () => {
+    const env = loadEnv({
+      ...baseDevSource,
+      REVENUECAT_API_KEY: ' sk_abc ',
+      REVENUECAT_PROJECT_ID: ' proj1 ',
+    });
+
+    expect(env.REVENUECAT_API_KEY).toBe('sk_abc');
+    expect(env.REVENUECAT_PROJECT_ID).toBe('proj1');
   });
 
   it('parsea la fecha de activación con su zona y los demás valores', () => {
