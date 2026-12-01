@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { Prisma } from '@prisma/client';
 import { createPrismaClient } from '../src/infrastructure/persistence/create-prisma-client';
 import { loadEnv } from '../src/config/env';
 import { PrismaDerechosPlusWriter } from '../src/infrastructure/persistence/prisma-derechos-plus.writer';
@@ -368,6 +369,61 @@ describe('PrismaDerechosPlusWriter (integración)', () => {
 
       expect(resultado).toBe('usuario_desconocido');
       expect(await leerSuscripcion(beto)).not.toBeNull();
+    });
+
+    it('si la cuenta que absorbió es absorbida mientras el evento espera, llega a la que sobrevive', async () => {
+      const intermedia = `${RUN_ID}-intermedia`;
+      await prisma.user.create({
+        data: { id: intermedia, nombre: intermedia },
+      });
+      await prisma.cuentaAbsorbida.create({
+        data: { id: absorbida, destinoId: intermedia },
+      });
+      const bloquear = (tx: Prisma.TransactionClient, id: string) =>
+        tx.$queryRaw(
+          Prisma.sql`SELECT "id" FROM "User" WHERE "id" = ${id} FOR UPDATE`,
+        );
+
+      let evento: Promise<string> | undefined;
+      await prisma.$transaction(async (tx) => {
+        // A merge of `intermedia` into `beto`, holding both rows as it does.
+        await bloquear(tx, beto);
+        await bloquear(tx, intermedia);
+        evento = writer.aplicar(
+          eventoId(),
+          suscripcion({ usuarios: [absorbida] }),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        await tx.cuentaAbsorbida.updateMany({
+          where: { destinoId: intermedia },
+          data: { destinoId: beto },
+        });
+        await tx.cuentaAbsorbida.create({
+          data: { id: intermedia, destinoId: beto },
+        });
+        await tx.user.delete({ where: { id: intermedia } });
+      });
+
+      expect(await evento).toBe('aplicado');
+      expect(await leerSuscripcion(beto)).not.toBeNull();
+    });
+
+    it('eventos simultáneos que nombran las mismas cuentas en otro orden no se bloquean entre sí', async () => {
+      // `absorbida` stands for `ana`, which sorts before `beto`.
+      await absorber(ana);
+
+      const resultados = await Promise.allSettled(
+        Array.from({ length: 10 }, (_, i) =>
+          writer.aplicar(
+            eventoId(),
+            suscripcion({
+              usuarios: i % 2 === 0 ? [beto, absorbida] : [ana, beto],
+            }),
+          ),
+        ),
+      );
+
+      expect(resultados.filter((r) => r.status === 'rejected')).toEqual([]);
     });
 
     it('un id que nunca fue de una cuenta sigue sin escribir nada', async () => {

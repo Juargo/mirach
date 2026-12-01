@@ -16,6 +16,27 @@ type Tx = Prisma.TransactionClient;
 
 const FUNDADOR = MotivoPermiso.Fundador;
 
+/** A merge committed while the transaction waited for its locks. */
+class CuentasCambiaron extends Error {}
+
+/** Merges are rare; a third consecutive one on the same accounts is not expected. */
+const MAX_INTENTOS = 3;
+
+/**
+ * The accounts `ids` stand for, without repeats: first the ones named by their
+ * own id, in the order given, then the ones reached through a merge.
+ */
+function cuentasDe(
+  cuentaDe: ReadonlyMap<string, string>,
+  ids: readonly string[],
+): string[] {
+  const directas = ids.filter((id) => cuentaDe.get(id) === id);
+  const porFusion = ids
+    .map((id) => cuentaDe.get(id))
+    .filter((id): id is string => id !== undefined);
+  return [...new Set([...directas, ...porFusion])];
+}
+
 /**
  * PrismaDerechosPlusWriter — applies one store event to the stored Plus
  * entitlements (ADR-012 §1, ADR-015 §5).
@@ -33,76 +54,111 @@ const FUNDADOR = MotivoPermiso.Fundador;
 export class PrismaDerechosPlusWriter implements IDerechosPlusWriter {
   constructor(private readonly prisma: PrismaClient) {}
 
-  aplicar(
+  async aplicar(
     eventoId: string,
     cambio: CambioDerechosAplicable,
   ): Promise<ResultadoCambioDerechos> {
-    return this.prisma.$transaction(async (tx) => {
-      if (cambio.tipo === 'transferencia') {
-        return this.transferir(tx, eventoId, cambio);
-      }
-
-      const [userId] = await this.bloquearCuentas(tx, cambio.usuarios);
-      if (userId === undefined) {
-        return 'usuario_desconocido';
-      }
-      if (!(await this.registrarEvento(tx, eventoId))) {
-        return 'duplicado';
-      }
-      if (cambio.tipo === 'suscripcion') {
-        return this.guardarSuscripcion(
-          tx,
-          userId,
-          cambio.suscripcion,
-          cambio.ocurridoEn,
+    for (let intento = 1; ; intento += 1) {
+      try {
+        return await this.prisma.$transaction((tx) =>
+          this.enTransaccion(tx, eventoId, cambio),
         );
+      } catch (error) {
+        if (!(error instanceof CuentasCambiaron) || intento === MAX_INTENTOS) {
+          throw error;
+        }
       }
-      return cambio.tipo === 'fundador_otorgado'
-        ? this.otorgarFundador(tx, userId, cambio.ocurridoEn, cambio.sandbox)
-        : this.revocarFundador(tx, userId, cambio.ocurridoEn);
-    });
+    }
+  }
+
+  private async enTransaccion(
+    tx: Tx,
+    eventoId: string,
+    cambio: CambioDerechosAplicable,
+  ): Promise<ResultadoCambioDerechos> {
+    if (cambio.tipo === 'transferencia') {
+      return this.transferir(tx, eventoId, cambio);
+    }
+
+    const cuentaDe = await this.bloquearCuentas(tx, cambio.usuarios);
+    const [userId] = cuentasDe(cuentaDe, cambio.usuarios);
+    if (userId === undefined) {
+      return 'usuario_desconocido';
+    }
+    if (!(await this.registrarEvento(tx, eventoId))) {
+      return 'duplicado';
+    }
+    if (cambio.tipo === 'suscripcion') {
+      return this.guardarSuscripcion(
+        tx,
+        userId,
+        cambio.suscripcion,
+        cambio.ocurridoEn,
+      );
+    }
+    return cambio.tipo === 'fundador_otorgado'
+      ? this.otorgarFundador(tx, userId, cambio.ocurridoEn, cambio.sandbox)
+      : this.revocarFundador(tx, userId, cambio.ocurridoEn);
   }
 
   /**
-   * The accounts `ids` stand for, locked, in the order `ids` gave them and
-   * without repeats. An id whose `User` row exists is that account. An id
-   * without one may be an account a merge absorbed (ADR-016): it stands for the
-   * account that survived. Any other id is left out.
+   * Locks the accounts `ids` stand for and returns which account each id is.
+   * An id whose `User` row exists is that account. An id without one may be an
+   * account a merge absorbed (ADR-016): it stands for the account that
+   * survived. Any other id is absent from the result.
    *
-   * Existing rows are locked first, in id order; the absorbed ids are looked up
-   * after that, so a merge that commits while this waits for its lock is seen.
+   * Every row, named or reached through a merge, is locked in one pass in id
+   * order, the order a merge uses too, so two transactions never wait for each
+   * other. The absorbed ids are read again once the locks are held: a merge
+   * that committed while this waited moved them, and then nothing here is
+   * right any more, so the whole transaction starts over (`CuentasCambiaron`).
    */
   private async bloquearCuentas(
     tx: Tx,
     ids: readonly string[],
-  ): Promise<string[]> {
-    const cuentaDe = new Map<string, string>();
-    for (const id of [...new Set(ids)].sort()) {
+  ): Promise<Map<string, string>> {
+    const nombrados = [...new Set(ids)];
+    const previstas = await this.absorbidas(tx, nombrados);
+
+    const existentes = new Set<string>();
+    const aBloquear = new Set([...nombrados, ...previstas.values()]);
+    for (const id of [...aBloquear].sort()) {
       if (await this.bloquear(tx, id)) {
+        existentes.add(id);
+      }
+    }
+
+    const cuentaDe = new Map<string, string>();
+    const sinCuenta: string[] = [];
+    for (const id of nombrados) {
+      if (existentes.has(id)) {
         cuentaDe.set(id, id);
+      } else {
+        sinCuenta.push(id);
       }
     }
-
-    const sinCuenta = [...new Set(ids)].filter((id) => !cuentaDe.has(id));
-    if (sinCuenta.length > 0) {
-      const absorbidas = await tx.cuentaAbsorbida.findMany({
-        where: { id: { in: sinCuenta } },
-        select: { id: true, destinoId: true },
-        orderBy: { destinoId: 'asc' },
-      });
-      for (const { id, destinoId } of absorbidas) {
-        if (await this.bloquear(tx, destinoId)) {
-          cuentaDe.set(id, destinoId);
-        }
+    for (const [id, destinoId] of await this.absorbidas(tx, sinCuenta)) {
+      if (!existentes.has(destinoId)) {
+        throw new CuentasCambiaron();
       }
+      cuentaDe.set(id, destinoId);
     }
+    return cuentaDe;
+  }
 
-    const cuentas = ids
-      .map((id) => cuentaDe.get(id))
-      .filter((id): id is string => id !== undefined);
-    // Accounts that exist come before the ones reached through a merge.
-    const directas = cuentas.filter((id) => ids.includes(id));
-    return [...new Set([...directas, ...cuentas])];
+  /** Absorbed id → surviving account, for the ids that were absorbed. */
+  private async absorbidas(
+    tx: Tx,
+    ids: readonly string[],
+  ): Promise<Map<string, string>> {
+    if (ids.length === 0) {
+      return new Map();
+    }
+    const filas = await tx.cuentaAbsorbida.findMany({
+      where: { id: { in: [...ids] } },
+      select: { id: true, destinoId: true },
+    });
+    return new Map(filas.map((fila) => [fila.id, fila.destinoId]));
   }
 
   /** Locks the `User` row; `false` when it does not exist. */
@@ -224,11 +280,12 @@ export class PrismaDerechosPlusWriter implements IDerechosPlusWriter {
     eventoId: string,
     cambio: Extract<CambioDerechosAplicable, { tipo: 'transferencia' }>,
   ): Promise<ResultadoCambioDerechos> {
-    // Every row is locked first, in one order for both sides; the call per
-    // side then tells which account each id stands for.
-    await this.bloquearCuentas(tx, [...cambio.hacia, ...cambio.desde]);
-    const [destino] = await this.bloquearCuentas(tx, cambio.hacia);
-    const origenes = (await this.bloquearCuentas(tx, cambio.desde)).filter(
+    const cuentaDe = await this.bloquearCuentas(tx, [
+      ...cambio.hacia,
+      ...cambio.desde,
+    ]);
+    const [destino] = cuentasDe(cuentaDe, cambio.hacia);
+    const origenes = cuentasDe(cuentaDe, cambio.desde).filter(
       (id) => id !== destino,
     );
     if (destino === undefined || origenes.length === 0) {

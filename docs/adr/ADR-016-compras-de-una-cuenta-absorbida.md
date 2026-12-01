@@ -72,8 +72,13 @@ resolver).
 - Las fusiones anteriores a esta decisión no dejaron fila. A esa fecha los productos no
   estaban a la venta en la tienda; una compra de prueba hecha antes por una cuenta que
   después fue absorbida no se repara sola.
-- Un evento que llega mientras la fusión está en curso espera el bloqueo del usuario y
-  busca la fila después, así que ve la fusión ya confirmada.
+- El escritor bloquea en un solo pase, en orden de id, las cuentas que el evento nombra y
+  las que las absorbieron: el mismo orden que usa la fusión, así que no se esperan entre
+  sí. Con los bloqueos tomados vuelve a leer las filas; si una fusión se confirmó mientras
+  esperaba, descarta la transacción y empieza de nuevo, hasta tres veces. Al tercer intento
+  fallido el webhook responde con error y RevenueCat reintenta.
+- En una transferencia, un origen absorbido vale como la cuenta que lo absorbió: sus
+  derechos pasan al destino nombrado.
 
 ## Referencias
 
