@@ -42,7 +42,7 @@ export class PrismaDerechosPlusWriter implements IDerechosPlusWriter {
         return this.transferir(tx, eventoId, cambio);
       }
 
-      const [userId] = await this.bloquearExistentes(tx, cambio.usuarios);
+      const [userId] = await this.bloquearCuentas(tx, cambio.usuarios);
       if (userId === undefined) {
         return 'usuario_desconocido';
       }
@@ -64,23 +64,53 @@ export class PrismaDerechosPlusWriter implements IDerechosPlusWriter {
   }
 
   /**
-   * Locks the `User` rows that exist among `ids`, in id order, and returns the
-   * ones found in the order `ids` gave them.
+   * The accounts `ids` stand for, locked, in the order `ids` gave them and
+   * without repeats. An id whose `User` row exists is that account. An id
+   * without one may be an account a merge absorbed (ADR-016): it stands for the
+   * account that survived. Any other id is left out.
+   *
+   * Existing rows are locked first, in id order; the absorbed ids are looked up
+   * after that, so a merge that commits while this waits for its lock is seen.
    */
-  private async bloquearExistentes(
+  private async bloquearCuentas(
     tx: Tx,
     ids: readonly string[],
   ): Promise<string[]> {
-    const existentes = new Set<string>();
+    const cuentaDe = new Map<string, string>();
     for (const id of [...new Set(ids)].sort()) {
-      const filas = await tx.$queryRaw<Array<{ id: string }>>(
-        Prisma.sql`SELECT "id" FROM "User" WHERE "id" = ${id} FOR UPDATE`,
-      );
-      if (filas.length === 1) {
-        existentes.add(id);
+      if (await this.bloquear(tx, id)) {
+        cuentaDe.set(id, id);
       }
     }
-    return ids.filter((id) => existentes.has(id));
+
+    const sinCuenta = [...new Set(ids)].filter((id) => !cuentaDe.has(id));
+    if (sinCuenta.length > 0) {
+      const absorbidas = await tx.cuentaAbsorbida.findMany({
+        where: { id: { in: sinCuenta } },
+        select: { id: true, destinoId: true },
+        orderBy: { destinoId: 'asc' },
+      });
+      for (const { id, destinoId } of absorbidas) {
+        if (await this.bloquear(tx, destinoId)) {
+          cuentaDe.set(id, destinoId);
+        }
+      }
+    }
+
+    const cuentas = ids
+      .map((id) => cuentaDe.get(id))
+      .filter((id): id is string => id !== undefined);
+    // Accounts that exist come before the ones reached through a merge.
+    const directas = cuentas.filter((id) => ids.includes(id));
+    return [...new Set([...directas, ...cuentas])];
+  }
+
+  /** Locks the `User` row; `false` when it does not exist. */
+  private async bloquear(tx: Tx, id: string): Promise<boolean> {
+    const filas = await tx.$queryRaw<Array<{ id: string }>>(
+      Prisma.sql`SELECT "id" FROM "User" WHERE "id" = ${id} FOR UPDATE`,
+    );
+    return filas.length === 1;
   }
 
   /** `false` when the event had already been processed. */
@@ -194,13 +224,12 @@ export class PrismaDerechosPlusWriter implements IDerechosPlusWriter {
     eventoId: string,
     cambio: Extract<CambioDerechosAplicable, { tipo: 'transferencia' }>,
   ): Promise<ResultadoCambioDerechos> {
-    const existentes = await this.bloquearExistentes(tx, [
-      ...cambio.hacia,
-      ...cambio.desde,
-    ]);
-    const destino = cambio.hacia.find((id) => existentes.includes(id));
-    const origenes = cambio.desde.filter(
-      (id) => id !== destino && existentes.includes(id),
+    // Every row is locked first, in one order for both sides; the call per
+    // side then tells which account each id stands for.
+    await this.bloquearCuentas(tx, [...cambio.hacia, ...cambio.desde]);
+    const [destino] = await this.bloquearCuentas(tx, cambio.hacia);
+    const origenes = (await this.bloquearCuentas(tx, cambio.desde)).filter(
+      (id) => id !== destino,
     );
     if (destino === undefined || origenes.length === 0) {
       return 'usuario_desconocido';

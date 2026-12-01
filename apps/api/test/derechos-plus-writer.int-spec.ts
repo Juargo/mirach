@@ -63,6 +63,9 @@ describe('PrismaDerechosPlusWriter (integración)', () => {
   const limpiar = async () => {
     await prisma.suscripcion.deleteMany(cuenta);
     await prisma.permisoPlan.deleteMany(cuenta);
+    await prisma.cuentaAbsorbida.deleteMany({
+      where: { destinoId: { in: usuarios } },
+    });
     await prisma.eventoSuscripcionProcesado.deleteMany({
       where: { id: { startsWith: RUN_ID } },
     });
@@ -284,6 +287,99 @@ describe('PrismaDerechosPlusWriter (integración)', () => {
         }),
       ).toMatchObject({ venceEn: VENCE, revocadoEn: null });
       expect((await leerFundador(beto))?.revocadoEn).toBeNull();
+    });
+  });
+
+  describe('cuenta absorbida por una fusión (ADR-016)', () => {
+    const absorbida = `${RUN_ID}-absorbida`;
+    const absorber = (destinoId: string) =>
+      prisma.cuentaAbsorbida.create({ data: { id: absorbida, destinoId } });
+
+    it('un evento que nombra la cuenta absorbida se aplica a la que sobrevive', async () => {
+      await absorber(beto);
+      const id = eventoId();
+
+      const resultado = await writer.aplicar(
+        id,
+        suscripcion({ usuarios: [absorbida] }),
+      );
+
+      expect(resultado).toBe('aplicado');
+      expect(await leerSuscripcion(beto)).toMatchObject({
+        estado: 'activa',
+        venceEn: VENCE,
+      });
+      expect(await leerSuscripcion(ana)).toBeNull();
+      expect(
+        await prisma.eventoSuscripcionProcesado.count({ where: { id } }),
+      ).toBe(1);
+    });
+
+    it('una cuenta que existe gana sobre una absorbida nombrada antes', async () => {
+      await absorber(beto);
+
+      await writer.aplicar(
+        eventoId(),
+        suscripcion({ usuarios: [absorbida, ana] }),
+      );
+
+      expect(await leerSuscripcion(ana)).not.toBeNull();
+      expect(await leerSuscripcion(beto)).toBeNull();
+    });
+
+    it('la compra del Fundador de una cuenta absorbida queda en la que sobrevive', async () => {
+      await absorber(beto);
+
+      const resultado = await writer.aplicar(
+        eventoId(),
+        fundador('fundador_otorgado', T0, absorbida),
+      );
+
+      expect(resultado).toBe('aplicado');
+      expect(await leerFundador(beto)).toMatchObject({ revocadoEn: null });
+    });
+
+    it('una transferencia hacia la cuenta absorbida llega a la que sobrevive', async () => {
+      await absorber(beto);
+      await writer.aplicar(eventoId(), suscripcion());
+
+      const resultado = await writer.aplicar(eventoId(), {
+        tipo: 'transferencia',
+        desde: [ana],
+        hacia: [absorbida],
+        ocurridoEn: T1,
+      });
+
+      expect(resultado).toBe('aplicado');
+      expect(await leerSuscripcion(ana)).toBeNull();
+      expect(await leerSuscripcion(beto)).not.toBeNull();
+    });
+
+    it('una transferencia desde la cuenta absorbida hacia la que sobrevive no cambia nada', async () => {
+      await absorber(beto);
+      await writer.aplicar(eventoId(), suscripcion({ usuarios: [beto] }));
+
+      const resultado = await writer.aplicar(eventoId(), {
+        tipo: 'transferencia',
+        desde: [absorbida],
+        hacia: [beto],
+        ocurridoEn: T1,
+      });
+
+      expect(resultado).toBe('usuario_desconocido');
+      expect(await leerSuscripcion(beto)).not.toBeNull();
+    });
+
+    it('un id que nunca fue de una cuenta sigue sin escribir nada', async () => {
+      await absorber(beto);
+
+      const resultado = await writer.aplicar(
+        eventoId(),
+        suscripcion({ usuarios: [`${RUN_ID}-borrado`] }),
+      );
+
+      expect(resultado).toBe('usuario_desconocido');
+      expect(await prisma.suscripcion.count(cuenta)).toBe(0);
     });
   });
 
