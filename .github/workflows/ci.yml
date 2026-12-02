@@ -1037,6 +1037,18 @@ jobs:
       - name: Install the Android platform
         run: yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" > /dev/null
 
+      # generate-api.sh downloads the openapi-generator jar (about 30 MB) from Maven Central
+      # into this directory when it is missing. Maven Central answers 429 to the runners now
+      # and then, and the retries in the script were not always enough, so the jar is kept
+      # between runs. The key is the hash of the script, which pins the version and the
+      # SHA-256 of the jar: changing either downloads again. A restored jar is not trusted
+      # as is: the script checks its SHA-256 on every run and downloads again on a mismatch.
+      - name: Cache the API generator
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/mirach/openapi-generator
+          key: openapi-generator-${{ hashFiles('apps/android/scripts/generate-api.sh') }}
+
       # The generated client is committed; a contract change must regenerate it (see
       # apps/android/README.md). `git status` also catches files the generator added.
       - name: Generated API client is up to date
