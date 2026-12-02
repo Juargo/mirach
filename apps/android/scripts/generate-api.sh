@@ -24,7 +24,10 @@ cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/mirach/openapi-generator"
 jar="$cache_dir/openapi-generator-cli-${GENERATOR_VERSION}.jar"
 if [ ! -f "$jar" ] || [ "$(sha256 "$jar")" != "$GENERATOR_SHA256" ]; then
   mkdir -p "$cache_dir"
-  curl -fsSL -o "$jar.tmp" "$GENERATOR_URL"
+  # Maven Central answers 429 now and then (it failed the CI of `main` once). curl waits between
+  # attempts, doubling the delay or following `Retry-After`; the SHA-256 check below still decides
+  # whether what arrived is the jar.
+  curl -fsSL --retry 5 --retry-all-errors --retry-max-time 120 -o "$jar.tmp" "$GENERATOR_URL"
   if [ "$(sha256 "$jar.tmp")" != "$GENERATOR_SHA256" ]; then
     rm -f "$jar.tmp"
     echo "error: SHA-256 mismatch for openapi-generator-cli-${GENERATOR_VERSION}.jar" >&2
