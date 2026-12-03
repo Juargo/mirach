@@ -5,9 +5,14 @@ on:
   push:
     branches: [main]
 
+# A new push to a pull request replaces the run of the previous push. On main
+# every commit keeps its own run: the group is the commit, so neither a later
+# merge nor a rerun of another commit cancels it. Sharing one group on main
+# with `cancel-in-progress: false` is not enough, because GitHub keeps a single
+# pending run per group and cancels the older one when a third arrives.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Least-privilege: paths-filter + checkout only need read. No job in this
 # file writes to the repo or opens PRs (that's release-please.yml).
@@ -32,8 +37,9 @@ jobs:
     # Cada output es `<el filtro dio true> OR <estamos en push a main>` (#726).
     #
     # En un PR los filtros mandan y se sigue pagando solo por el workspace que
-    # el diff toca. En un push a `main` TODOS dan `true`, así que corren todos
-    # los jobs: el gate `CI success` trata `skipped` como éxito
+    # el diff toca. En un push a `main` TODOS dan `true` salvo `ios` (ver la
+    # excepción al final de este comentario), así que corren todos esos
+    # jobs: el gate `CI success` trata `skipped` como éxito
     # (`*) echo "All required jobs passed or were skipped"`), así que sin esto
     # un `main` verde solo probaba los workspaces que ese commit tocó. Caso
     # real: el flake de #724 vivió en `main` sin que ningún CI lo mostrara —
@@ -49,13 +55,24 @@ jobs:
     # se fuerzan: se verificó que ambos pasan en el `main` actual antes de
     # cablearlos, para no dejar la rama roja por un check que nunca había
     # corrido ahí.
+    #
+    # EXCEPCIÓN: `ios` NO se fuerza en `main`; ahí también manda su filtro.
+    # Sus dos jobs piden 4 máquinas macOS por corrida y GitHub permite 5 jobs
+    # de macOS a la vez, así que dos corridas superpuestas no caben: los jobs
+    # que sobran esperan entre 15 y 30 minutos y GitHub los descarta sin
+    # haberlos corrido (pasó el 2026-11-30 y el 2026-12-02). Forzar `ios` en cada push a `main` hacía que un merge del API o
+    # del landing compitiera por esas máquinas con los PR abiertos. El filtro
+    # `ios` ya cubre lo que puede romper la app desde fuera de `apps/ios`: el
+    # contrato (`apps/api/openapi.json`), `design/**`, sus scripts y este
+    # workflow. Lo que se pierde es lo que motivó la regla de arriba: un test
+    # de iOS inestable deja de verse en los push a `main` que no tocan iOS.
     outputs:
       api: ${{ steps.f.outputs.api == 'true' || steps.full.outputs.todo == 'true' }}
       landing: ${{ steps.f.outputs.landing == 'true' || steps.full.outputs.todo == 'true' }}
       shared: ${{ steps.f.outputs.shared == 'true' || steps.full.outputs.todo == 'true' }}
       release-please-config: ${{ steps.f.outputs.release-please-config == 'true' || steps.full.outputs.todo == 'true' }}
       openspec: ${{ steps.f.outputs.openspec == 'true' || steps.full.outputs.todo == 'true' }}
-      ios: ${{ steps.f.outputs.ios == 'true' || steps.full.outputs.todo == 'true' }}
+      ios: ${{ steps.f.outputs.ios == 'true' }}
       android: ${{ steps.f.outputs.android == 'true' || steps.full.outputs.todo == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
