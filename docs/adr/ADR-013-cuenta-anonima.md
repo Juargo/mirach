@@ -92,8 +92,9 @@ para después.
 - Quedarán cuentas anónimas abandonadas con cartolas cifradas hasta que la purga las
   elimine; la política de privacidad debe mencionar el plazo.
 - Android sigue exigiendo inicio de sesión hasta que adopte el mismo flujo.
-- Mientras no exista la fusión, quien vincula a una identidad que ya tiene cuenta debe
+- Mientras no existía la fusión, quien vinculaba a una identidad que ya tenía cuenta debía
   elegir entre seguir anónimo o entrar a la cuenta existente sin los datos del dispositivo.
+  La fusión existe desde ADR-014, en el API y en iOS.
 
 ## Referencias
 

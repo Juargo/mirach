@@ -117,6 +117,6 @@ Quedan fuera por no aplicar a Mirach: 003, 008, 010, 012, 017, 022, 043 (web y E
 
 | Tema | ADR | Qué falta |
 |------|-----|-----------|
-| Proyecto Supabase `mirach` pausado | ADR-002 | Reactivarlo; revisar los avisos de seguridad (Data API) |
+| Avisos de seguridad del proyecto Supabase `mirach` | ADR-002 | Revisar los avisos de seguridad (Data API). El proyecto ya no está pausado: al 2026-12-03 está activo |
 | Transferencia internacional de datos (servidores en EE. UU.) | ADR-002, ADR-009 | Revisión legal frente a la Ley 21.719 |
 | Landing en Vercel Hobby (no permite uso comercial) | ADR-002 | Decidido el 2026-11-26: Cloudflare Pages. Falta leer sus términos y migrar |
