@@ -3,6 +3,7 @@ package app.mirachbudget.android.features.resumen
 import app.mirachbudget.android.core.networking.ApiException
 import app.mirachbudget.android.core.networking.MirachApiFactory
 import app.mirachbudget.android.core.networking.Periodo
+import app.mirachbudget.android.core.networking.PlanCuenta
 import app.mirachbudget.android.core.networking.ResumenMes
 import app.mirachbudget.android.core.networking.SessionExpiredException
 import app.mirachbudget.android.core.session.Session
@@ -322,10 +323,13 @@ class ResumenViewModelTest {
                 MockResponse.Builder().code(401).addHeader("Content-Type", "application/json")
                     .body("""{"message":"x","code":"SESION_INVALIDA"}""").build(),
             )
-            server.enqueue(
-                MockResponse.Builder().code(401).addHeader("Content-Type", "application/json")
-                    .body("""{"message":"x","code":"SESION_INVALIDA"}""").build(),
-            )
+            // One answer per request of the first load: the month, the month list and the plan.
+            repeat(2) {
+                server.enqueue(
+                    MockResponse.Builder().code(401).addHeader("Content-Type", "application/json")
+                        .body("""{"message":"x","code":"SESION_INVALIDA"}""").build(),
+                )
+            }
             val store = InMemorySessionStore(Session("tok-sent", "u-1", Instant.parse("2030-01-01T00:00:00Z")))
             var controller: SessionController? = null
             val real = MirachApiFactory.create(
@@ -345,5 +349,94 @@ class ResumenViewModelTest {
         } finally {
             server.close()
         }
+    }
+
+    // --- end of trial notice (PLA-09)
+
+    private fun trial(aviso: Int?) = PlanCuenta(
+        esPlus = true,
+        origen = PlanCuenta.Origen.Prueba,
+        venceEn = Instant.parse("2026-12-15T15:00:00Z"),
+        renueva = false,
+        producto = null,
+        tienda = null,
+        prueba = PlanCuenta.Prueba(Instant.parse("2026-12-15T15:00:00Z"), vigente = true, avisoDiasRestantes = aviso),
+        fundador = null,
+    )
+
+    private fun aMonth() {
+        answers(mes("2026-09"))
+        api.onPeriodos = { periodos("2026-09") }
+    }
+
+    @Test
+    fun theNoticeShowsInsideTheNoticePeriod() = runTest {
+        aMonth()
+        api.onPlan = { trial(aviso = 3) }
+        val vm = viewModel()
+        assertNull(vm.avisoFinDePrueba.value)
+
+        vm.load()
+
+        assertEquals("Tu prueba Plus termina en 3 días", vm.avisoFinDePrueba.value)
+    }
+
+    @Test
+    fun thereIsNoNoticeOutsideTheNoticePeriod() = runTest {
+        aMonth()
+        api.onPlan = { trial(aviso = null) }
+        val vm = viewModel()
+
+        vm.load()
+
+        assertNull(vm.avisoFinDePrueba.value)
+        assertEquals(State.Loaded(mes("2026-09")), vm.state.value)
+    }
+
+    @Test
+    fun aFailedPlanCheckShowsNoNoticeAndTheSummaryLoadsAnyway() = runTest {
+        aMonth()
+        api.onPlan = { throw IOException("offline") }
+        val vm = viewModel()
+
+        vm.load()
+
+        assertNull(vm.avisoFinDePrueba.value)
+        assertEquals(State.Loaded(mes("2026-09")), vm.state.value)
+    }
+
+    @Test
+    fun pullToRefreshReadsThePlanAgainAndAFailedCheckKeepsTheNotice() = runTest {
+        aMonth()
+        api.onPlan = { trial(aviso = 3) }
+        val vm = viewModel()
+        vm.load()
+
+        api.onPlan = { trial(aviso = 2) }
+        vm.refresh()
+        assertEquals("Tu prueba Plus termina en 2 días", vm.avisoFinDePrueba.value)
+
+        api.onPlan = { throw ApiException(503) }
+        vm.refresh()
+        assertEquals("Tu prueba Plus termina en 2 días", vm.avisoFinDePrueba.value)
+
+        // The trial ended or a purchase went through: the notice goes away.
+        api.onPlan = { trial(aviso = null) }
+        vm.refresh()
+        assertNull(vm.avisoFinDePrueba.value)
+    }
+
+    @Test
+    fun changingMonthDoesNotReadThePlanAgain() = runTest {
+        answers(mes("2026-09"), mes("2026-08"))
+        api.onPeriodos = { periodos("2026-09", "2026-08") }
+        api.onPlan = { trial(aviso = 3) }
+        val vm = viewModel()
+        vm.load()
+
+        vm.select(periodo("2026-08"))
+
+        assertEquals(1, api.planCalls)
+        assertEquals("Tu prueba Plus termina en 3 días", vm.avisoFinDePrueba.value)
     }
 }

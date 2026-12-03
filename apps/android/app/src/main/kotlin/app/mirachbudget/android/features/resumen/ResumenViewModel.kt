@@ -5,6 +5,7 @@ import app.mirachbudget.android.core.networking.MirachApi
 import app.mirachbudget.android.core.networking.Periodo
 import app.mirachbudget.android.core.networking.ResumenMes
 import app.mirachbudget.android.core.networking.SessionExpiredException
+import app.mirachbudget.android.features.plan.PlanEstado
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -41,6 +42,14 @@ class ResumenViewModel(private val api: MirachApi) : ViewModel() {
     /** True while a pull to refresh runs; the month on screen stays visible. */
     val refreshing: StateFlow<Boolean> = _refreshing
 
+    private val _avisoFinDePrueba = MutableStateFlow<String?>(null)
+
+    /**
+     * PLA-09: "Tu prueba Plus termina en 3 días". `null` outside the notice period and while the
+     * plan is unknown: the summary does not depend on it.
+     */
+    val avisoFinDePrueba: StateFlow<String?> = _avisoFinDePrueba
+
     /** The month asked for; null lets the API choose the latest one (first load). */
     private var requested: Periodo? = null
 
@@ -68,8 +77,10 @@ class ResumenViewModel(private val api: MirachApi) : ViewModel() {
         _state.value = State.Loading
         coroutineScope {
             val months = async { fetchPeriodos() }
+            val plan = async { fetchPlan() }
             fetch(null)
             months.await()?.let { _periodos.value = it }
+            plan.await()
         }
     }
 
@@ -87,6 +98,7 @@ class ResumenViewModel(private val api: MirachApi) : ViewModel() {
         try {
             fetch(current.periodo, keepContentOnFailure = true)
             fetchPeriodos()?.let { _periodos.value = it }
+            fetchPlan()
         } finally {
             _refreshing.value = false
         }
@@ -126,6 +138,18 @@ class ResumenViewModel(private val api: MirachApi) : ViewModel() {
         throw cancelled
     } catch (_: Exception) {
         null
+    }
+
+    /** A failed check keeps what was known: the notice is not worth an error. */
+    private suspend fun fetchPlan() {
+        val plan = try {
+            api.plan()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return
+        }
+        _avisoFinDePrueba.value = PlanEstado.avisoFinDePrueba(plan)
     }
 
     /**

@@ -8,6 +8,7 @@ import app.mirachbudget.android.core.networking.CategoriaCambios
 import app.mirachbudget.android.core.networking.Parecidos
 import app.mirachbudget.android.core.networking.PerfilPredefinido
 import app.mirachbudget.android.core.networking.PatronCambios
+import app.mirachbudget.android.core.networking.PlanCuenta
 import app.mirachbudget.android.core.networking.PatronCategoria
 import app.mirachbudget.android.core.networking.PatronCreado
 import app.mirachbudget.android.core.networking.Reclasificacion
@@ -41,6 +42,7 @@ class FakeMirachApi : MirachApi {
     var onUpdateNombre: suspend (String) -> CurrentUser = { error("updateNombre() not scripted") }
     var onPerfilPresupuesto: suspend () -> PerfilPredefinido? = { error("perfilPresupuesto() not scripted") }
     var onCambiarPerfilPresupuesto: suspend (PerfilPredefinido) -> PerfilPredefinido? = { error("cambiarPerfilPresupuesto() not scripted") }
+    var onPlan: suspend () -> PlanCuenta = { error("plan() not scripted") }
     var onLogout: suspend () -> Unit = {}
     var onDeleteAccount: suspend (String) -> Unit = {}
 
@@ -73,6 +75,7 @@ class FakeMirachApi : MirachApi {
     val updateNombreCalls = mutableListOf<String>()
     var perfilPresupuestoCalls = 0
     val cambiarPerfilPresupuestoCalls = mutableListOf<PerfilPredefinido>()
+    var planCalls = 0
     var logoutCalls = 0
     val deleteCalls = mutableListOf<String>()
     val previewCalls = mutableListOf<Pair<CartolaFile, String?>>()
@@ -122,6 +125,11 @@ class FakeMirachApi : MirachApi {
     override suspend fun perfilPresupuesto(): PerfilPredefinido? {
         perfilPresupuestoCalls++
         return onPerfilPresupuesto()
+    }
+
+    override suspend fun plan(): PlanCuenta {
+        planCalls++
+        return onPlan()
     }
 
     override suspend fun cambiarPerfilPresupuesto(perfil: PerfilPredefinido): PerfilPredefinido? {

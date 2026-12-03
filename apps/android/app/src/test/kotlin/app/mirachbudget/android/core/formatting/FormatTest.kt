@@ -2,6 +2,7 @@ package app.mirachbudget.android.core.formatting
 
 import app.mirachbudget.android.core.networking.Periodo
 import java.time.Instant
+import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -92,5 +93,14 @@ class FormatTest {
     fun theMonthNameHasNoYear() {
         assertEquals("septiembre", Format.monthName(Periodo(2026, 9)))
         assertEquals("enero", Format.monthName(Periodo(2027, 1)))
+    }
+
+    @Test
+    fun dayMonthYearReadsAnInstantInThePersonsTimeZone() {
+        val santiago = ZoneId.of("America/Santiago")
+        assertEquals("15 ene 2027", Format.dayMonthYear(Instant.parse("2027-01-15T15:00:00Z"), santiago))
+        // 02:00 UTC on the 16th is still the 15th in Chile.
+        assertEquals("15 dic 2026", Format.dayMonthYear(Instant.parse("2026-12-16T02:00:00Z"), santiago))
+        assertEquals("16 dic 2026", Format.dayMonthYear(Instant.parse("2026-12-16T02:00:00Z"), ZoneId.of("UTC")))
     }
 }
