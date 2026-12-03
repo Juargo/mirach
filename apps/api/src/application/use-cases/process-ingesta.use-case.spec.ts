@@ -381,11 +381,14 @@ class FakeBucketWriter implements ITransaccionBucketWriter {
 class FakeTxParaClasificarReader implements ITransaccionParaClasificarReader {
   rows: TransaccionParaClasificar[] = TX_PARA_CLASIFICAR;
   receivedIngestaId: string | undefined;
+  receivedUserId: string | undefined;
 
   async findParaClasificar(
     ingestaId: string,
+    userId: string,
   ): Promise<ReadonlyArray<TransaccionParaClasificar>> {
     this.receivedIngestaId = ingestaId;
+    this.receivedUserId = userId;
     return this.rows;
   }
 }
@@ -1026,6 +1029,8 @@ describe('ProcessIngestaUseCase', () => {
 
       // Reader received the same ingestaId that PersistTransactions produced
       expect(txReader.receivedIngestaId).toBe(ingestaId);
+      // Reader is scoped to the owner of the ingesta, not only to the ingesta
+      expect(txReader.receivedUserId).toBe(USER_ID);
       // Writer also received that same ingestaId (structural scope lock)
       expect(bucketWriter.receivedIngestaIds[0]).toBe(ingestaId);
     });
