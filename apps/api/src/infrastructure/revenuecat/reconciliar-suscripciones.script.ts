@@ -14,8 +14,9 @@ import { RevenueCatSubscriptionsClient } from './revenuecat-subscriptions.client
 /**
  * reconciliar-suscripciones.script.ts (ADR-012 §2, S17) — daily job: asks
  * RevenueCat about the subscriptions that are about to expire and stores what
- * it answers. Run by the Render cron job `mirach-reconcile-plus`
- * (`node dist/...`) and by hand with `pnpm api plus:reconcile`.
+ * it answers. Meant for the Render cron job `mirach-reconcile-plus`
+ * (`node dist/...`), which is commented out in `render.yaml` until there are
+ * subscribers; until then it only runs by hand with `pnpm api plus:reconcile`.
  *
  * Needs REVENUECAT_API_KEY, REVENUECAT_PROJECT_ID and DATABASE_URL or
  * DIRECT_URL. Exit code 1 when any account failed or the job could not run.
