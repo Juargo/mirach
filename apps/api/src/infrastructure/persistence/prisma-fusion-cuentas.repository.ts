@@ -206,6 +206,7 @@ export class PrismaFusionCuentasRepository implements IFusionCuentasRepository {
     await tx.session.deleteMany({ where: { userId: origenId } });
     await tx.consentimiento.deleteMany({ where: { userId: origenId } });
     await this.moverDerechosPlus(tx, origenId, destinoId);
+    await this.recordarAbsorbida(tx, origenId, destinoId);
     await tx.user.delete({ where: { id: origenId } });
 
     return {
@@ -273,6 +274,23 @@ export class PrismaFusionCuentasRepository implements IFusionCuentasRepository {
       ...fila,
       descripcion: this.crypto.decrypt(fila.descripcion),
     }));
+  }
+
+  /**
+   * Leaves the origin's id pointing at the destination (ADR-016), so a store
+   * event that still names the absorbed account reaches the surviving one.
+   */
+  private async recordarAbsorbida(
+    tx: Prisma.TransactionClient,
+    origenId: string,
+    destinoId: string,
+  ): Promise<void> {
+    // Before the origin is deleted: its rows would go with it (cascade).
+    await tx.cuentaAbsorbida.updateMany({
+      where: { destinoId: origenId },
+      data: { destinoId },
+    });
+    await tx.cuentaAbsorbida.create({ data: { id: origenId, destinoId } });
   }
 
   /**
