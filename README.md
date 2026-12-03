@@ -1,8 +1,8 @@
 # Mirach
 
-Aplicación de finanzas personales que importa cartolas de bancos chilenos (Banco de Chile, BancoEstado, BCI y Santander) desde archivos `.xlsx` y `.pdf`, clasifica los movimientos y muestra un presupuesto **50/30/20** con un semáforo por bucket (Necesidades 50 %, Deseos 30 %, Ahorro 20 %).
+Aplicación de finanzas personales que importa cartolas de bancos chilenos (Banco de Chile, BancoEstado, BCI y Santander) desde archivos `.xlsx` y `.pdf`, clasifica los movimientos y muestra un presupuesto **50/30/20** con un semáforo por bucket (Necesidades 50 %, Gustos 30 %, Ahorro 20 %). El API todavía nombra `Deseos` al bucket de Gustos.
 
-Mirach continúa MoneyDiary como producto. Este repositorio conserva el API y la landing con su historial; las apps nativas para iPhone (Swift/SwiftUI) y Android (Kotlin/Compose) se construirán como clientes delgados generados desde el contrato OpenAPI. Las decisiones de arquitectura están en [`docs/adr/`](docs/adr/README.md).
+Mirach continúa MoneyDiary como producto. Este repositorio contiene el API y la landing, con su historial, y las apps nativas para iPhone (Swift/SwiftUI) y Android (Kotlin/Compose). Las apps son clientes delgados: sus modelos y llamadas se generan desde el contrato OpenAPI. Las decisiones de arquitectura están en [`docs/adr/`](docs/adr/README.md).
 
 ## Estructura
 
@@ -10,7 +10,8 @@ Mirach continúa MoneyDiary como producto. Este repositorio conserva el API y la
 |---|---|
 | `apps/api` | API Express + TypeScript + Prisma (`@mirach/api`). Contrato en `apps/api/openapi.json`. |
 | `apps/landing` | Sitio estático en Astro (`@mirach/landing`). |
-| `apps/ios`, `apps/android` | Previstas, fuera del workspace de pnpm. Aún no existen. |
+| `apps/ios` | App para iPhone en Swift/SwiftUI. Fuera del workspace de pnpm, con su propia cadena de build; ver [`apps/ios/README.md`](apps/ios/README.md). |
+| `apps/android` | App para Android en Kotlin/Compose. Fuera del workspace de pnpm, con su propia cadena de build; ver [`apps/android/README.md`](apps/android/README.md). |
 | `docs/adr/` | Decisiones de arquitectura (ADRs). |
 | `openspec/` | Especificaciones vigentes (proceso SDD). |
 
