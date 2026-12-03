@@ -37,17 +37,20 @@ enum AppEnvironment {
         let configurationProblem: ConfigurationCheck.Problem?
         /// Google's sheet; `nil` hides "Continuar con Google" (no client ID in this build, or UI tests).
         var googleSignIn: (any GoogleSignInLauncher)? = nil
+        /// The store; `nil` hides every link to the plans (no RevenueCat key in this build).
+        var purchases: (any PlusPurchases)? = nil
     }
 
-    /// `transport` and `store` exist so tests can wire the real middleware and adapter
-    /// to fakes; the app passes neither.
+    /// `transport`, `store` and `purchases` exist so tests can wire the real middleware and
+    /// adapter to fakes; the app passes none.
     @MainActor
     static func make(
         arguments: [String] = ProcessInfo.processInfo.arguments,
         apiKey: String = AppConfiguration.apiKey,
         store: (any SessionStore)? = nil,
         transport: (any ClientTransport)? = nil,
-        staging: (any CartolaStaging)? = nil
+        staging: (any CartolaStaging)? = nil,
+        purchases: (any PlusPurchases)? = nil
     ) -> Dependencies {
         let relay = SessionExpiryRelay()
         let staging = staging ?? TemporaryCartolaStaging()
@@ -72,7 +75,8 @@ enum AppEnvironment {
                 expiryRelay: relay,
                 staging: staging,
                 subir: subir,
-                configurationProblem: arguments.contains(missingAPIKeyArgument) ? .missingAPIKey : nil
+                configurationProblem: arguments.contains(missingAPIKeyArgument) ? .missingAPIKey : nil,
+                purchases: StubPlusPurchases()
             )
         }
 
@@ -95,12 +99,18 @@ enum AppEnvironment {
         let subir = SubirCartolaViewModel(api: api, staging: staging)
         // The file copy and the PDF password belong to the person: they go with the session
         // (sign-out, 401, account deletion), not only when a view happens to disappear.
-        session.onSessionEnded = { subir.endSession() }
+        let purchases = purchases ?? RevenueCatPurchases.fromBundle()
+        session.onSessionEnded = {
+            subir.endSession()
+            // The store must not keep selling for the account that just left.
+            Task { await purchases?.sessionEnded() }
+        }
         return Dependencies(
             api: api, store: store, session: session, expiryRelay: relay,
             staging: staging, subir: subir,
             configurationProblem: problem,
-            googleSignIn: GoogleSDKSignIn.fromBundle()
+            googleSignIn: GoogleSDKSignIn.fromBundle(),
+            purchases: purchases
         )
     }
 
@@ -152,6 +162,14 @@ struct StubMirachAPI: MirachAPI {
 
     /// Whether the `cartolas` consent is in force; `-uiTestNoCartolasConsent` starts without it.
     var consent = StubConsent(inForce: true)
+
+    /// The free plan with the Fundador purchase on sale, so UI tests can open the plans screen.
+    func plan() async throws -> PlanCuenta {
+        PlanCuenta(
+            esPlus: false, origen: nil, venceEn: nil, renueva: false, producto: nil, tienda: nil,
+            prueba: nil, fundador: PlanCuenta.Fundador(cuposTotales: 100, cuposDisponibles: 40)
+        )
+    }
 
     func consentimientos() async throws -> Consentimientos {
         Consentimientos(cartolasVigente: consent.inForce)

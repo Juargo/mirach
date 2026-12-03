@@ -222,6 +222,28 @@ final class MirachUITests: XCTestCase {
     }
 
     @MainActor
+    func testPerfilOpensThePlansWithTheThreeProductsAndRestoreFindsNothing() {
+        let app = launch([savedSession])
+        openPerfilTab(app)
+        XCTAssertTrue(element(app, "perfil.plan").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, "perfil.plan").label.contains("Plan gratis"))
+
+        app.buttons["perfil.planes"].tap()
+
+        let anual = app.buttons["planes.comprar.plus_anual"]
+        XCTAssertTrue(anual.waitForExistence(timeout: 10))
+        XCTAssertEqual(anual.label, "Suscribirme por $14.990 al año")
+        XCTAssertEqual(app.buttons["planes.comprar.plus_mensual"].label, "Suscribirme por $1.990 al mes")
+        XCTAssertEqual(app.buttons["planes.comprar.plus_fundador"].label, "Comprar por $39.990")
+
+        app.buttons["planes.restaurar"].tap()
+
+        let aviso = element(app, "planes.aviso")
+        XCTAssertTrue(aviso.waitForExistence(timeout: 10))
+        XCTAssertEqual(aviso.label, "No encontramos compras para restaurar.")
+    }
+
+    @MainActor
     func testEditingTheNameEnablesSaveAndConfirmsIt() {
         let app = launch([savedSession])
         openPerfilTab(app)

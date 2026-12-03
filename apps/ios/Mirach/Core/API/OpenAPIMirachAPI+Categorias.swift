@@ -24,9 +24,9 @@ extension OpenAPIMirachAPI {
                 throw Self.categoriaError(from: try conflict.body.json)
             case .unauthorized(let unauthorized):
                 throw rejection(code: try unauthorized.body.json.code, sentToken: sentToken)
-            case .forbidden:
-                // Needs Plus; the plans screen will handle it.
-                throw APIError.badStatus(403)
+            case .forbidden(let forbidden):
+                // Creating categories is Plus (CLA-09): the screens offer the plans.
+                throw APIError.plusRequired(message: try forbidden.body.json.message)
             case .undocumented(let statusCode, _):
                 throw APIError.badStatus(statusCode)
             }
@@ -52,8 +52,8 @@ extension OpenAPIMirachAPI {
             case .notFound:
                 // Like the deletion: whatever its code, the category is not there.
                 throw CategoriaError.notFound
-            case .forbidden:
-                throw CategoriaError.isInternal
+            case .forbidden(let forbidden):
+                throw Self.categoriaForbidden(try? forbidden.body.json)
             case .unauthorized(let unauthorized):
                 throw rejection(code: try unauthorized.body.json.code, sentToken: sentToken)
             case .undocumented(let statusCode, _):
@@ -72,8 +72,8 @@ extension OpenAPIMirachAPI {
                 return
             case .notFound:
                 throw CategoriaError.notFound
-            case .forbidden:
-                throw CategoriaError.isInternal
+            case .forbidden(let forbidden):
+                throw Self.categoriaForbidden(try? forbidden.body.json)
             case .unauthorized(let unauthorized):
                 throw rejection(code: try unauthorized.body.json.code, sentToken: sentToken)
             case .undocumented(let statusCode, _):
@@ -103,7 +103,7 @@ extension OpenAPIMirachAPI {
             case .conflict(let conflict):
                 throw Self.patronError(from: try conflict.body.json)
             case .forbidden(let forbidden):
-                throw PatronError.rejected(message: try forbidden.body.json.message)
+                throw try Self.patronForbidden(forbidden.body.json)
             case .serviceUnavailable(let unavailable):
                 throw PatronError.rejected(message: try unavailable.body.json.message)
             case .unauthorized(let unauthorized):
@@ -130,7 +130,7 @@ extension OpenAPIMirachAPI {
             case .notFound(let missing):
                 throw Self.patronError(from: try missing.body.json)
             case .forbidden(let forbidden):
-                throw PatronError.rejected(message: try forbidden.body.json.message)
+                throw try Self.patronForbidden(forbidden.body.json)
             case .serviceUnavailable:
                 throw APIError.badStatus(503)
             case .unauthorized(let unauthorized):
@@ -160,7 +160,7 @@ extension OpenAPIMirachAPI {
                 throw Self.patronError(from: try conflict.body.json)
             case .forbidden(let forbidden):
                 // CLA-18: "Desconocido" accepts no patterns; the server explains why.
-                throw PatronError.rejected(message: try forbidden.body.json.message)
+                throw try Self.patronForbidden(forbidden.body.json)
             case .serviceUnavailable(let unavailable):
                 // Only with `moverDelPeriodo`, which this call never sends.
                 throw PatronError.rejected(message: try unavailable.body.json.message)
@@ -192,7 +192,7 @@ extension OpenAPIMirachAPI {
                 throw Self.patronError(from: try conflict.body.json)
             case .forbidden(let forbidden):
                 // CLA-18: moving it into «Desconocido»; the server explains why.
-                throw PatronError.rejected(message: try forbidden.body.json.message)
+                throw try Self.patronForbidden(forbidden.body.json)
             case .unauthorized(let unauthorized):
                 throw rejection(code: try unauthorized.body.json.code, sentToken: sentToken)
             case .undocumented(let statusCode, _):
@@ -213,9 +213,9 @@ extension OpenAPIMirachAPI {
                 throw PatronError.patternNotFound
             case .unauthorized(let unauthorized):
                 throw rejection(code: try unauthorized.body.json.code, sentToken: sentToken)
-            case .forbidden:
-                // Needs Plus; the plans screen will handle it.
-                throw APIError.badStatus(403)
+            case .forbidden(let forbidden):
+                // Deleting patterns is Plus (CLA-09): the screens offer the plans.
+                throw APIError.plusRequired(message: try forbidden.body.json.message)
             case .undocumented(let statusCode, _):
                 throw APIError.badStatus(statusCode)
             }
@@ -225,6 +225,18 @@ extension OpenAPIMirachAPI {
     }
 
     // MARK: mapping
+
+    /// The 403 of the catalog routes is either the free plan (PLA-01) or a protected category.
+    /// A body the app cannot read keeps the meaning this answer always had: a protected category.
+    private static func categoriaForbidden(_ wire: Components.Schemas.CatalogoProhibidoErrorResponse?) -> any Error {
+        guard let wire, wire.code == .PLAN_PLUS_REQUERIDO else { return CategoriaError.isInternal }
+        return APIError.plusRequired(message: wire.message)
+    }
+
+    private static func patronForbidden(_ wire: Components.Schemas.CatalogoProhibidoErrorResponse) -> any Error {
+        wire.code == .PLAN_PLUS_REQUERIDO
+            ? APIError.plusRequired(message: wire.message) : PatronError.rejected(message: wire.message)
+    }
 
     private static func mapped(_ wire: Components.Schemas.CategoriaResponse) throws -> CategoriaCatalogo {
         guard let category = IngestaMapper.category(wire) else {

@@ -5,9 +5,11 @@ import Foundation
 enum DetalleBucketPresentation {
     /// What the list says when it could not load; shared with the «Movimientos» tab.
     static func failureMessage(_ failure: DetalleBucketViewModel.Failure) -> String {
-        failure == .connection
-            ? "Problema de conexión. Revisa tu conexión e inténtalo de nuevo."
-            : "No pudimos cargar los movimientos. Inténtalo de nuevo en unos segundos."
+        switch failure {
+        case .connection: "Problema de conexión. Revisa tu conexión e inténtalo de nuevo."
+        case .server: "No pudimos cargar los movimientos. Inténtalo de nuevo en unos segundos."
+        case .plusRequired: PlusRequired.message
+        }
     }
 
     static func movements(_ count: Int) -> String {

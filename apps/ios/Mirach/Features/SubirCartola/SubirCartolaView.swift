@@ -106,6 +106,7 @@ struct SubirCartolaView: View {
             StatusMessage(text: failure.message, isError: true)
                 .accessibilityFocused($messageFocused)
                 .accessibilityIdentifier("subir.error")
+            if case .plusRequired = failure { PlusRequiredAction() }
             Button("Reintentar") { Task { await viewModel.retryPreview() } }
                 .prominentButton()
                 .accessibilityIdentifier("subir.retry")
@@ -123,6 +124,7 @@ struct SubirCartolaView: View {
             StatusMessage(text: failure.message, isError: true)
                 .accessibilityFocused($messageFocused)
                 .accessibilityIdentifier("subir.error")
+            if case .plusRequired = failure { PlusRequiredAction() }
             if failure.isRetryable {
                 Button("Reintentar") { Task { await viewModel.retryImport() } }
                     .prominentButton()

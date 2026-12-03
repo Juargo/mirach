@@ -64,6 +64,7 @@ extension SubirCartolaViewModel.PreviewFailure {
         case .rejected(let message): message
         case .temporarilyUnavailable: "No se pudo analizar ahora, intenta de nuevo."
         case .accountProblem: SubirCartolaViewModel.accountProblemMessage
+        case .plusRequired(let message): message
         case .connection: SubirCartolaViewModel.connectionMessage
         case .server: "No pudimos analizar la cartola. Inténtalo de nuevo en unos segundos."
         }
@@ -75,6 +76,7 @@ extension SubirCartolaViewModel.ImportFailure {
         switch self {
         case .temporarilyUnavailable: "No se pudo importar ahora, intenta de nuevo. No se guardó nada."
         case .accountProblem: SubirCartolaViewModel.accountProblemMessage
+        case .plusRequired(let message): message
         case .connection: "Problema de conexión. No se guardó nada; revisa tu conexión e inténtalo de nuevo."
         case .server: "No pudimos importar la cartola. No se guardó nada; inténtalo de nuevo."
         }
@@ -133,6 +135,7 @@ extension SubirCartolaViewModel {
         case CategoriaError.duplicateName: errors.name = "Ya tienes una categoría con ese nombre"
         case CategoriaError.duplicatePattern: errors.pattern = "Ya tienes un patrón con ese texto"
         case CategoriaError.rejected(let message): errors.general = message
+        case APIError.plusRequired: errors.general = PlusRequired.message
         case is URLError, is CancellationError:
             errors.general = "No pudimos crear la categoría. Revisa tu conexión e inténtalo de nuevo."
         default: errors.general = "No pudimos crear la categoría. Inténtalo de nuevo."

@@ -202,6 +202,7 @@ struct DetalleCategoriaView: View {
                         .mirachText(.cuerpo)
                         .foregroundStyle(Color.Mirach.Feedback.errorText)
                         .accessibilityIdentifier("categoria.error.general")
+                    PlusRequiredAction(for: general)
                 }
                 actions.disabled(locked)
             }
@@ -284,6 +285,7 @@ struct DetalleCategoriaView: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(text)
                     .accessibilityIdentifier("categoria.notice")
+                PlusRequiredAction(for: text)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -498,6 +500,7 @@ private struct PatternSheet: View {
                             .mirachText(.cuerpo)
                             .foregroundStyle(Color.Mirach.Feedback.errorText)
                             .accessibilityIdentifier("pattern.error.general")
+                        PlusRequiredAction(for: general)
                     }
                 }
                 .padding(MirachSpacing.l)

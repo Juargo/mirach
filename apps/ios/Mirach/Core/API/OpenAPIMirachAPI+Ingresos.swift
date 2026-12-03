@@ -11,9 +11,9 @@ extension OpenAPIMirachAPI {
             case .badRequest:
                 // The app only sends periods it built itself: a bug, not a user error.
                 throw APIError.badStatus(400)
-            case .forbidden:
-                // A month outside the free plan window; the plans screen will handle it.
-                throw APIError.badStatus(403)
+            case .forbidden(let forbidden):
+                // A month outside the free plan window (S14): the screens offer the plans.
+                throw APIError.plusRequired(message: try forbidden.body.json.message)
             case .unauthorized(let unauthorized):
                 throw rejection(code: try unauthorized.body.json.code, sentToken: sentToken)
             case .undocumented(let statusCode, _):

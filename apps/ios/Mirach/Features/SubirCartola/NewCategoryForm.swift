@@ -78,6 +78,7 @@ struct NewCategoryForm: View {
                         .mirachText(.cuerpo)
                         .foregroundStyle(Color.Mirach.Feedback.errorText)
                         .accessibilityIdentifier("category.error.general")
+                    PlusRequiredAction(for: general)
                 }
             }
             .padding(.horizontal, MirachSpacing.l)

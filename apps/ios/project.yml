@@ -31,6 +31,11 @@ packages:
   GoogleSignIn:
     url: https://github.com/google/GoogleSignIn-iOS
     exactVersion: 10.1.0
+  # RevenueCat sells the Plus products (ADR-012). The `-spm` mirror is the one RevenueCat
+  # publishes for Swift Package Manager.
+  RevenueCat:
+    url: https://github.com/RevenueCat/purchases-ios-spm
+    exactVersion: 5.103.2
 
 targets:
   Mirach:
@@ -45,6 +50,8 @@ targets:
         product: OpenAPIURLSession
       - package: GoogleSignIn
         product: GoogleSignIn
+      - package: RevenueCat
+        product: RevenueCat
     # Base.xcconfig defines MIRACH_API_KEY (empty) and optionally includes the
     # git-ignored Secrets.xcconfig with the real value.
     configFiles:
@@ -74,6 +81,8 @@ targets:
         MIRACH_API_KEY: $(MIRACH_API_KEY)   # public client gate (ADR-047), read by AppConfiguration
         # Google's iOS OAuth client (not a secret). The API accepts it as GOOGLE_CLIENT_ID_IOS.
         GIDClientID: 594467823750-resv9e9thchsh9aicg8562r5aiopkjq5.apps.googleusercontent.com
+        # RevenueCat's public iOS SDK key (not a secret: it ships in the binary, ADR-006).
+        REVENUECAT_API_KEY: appl_hhFAkyfWWWWbWITtupYLJAbvQZu
         CFBundleURLTypes:                   # Google's sheet returns to the reversed client ID
           - CFBundleURLSchemes:
               - com.googleusercontent.apps.594467823750-resv9e9thchsh9aicg8562r5aiopkjq5
