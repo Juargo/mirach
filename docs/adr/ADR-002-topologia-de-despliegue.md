@@ -29,7 +29,8 @@ pasar a plan pagado y crear staging.
 - Render despliega `main` automáticamente y no corre migraciones; hoy se aplican a mano.
 - El plan gratis de Supabase no incluye respaldos diarios y pausa proyectos inactivos.
   Al redactar este ADR (2026-10-24) el proyecto `mirach` figura como **inactivo (pausado)**
-  en Supabase: el API de producción no tiene base hasta reactivarlo.
+  en Supabase: el API de producción no tiene base hasta reactivarlo. Desde entonces se
+  reactivó: al 2026-12-03 el proyecto está activo y recibe las migraciones de producción.
 
 ## Decisión
 

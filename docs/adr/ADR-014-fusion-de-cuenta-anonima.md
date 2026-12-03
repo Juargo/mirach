@@ -26,8 +26,9 @@ Completa ADR-013 §5, que dejó la fusión para una segunda entrega.
 - `descripcion` y `numeroCuenta` van cifrados con IV aleatorio (ADR-009). Los movimientos
   duplicados solo se pueden detectar descifrando; las cuentas bancarias, por su blind index,
   que usa la misma clave para todos los usuarios.
-- Los límites del plan gratis solo se informan en `GET /api/config`; ningún caso de uso los
-  aplica todavía.
+- Al redactar este ADR, los límites del plan gratis solo se informaban en
+  `GET /api/config` y ningún caso de uso los aplicaba. Desde el 2026-12-03 el API aplica
+  el límite de bancos y el de meses visibles (ADR-012).
 
 ## Decisión
 
@@ -73,8 +74,9 @@ Completa ADR-013 §5, que dejó la fusión para una segunda entrega.
 - Para detectar duplicados se cargan y descifran los movimientos de las cuentas unidas
   dentro de la transacción; con muchos movimientos la transacción es larga.
 - Los totales guardados de cada ingesta no se recalculan.
-- Tras la fusión el destino puede superar los límites del plan gratis; se resolverá cuando
-  esos límites se apliquen (ADR-012).
+- Tras la fusión el destino puede superar los límites del plan gratis. Se iba a resolver
+  cuando esos límites se aplicaran (ADR-012): se aplican desde el 2026-12-03 y la fusión
+  todavía no los considera, así que sigue pendiente.
 - El consentimiento de cartolas del origen no se traslada: si el destino no lo tenía, la
   app lo pide de nuevo al subir una cartola.
 

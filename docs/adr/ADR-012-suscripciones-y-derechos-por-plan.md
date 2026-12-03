@@ -11,9 +11,14 @@ requisitos: [PLA-01, PLA-02, PLA-03, PLA-04, PLA-05, PLA-06, PLA-07, PLA-08, PLA
 ## Estado
 
 Aceptado (2026-10-25); propuesto el 2026-10-24. Decisión del product owner (2026-10-24): **RevenueCat** como capa
-de suscripciones (**nuevo**). No hay nada construido todavía. Decisión del product owner
+de suscripciones (**nuevo**). Al aceptarlo no había nada construido. Decisión del product owner
 (2026-10-25): los planes y el cobro entran en la **v1.1**; en la v1.0 Plus es gratis para
 todos durante el lanzamiento, y se avisa desde el inicio que Plus será pago.
+
+Construido al 2026-12-03: la suscripción y los permisos de plan en la base, el webhook de
+RevenueCat, `GET /api/plan`, los límites del plan gratis y las compras en iOS. Faltan las
+compras en Android. La reconciliación diaria (§2) existe como rutina manual; su cron job
+en Render está desactivado hasta que haya suscriptores.
 
 Ajustado por ADR-015 (2026-11-26): la prueba de 30 días (§3) la concede el API sin
 pasar por las tiendas, Plus también puede venir de un permiso concedido, y se agrega el
