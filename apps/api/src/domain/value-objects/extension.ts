@@ -1,4 +1,5 @@
 import { ExtensionNoPermitidaError } from '../errors/extension-no-permitida.error';
+import { Result } from '../../shared/result';
 
 /**
  * Extensiones aceptadas para archivos bancarios.
@@ -19,7 +20,7 @@ export type ExtensionPermitida = (typeof EXTENSIONES_PERMITIDAS)[number];
  * Invariantes garantizadas en construcción:
  *   - El valor siempre está en minúsculas.
  *   - Solo puede existir si la extensión es permitida; de lo contrario
- *     create() retorna un error.
+ *     desdeNombreArchivo() retorna un Result fallido.
  *
  * Los value objects son inmutables — no hay setters.
  */
@@ -28,21 +29,26 @@ export class Extension {
 
   /**
    * Intenta crear un value object Extension desde el nombre de un archivo.
-   * Retorna la instancia o lanza ExtensionNoPermitidaError.
+   * Nunca lanza: una extensión no permitida es un Result fallido con
+   * ExtensionNoPermitidaError.
    */
-  static desdeNombreArchivo(nombreArchivo: string): Extension {
+  static desdeNombreArchivo(
+    nombreArchivo: string,
+  ): Result<Extension, ExtensionNoPermitidaError> {
     const ultimoPunto = nombreArchivo.lastIndexOf('.');
     const raw =
       ultimoPunto === -1 ? '' : nombreArchivo.slice(ultimoPunto).toLowerCase();
 
     if (!(EXTENSIONES_PERMITIDAS as readonly string[]).includes(raw)) {
-      throw new ExtensionNoPermitidaError(
-        raw || nombreArchivo,
-        EXTENSIONES_PERMITIDAS,
+      return Result.fail(
+        new ExtensionNoPermitidaError(
+          raw || nombreArchivo,
+          EXTENSIONES_PERMITIDAS,
+        ),
       );
     }
 
-    return new Extension(raw as ExtensionPermitida);
+    return Result.ok(new Extension(raw as ExtensionPermitida));
   }
 
   /** Retorna la extensión en minúsculas, ej: ".xlsx" */
