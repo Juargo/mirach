@@ -546,6 +546,7 @@ export function createContainer(
       env.REVENUECAT_FUNDADOR_PRODUCT_ID === undefined
         ? null
         : env.FUNDADOR_SEATS,
+      limiteBancos,
     ),
     obtenerConfiguracionApp: new ObtenerConfiguracionAppUseCase({
       // `getValue()` cannot throw: env.ts already validated both versions with

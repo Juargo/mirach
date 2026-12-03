@@ -57,6 +57,27 @@ extension SubirCartolaViewModel {
         "No pedimos claves de tu banco. Borramos el archivo apenas terminamos de leerlo."
 }
 
+/// The explanation of the free plan's bank limit (IMP-24, S16). The number and the names come
+/// from the API; the app writes neither.
+extension SubirCartolaViewModel {
+    /// Shown before the file is asked for, only once the account has used every bank the free plan allows.
+    var bankLimitMessage: String? { Self.bankLimitMessage(for: freePlanBanks) }
+
+    nonisolated static func bankLimitMessage(for bancos: PlanCuenta.Bancos?) -> String? {
+        guard let bancos, bancos.maximo >= 1, bancos.usados.count >= bancos.maximo else { return nil }
+        let amount = bancos.maximo == 1 ? "1 banco" : "\(bancos.maximo) bancos"
+        let those = bancos.maximo == 1 ? "ese banco" : "esos bancos"
+        return "En el plan gratis puedes importar desde \(amount). Ya usas \(spanishList(bancos.usados)). "
+            + "Puedes seguir subiendo cartolas de \(those) o pasar a Plus para usar los demás."
+    }
+
+    /// «A», «A y B», «A, B y C».
+    private nonisolated static func spanishList(_ names: [String]) -> String {
+        guard let last = names.last, names.count > 1 else { return names.first ?? "" }
+        return names.dropLast().joined(separator: ", ") + " y " + last
+    }
+}
+
 extension SubirCartolaViewModel.PreviewFailure {
     var message: String {
         switch self {

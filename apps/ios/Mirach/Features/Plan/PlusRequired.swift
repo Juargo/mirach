@@ -67,6 +67,8 @@ struct PlusRequiredAction: View {
 /// this build can sell (`Aviso`) and the message alone when it cannot (`Nota`). A retry cannot help.
 struct PlusRequiredNote: View {
     var text = PlusRequired.message
+    var identifier = "plus.required"
+    var topPadding = MirachSpacing.xl
     @Environment(\.planesAccess) private var planes
     @State private var showingPlanes = false
 
@@ -84,7 +86,7 @@ struct PlusRequiredNote: View {
                 }
             }
         }
-        .padding(.top, MirachSpacing.xl)
-        .accessibilityIdentifier("plus.required")
+        .padding(.top, topPadding)
+        .accessibilityIdentifier(identifier)
     }
 }

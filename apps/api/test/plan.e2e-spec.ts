@@ -35,6 +35,7 @@ const GRATIS = {
   tienda: null,
   prueba: null,
   fundador: null,
+  bancos: { maximo: 2, usados: [] },
 };
 
 describe('GET /api/plan (e2e)', () => {
@@ -125,6 +126,7 @@ describe('GET /api/plan (e2e)', () => {
       tienda: 'play_store',
       prueba: null,
       fundador: null,
+      bancos: null,
     });
   });
 
@@ -149,6 +151,7 @@ describe('GET /api/plan (e2e)', () => {
       tienda: null,
       prueba: null,
       fundador: null,
+      bancos: null,
     });
   });
 
@@ -187,6 +190,7 @@ describe('GET /api/plan (e2e)', () => {
         ...GRATIS,
         plan: 'plus',
         origen: 'lanzamiento',
+        bancos: null,
       });
     });
 
@@ -208,6 +212,7 @@ describe('GET /api/plan (e2e)', () => {
         origen: 'prueba',
         venceEn,
         prueba: { venceEn, vigente: true, avisoDiasRestantes: null },
+        bancos: null,
       });
     });
 

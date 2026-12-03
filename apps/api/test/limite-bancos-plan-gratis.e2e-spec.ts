@@ -254,4 +254,75 @@ describe('free plan bank limit (e2e, IMP-24)', () => {
       'BancoEstado',
     ]);
   });
+
+  describe('GET /api/plan: bancos (S16)', () => {
+    const leerPlan = async (userId = marcela, app: Express = conCobro) => {
+      const res = await request(app)
+        .get('/api/plan')
+        .set('x-api-key', API_KEY)
+        .set('Authorization', auth[userId]);
+      expect(res.status).toBe(200);
+      return res.body as {
+        plan: string;
+        bancos: { maximo: number; usados: string[] } | null;
+      };
+    };
+
+    it('lists the banks that count, in order, with the maximum', async () => {
+      await cuentaEn('Santander');
+      await cuentaEn('BCI');
+
+      expect((await leerPlan()).bancos).toEqual({
+        maximo: 2,
+        usados: ['Santander', 'BCI'],
+      });
+    });
+
+    it('lists fewer banks than the maximum, and none', async () => {
+      expect((await leerPlan()).bancos).toEqual({ maximo: 2, usados: [] });
+
+      await cuentaEn('BCI');
+
+      expect((await leerPlan()).bancos).toEqual({
+        maximo: 2,
+        usados: ['BCI'],
+      });
+    });
+
+    it('never lists the Manual account and keeps only the first banks', async () => {
+      await cuentaEn('Manual');
+      await cuentaEn('Santander');
+      await cuentaEn('BancoEstado');
+      await cuentaEn('BCI');
+
+      expect((await leerPlan()).bancos?.usados).toEqual([
+        'Santander',
+        'BancoEstado',
+      ]);
+    });
+
+    it("never lists another user's banks (RNF-SEC-006)", async () => {
+      await cuentaEn('Santander', otro);
+      await cuentaEn('BancoEstado', otro);
+
+      expect((await leerPlan()).bancos).toEqual({ maximo: 2, usados: [] });
+      expect((await leerPlan(otro)).bancos?.usados).toEqual([
+        'Santander',
+        'BancoEstado',
+      ]);
+    });
+
+    it('is null with Plus, by a grant and while billing is off', async () => {
+      await cuentaEn('Santander');
+      expect((await leerPlan(marcela, lanzamiento)).bancos).toBeNull();
+
+      await prisma.permisoPlan.create({
+        data: { userId: marcela, motivo: 'fundador' },
+      });
+
+      const plan = await leerPlan();
+      expect(plan.plan).toBe('plus');
+      expect(plan.bancos).toBeNull();
+    });
+  });
 });

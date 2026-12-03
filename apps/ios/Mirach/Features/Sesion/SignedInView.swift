@@ -99,6 +99,8 @@ struct SignedInView: View {
                 // Plus lifts the limits on months, banks, categories and profiles.
                 statementsChanged()
                 catalogChanged()
+                // Plus has no bank limit: the Subir screen reads the plan again.
+                Task { await environment.subir.refreshPlan() }
             }
         }
     }

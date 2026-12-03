@@ -34,7 +34,8 @@ extension OpenAPIMirachAPI {
             },
             fundador: wire.fundador.map {
                 .init(cuposTotales: $0.cuposTotales, cuposDisponibles: $0.cuposDisponibles)
-            }
+            },
+            bancos: wire.bancos.map { .init(maximo: $0.maximo, usados: $0.usados) }
         )
     }
 
