@@ -1,5 +1,65 @@
 # Changelog
 
+## [0.15.0](https://github.com/Juargo/mirach/compare/api-v0.14.0...api-v0.15.0) (2026-12-03)
+
+
+### Features
+
+* **api:** add GET /api/plan ([f77e393](https://github.com/Juargo/mirach/commit/f77e393692a3c80582eac3054dd217700f6f5108))
+* **api:** add GET /api/plan ([2a01490](https://github.com/Juargo/mirach/commit/2a0149082b13695f79547bf065b63057b1389370))
+* **api:** add the effective plan rule to the domain ([f53bfde](https://github.com/Juargo/mirach/commit/f53bfde7569d7f06c02ce928cada9565fd009432))
+* **api:** add the effective plan rule to the domain ([1df030f](https://github.com/Juargo/mirach/commit/1df030f85c849f30d8edbfd12c35b77e8bc8bf1e))
+* **api:** add the RevenueCat webhook ([c12ffc1](https://github.com/Juargo/mirach/commit/c12ffc19bc99d395548b87aec510db11e6bf32a4))
+* **api:** add the RevenueCat webhook ([05751ef](https://github.com/Juargo/mirach/commit/05751efc411ff84aaa8eadc43a5c17792410c17b))
+* **api:** add the script that grants lifetime Plus to the testers ([a27560c](https://github.com/Juargo/mirach/commit/a27560c544da6aebf43086c182d9b8a26cffb0d8))
+* **api:** add the script that grants lifetime Plus to the testers ([c7898a1](https://github.com/Juargo/mirach/commit/c7898a1c725d64fe172f05e74bcc19b745f4e879))
+* **api:** apply store events of an absorbed account to the surviving one ([2ac9976](https://github.com/Juargo/mirach/commit/2ac997681b65d419e2e7cb7e43dbfa857cde4126))
+* **api:** apply store events of an absorbed account to the surviving one ([31b62b5](https://github.com/Juargo/mirach/commit/31b62b5a3b96b20657fe69f97ce0b6c87bf72fa0))
+* **api:** apply store events to Plus entitlements once and in order ([a499ddd](https://github.com/Juargo/mirach/commit/a499dddb46c4c82f02d81798ec0421fe4e156438))
+* **api:** apply store events to Plus entitlements once and in order ([3a523a7](https://github.com/Juargo/mirach/commit/3a523a7522860f1efabd7da0090b75a9a538d2ad))
+* **api:** count the Fundador seats and expose them in GET /api/plan ([064b7b0](https://github.com/Juargo/mirach/commit/064b7b0b0551cd0af98c915546a363a1c652d00a))
+* **api:** count the Fundador seats and expose them in GET /api/plan ([497aac5](https://github.com/Juargo/mirach/commit/497aac5fab0b8a0c84ef395f48b4c8087b7519e3))
+* **api:** derive the Plus trial from the account and the billing start date ([a0c1f0f](https://github.com/Juargo/mirach/commit/a0c1f0f0c608bb5d9f538291503ff0d968eae6d6))
+* **api:** derive the Plus trial from the account and the billing start date ([bb203d2](https://github.com/Juargo/mirach/commit/bb203d2585a7c140685e750065cead92b0ec2759))
+* **api:** gate categories, patterns and the custom profile behind Plus ([b48306d](https://github.com/Juargo/mirach/commit/b48306d2c2a6847b0c0286d4abd269482040c858))
+* **api:** gate categories, patterns and the custom profile behind Plus ([36db62d](https://github.com/Juargo/mirach/commit/36db62df61a1818c94f2d8451895cb15a750d2e9))
+* **api:** limit the free plan to a window of visible months ([c4e8bb7](https://github.com/Juargo/mirach/commit/c4e8bb7b843f14a47c95232b2a4f053270deb29e))
+* **api:** limit the free plan to a window of visible months ([a21140f](https://github.com/Juargo/mirach/commit/a21140f9cd5fe1a366f63202e47fcba2bb722831))
+* **api:** limit the free plan to its first banks on import ([7e22336](https://github.com/Juargo/mirach/commit/7e22336045a3879b63bf1dc3a6399f3da7cea391))
+* **api:** limit the free plan to its first banks on import ([f003944](https://github.com/Juargo/mirach/commit/f003944a207249d4f0bbbe49944fcb35479c44dd))
+* **api:** reconcile expiring subscriptions with RevenueCat once a day ([434059d](https://github.com/Juargo/mirach/commit/434059d42a410e6bc493c5c70e41518e69694540))
+* **api:** reconcile expiring subscriptions with RevenueCat once a day ([7cd9d93](https://github.com/Juargo/mirach/commit/7cd9d933ed7de2db631c0fd9c24893d063af9f8d))
+* **api:** report the banks of the free plan in GET /api/plan ([cfe0b81](https://github.com/Juargo/mirach/commit/cfe0b8114b6fc5b906fa993cca4f4be8c62a2ab6))
+* **api:** store subscriptions and Plus grants ([fc20582](https://github.com/Juargo/mirach/commit/fc205828bcd7a0a464cd9706d15efe3bcbb5b7df))
+* **api:** store subscriptions and Plus grants ([ca8aa88](https://github.com/Juargo/mirach/commit/ca8aa885596ccc5163633e5266138c9376822efd))
+* **api:** translate RevenueCat events into Plus entitlement changes ([ad51440](https://github.com/Juargo/mirach/commit/ad51440a1109853179bef1cd4e63520d98df1197))
+* **api:** translate RevenueCat events into Plus entitlement changes ([5747600](https://github.com/Juargo/mirach/commit/5747600810ee029328eff8425657b3bab5846417))
+* explain the bank limit of the free plan before a statement is chosen ([b109329](https://github.com/Juargo/mirach/commit/b1093290cfc66a10b007035b459180daf40919e3))
+* **perfil:** replace the 60/20/20 and 70/15/15 profiles with 65/20/15 and 90/5/5 ([c88904a](https://github.com/Juargo/mirach/commit/c88904a0ec7063d6dab71e6327fb463d55b09715))
+* **perfil:** replace the 60/20/20 and 70/15/15 profiles with 65/20/15 and 90/5/5 ([a324009](https://github.com/Juargo/mirach/commit/a324009f539cf013eafd08f4edbc2d931c9a0f8b))
+
+
+### Bug Fixes
+
+* **api:** keep the stored product when the daily reconciliation writes a subscription ([3dfb486](https://github.com/Juargo/mirach/commit/3dfb486d868a0bd458018f6beca61a4ad08dfa19))
+* **api:** lock absorbed and named accounts in one ordered pass ([38c9c3f](https://github.com/Juargo/mirach/commit/38c9c3f075d42803ee1a475803bdb2cd5fca0880))
+* **api:** lock the user row first when deleting an account and reject out-of-range event dates ([dc1883b](https://github.com/Juargo/mirach/commit/dc1883b1d72b7419b7410f65ef4c2402157cb6a9))
+* **api:** read right-aligned amounts in Santander PDF statements ([07ad7df](https://github.com/Juargo/mirach/commit/07ad7dfeee72e023557ab5a81353dc6feee06a7f))
+* **api:** read right-aligned amounts in Santander PDF statements ([2108922](https://github.com/Juargo/mirach/commit/21089229b897c95c1702132e3846387eb8d87993))
+* **api:** return a Result from Extension instead of throwing ([329223e](https://github.com/Juargo/mirach/commit/329223ede42da3afd619c570a894fd5ae4134075))
+* **api:** return a Result from Extension instead of throwing ([1e7c3ec](https://github.com/Juargo/mirach/commit/1e7c3ecc5123608dd76076978a574a0ab418f3fc))
+* **api:** scope the transaction reads of an ingesta to its owner ([a22504d](https://github.com/Juargo/mirach/commit/a22504d46ad0fc5eab88c2c9ad057da1f17b4682))
+* **api:** scope the transaction reads of an ingesta to its owner ([7d502e1](https://github.com/Juargo/mirach/commit/7d502e1978b66f2936cc1248faa61e99eda2a601))
+* **api:** send baseline security headers on every response ([f85778c](https://github.com/Juargo/mirach/commit/f85778c9f877d649e32b1a49f4e45d2a8b8f63ef))
+* **api:** send baseline security headers on every response ([fe4117d](https://github.com/Juargo/mirach/commit/fe4117dbdeac7ad2fe37d9e73d1f5833bf47c9ca))
+* **api:** serialize the bank limit per user and count incomes in the month they are read ([23dc259](https://github.com/Juargo/mirach/commit/23dc25983114dc7ce791f9a015ac65a01550eb97))
+
+
+### Documentation
+
+* **api:** condense the categorization note in CLAUDE.md ([81e46c0](https://github.com/Juargo/mirach/commit/81e46c09e9e52cd51895beb0d7c63177d73da614))
+* **api:** condense the categorization note in CLAUDE.md ([bfe4ead](https://github.com/Juargo/mirach/commit/bfe4ead662f963ce6033f6a91185be1ad53ad4c2))
+
 ## [0.14.0](https://github.com/Juargo/mirach/compare/api-v0.13.0...api-v0.14.0) (2026-11-20)
 
 
