@@ -29,9 +29,12 @@ export class PrismaTransaccionClasificacionRepository implements ITransaccionPar
 
   async findParaClasificar(
     ingestaId: string,
+    userId: string,
   ): Promise<ReadonlyArray<TransaccionParaClasificar>> {
     const rows = await this.prisma.transaccion.findMany({
-      where: { ingestaId },
+      // RNF-SEC-006: el dueño va en el WHERE, igual que en el writer de
+      // buckets; el aislamiento no depende de quien llama.
+      where: { ingestaId, account: { userId } },
       select: { id: true, descripcion: true, cargo: true, abono: true },
       orderBy: { creadoEn: 'asc' },
     });

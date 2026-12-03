@@ -7,7 +7,8 @@ import { ICryptoService } from '../../application/ports/crypto-service.port';
  * Unit tests for PrismaTransaccionClasificacionRepository.
  *
  * Verifies:
- *   (a) findMany is called with `where: { ingestaId }` (scope isolation)
+ *   (a) findMany is called with `where: { ingestaId, account: { userId } }`
+ *       (scope by ingesta AND by owner — RNF-SEC-006)
  *   (b) correct field mapping (id, descripcion, cargo, abono)
  *   (c) large BigInt amounts round-trip exactly without lossy Number() conversion
  *       (guards the money-type contract — 10_000_000_000_000_000n exceeds JS safe integer)
@@ -39,17 +40,19 @@ function makeCrypto(decryptFn?: (v: string) => string): ICryptoService {
 
 describe('PrismaTransaccionClasificacionRepository', () => {
   describe('findParaClasificar()', () => {
-    it('calls findMany with where: { ingestaId } for scope isolation', async () => {
+    it('calls findMany with where: { ingestaId, account: { userId } } for scope and tenant isolation', async () => {
       const prisma = makePrismaMock([]);
       const repo = new PrismaTransaccionClasificacionRepository(
         prisma,
         makeCrypto(),
       );
 
-      await repo.findParaClasificar('ingesta-abc');
+      await repo.findParaClasificar('ingesta-abc', 'user-1');
 
       expect(prisma.transaccion.findMany as Mock).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { ingestaId: 'ingesta-abc' } }),
+        expect.objectContaining({
+          where: { ingestaId: 'ingesta-abc', account: { userId: 'user-1' } },
+        }),
       );
     });
 
@@ -69,7 +72,7 @@ describe('PrismaTransaccionClasificacionRepository', () => {
         makeCrypto(),
       );
 
-      const result = await repo.findParaClasificar('ingesta-1');
+      const result = await repo.findParaClasificar('ingesta-1', 'user-1');
 
       expect(result).toHaveLength(2);
       expect(result[0]).toEqual({
@@ -104,7 +107,7 @@ describe('PrismaTransaccionClasificacionRepository', () => {
         makeCrypto(),
       );
 
-      const result = await repo.findParaClasificar('ingesta-big');
+      const result = await repo.findParaClasificar('ingesta-big', 'user-1');
 
       expect(result[0].cargo).toBe(largeAmount);
       expect(typeof result[0].cargo).toBe('bigint');
@@ -119,7 +122,7 @@ describe('PrismaTransaccionClasificacionRepository', () => {
         makeCrypto(),
       );
 
-      const result = await repo.findParaClasificar('ingesta-empty');
+      const result = await repo.findParaClasificar('ingesta-empty', 'user-1');
 
       expect(result).toHaveLength(0);
     });
@@ -132,7 +135,7 @@ describe('PrismaTransaccionClasificacionRepository', () => {
       const crypto = makeCrypto((v) => `plano:${v}`);
       const repo = new PrismaTransaccionClasificacionRepository(prisma, crypto);
 
-      const result = await repo.findParaClasificar('ingesta-1');
+      const result = await repo.findParaClasificar('ingesta-1', 'user-1');
 
       expect(result[0].descripcion).toBe('plano:cifrado-xyz');
     });
