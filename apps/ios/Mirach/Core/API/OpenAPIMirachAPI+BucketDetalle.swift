@@ -16,6 +16,9 @@ extension OpenAPIMirachAPI {
                 throw APIError.badStatus(400)
             case .unauthorized(let unauthorized):
                 throw rejection(code: try unauthorized.body.json.code, sentToken: sentToken)
+            case .forbidden:
+                // Needs Plus; the plans screen will handle it.
+                throw APIError.badStatus(403)
             case .undocumented(let statusCode, _):
                 throw APIError.badStatus(statusCode)
             }
@@ -94,6 +97,9 @@ extension OpenAPIMirachAPI {
                 throw APIError.badStatus(503)
             case .unauthorized(let unauthorized):
                 throw rejection(code: try unauthorized.body.json.code, sentToken: sentToken)
+            case .forbidden:
+                // Needs Plus; the plans screen will handle it.
+                throw APIError.badStatus(403)
             case .undocumented(let statusCode, _):
                 throw APIError.badStatus(statusCode)
             }
