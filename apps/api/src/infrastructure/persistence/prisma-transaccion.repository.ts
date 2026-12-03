@@ -7,7 +7,8 @@ import { aDominio } from './transaccion.mapper';
 /**
  * PrismaTransaccionRepository — implementación Prisma del lado de lectura.
  *
- * Lee las transacciones persistidas de una Ingesta y las mapea de vuelta al
+ * Lee las transacciones persistidas de una Ingesta, acotadas a su dueño
+ * (`account: { userId }` en el WHERE, RNF-SEC-006), y las mapea de vuelta al
  * dominio (BigInt→number con guardas, descifrado vía crypto). Devuelve las
  * filas en orden de creación.
  */
@@ -17,9 +18,12 @@ export class PrismaTransaccionRepository implements ITransaccionRepository {
     private readonly crypto: ICryptoService,
   ) {}
 
-  async findByIngesta(ingestaId: string): Promise<ReadonlyArray<Transaccion>> {
+  async findByIngesta(
+    ingestaId: string,
+    userId: string,
+  ): Promise<ReadonlyArray<Transaccion>> {
     const rows = await this.prisma.transaccion.findMany({
-      where: { ingestaId },
+      where: { ingestaId, account: { userId } },
       orderBy: { creadoEn: 'asc' },
     });
 
