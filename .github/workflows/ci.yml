@@ -5,9 +5,14 @@ on:
   push:
     branches: [main]
 
+# A new push to a pull request replaces the run of the previous push. On main
+# every commit keeps its own run: the group is the commit, so neither a later
+# merge nor a rerun of another commit cancels it. Sharing one group on main
+# with `cancel-in-progress: false` is not enough, because GitHub keeps a single
+# pending run per group and cancels the older one when a third arrives.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Least-privilege: paths-filter + checkout only need read. No job in this
 # file writes to the repo or opens PRs (that's release-please.yml).
