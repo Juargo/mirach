@@ -55,7 +55,7 @@ async function runCategorizacionStep(
       catalogoDisponible = false;
     }
 
-    const txs = await txReader.findParaClasificar(ingestaId);
+    const txs = await txReader.findParaClasificar(ingestaId, userId);
     if (txs.length === 0) return { asignadas: 0 };
 
     // #778 tramo 5b PR5: `Bucket.SinCategoria` no longer exists — a
@@ -238,8 +238,18 @@ describe('Categorización — integración (real dev DB)', () => {
     // Classify only ingesta B's transactions
     const catalogResult = await catalogoRepo.findAll(USER_ID_FIJO);
     const patrones = catalogResult.isOk() ? catalogResult.getValue() : [];
-    const txParaClasificar =
-      await txClasificacionReader.findParaClasificar(testIngestaBId);
+    const txParaClasificar = await txClasificacionReader.findParaClasificar(
+      testIngestaBId,
+      USER_ID_FIJO,
+    );
+    expect(txParaClasificar).toHaveLength(txsB.length);
+    // RNF-SEC-006: another user asking for the same ingesta reads nothing.
+    expect(
+      await txClasificacionReader.findParaClasificar(
+        testIngestaBId,
+        'otro-usuario-sin-acceso',
+      ),
+    ).toEqual([]);
     // #778 tramo 5b PR5: `Bucket.SinCategoria` no longer exists — see the
     // equivalent comment in `runCategorizacionStep` above. Every row here
     // (Lider/Sueldo/Spotify) DOES match a pattern or the Ingreso rule, so

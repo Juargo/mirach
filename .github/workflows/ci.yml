@@ -1116,19 +1116,30 @@ jobs:
   # SKIPPED depending on which workspace changed — a branch-protection rule
   # that requires one of THOSE job names directly would hang forever on a PR
   # where that job never runs. This job always runs (`if: always()`) and
-  # fails only if a needed job actually FAILED or was CANCELLED — a SKIPPED
+  # passes only if every needed job ended as `success` or `skipped` — a SKIPPED
   # job (correctly gated off by paths-filter) does not fail the gate.
+  #
+  # It is an allowlist on purpose. It used to fail on `failure` or `cancelled`
+  # only, and on 2026-12-02 an `ios` shard that no macOS runner ever picked up
+  # reached this job as `abandoned`: the gate passed with a third of the UI
+  # tests not run. Any result GitHub adds later fails here until someone
+  # decides otherwise.
   ci-success:
     name: CI success
     if: always()
     needs: [changes, commitlint, release-please-config-check, openspec-artifacts, api, contract-compatibility, integration, dast, sast, landing, security, ios-checks, ios, android]
     runs-on: ubuntu-latest
     steps:
-      - name: Verify no required job failed
+      - name: Verify every required job passed or was skipped
+        env:
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          results='${{ join(needs.*.result, ',') }}'
-          echo "job results: $results"
-          case "$results" in
-            *failure*|*cancelled*) echo "A required job failed"; exit 1 ;;
-            *) echo "All required jobs passed or were skipped" ;;
-          esac
+          # No results to read is not a pass.
+          echo "$NEEDS" | jq -e 'length > 0' > /dev/null
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          not_passed="$(echo "$NEEDS" | jq -r '[to_entries[] | select(.value.result != "success" and .value.result != "skipped") | "\(.key) (\(.value.result))"] | join(", ")')"
+          if [ -n "$not_passed" ]; then
+            echo "::error::Required jobs that did not pass: $not_passed"
+            exit 1
+          fi
+          echo "All required jobs passed or were skipped"
