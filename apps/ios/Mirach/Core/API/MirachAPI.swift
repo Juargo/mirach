@@ -117,6 +117,8 @@ protocol MirachAPI: Sendable {
     func perfilPresupuesto() async throws -> PerfilPresupuesto
     /// `PUT /api/perfil/presupuesto` with only `{"perfil": id}`; answers the stored profile.
     func guardarPerfilPresupuesto(_ perfil: PerfilPredefinido) async throws -> PerfilPresupuesto
+    /// `GET /api/plan`: the plan of the account, decided by the API.
+    func plan() async throws -> PlanCuenta
 }
 
 /// Fallbacks for conformers that only fake the API (the UI-test stub): the plain calls keep
@@ -167,6 +169,10 @@ extension MirachAPI {
     }
 
     func guardarPerfilPresupuesto(_ perfil: PerfilPredefinido) async throws -> PerfilPresupuesto {
+        throw APIError.badStatus(501)
+    }
+
+    func plan() async throws -> PlanCuenta {
         throw APIError.badStatus(501)
     }
 }

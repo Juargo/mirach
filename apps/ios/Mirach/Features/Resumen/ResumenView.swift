@@ -34,6 +34,15 @@ struct ResumenView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    if let aviso = viewModel.avisoFinDePrueba {
+                        // PLA-09. It gains its link once the plans screen exists.
+                        Nota {
+                            Text(aviso)
+                                .mirachText(.etiqueta)
+                                .foregroundStyle(Color.Mirach.Base.foreground)
+                        }
+                        .accessibilityIdentifier("resumen.avisoPrueba")
+                    }
                     content
                     ApiVersionFootnote(viewModel: versionViewModel)
                         .frame(maxWidth: .infinity)
