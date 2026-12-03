@@ -584,7 +584,7 @@ export class ProcessIngestaUseCase {
     try {
       // 2. Leer transacciones persistidas de ESTA ingesta (scope isolation R-07)
       const txsParaClasificar =
-        await this.txParaClasificarReader.findParaClasificar(ingestaId);
+        await this.txParaClasificarReader.findParaClasificar(ingestaId, userId);
 
       if (txsParaClasificar.length === 0) {
         this.logger.debug('process-ingesta: categorization pass completed', {

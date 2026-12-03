@@ -5,9 +5,14 @@ on:
   push:
     branches: [main]
 
+# A new push to a pull request replaces the run of the previous push. On main
+# every commit keeps its own run: the group is the commit, so neither a later
+# merge nor a rerun of another commit cancels it. Sharing one group on main
+# with `cancel-in-progress: false` is not enough, because GitHub keeps a single
+# pending run per group and cancels the older one when a third arrives.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Least-privilege: paths-filter + checkout only need read. No job in this
 # file writes to the repo or opens PRs (that's release-please.yml).
@@ -32,8 +37,9 @@ jobs:
     # Cada output es `<el filtro dio true> OR <estamos en push a main>` (#726).
     #
     # En un PR los filtros mandan y se sigue pagando solo por el workspace que
-    # el diff toca. En un push a `main` TODOS dan `true`, así que corren todos
-    # los jobs: el gate `CI success` trata `skipped` como éxito
+    # el diff toca. En un push a `main` TODOS dan `true` salvo `ios` (ver la
+    # excepción al final de este comentario), así que corren todos esos
+    # jobs: el gate `CI success` trata `skipped` como éxito
     # (`*) echo "All required jobs passed or were skipped"`), así que sin esto
     # un `main` verde solo probaba los workspaces que ese commit tocó. Caso
     # real: el flake de #724 vivió en `main` sin que ningún CI lo mostrara —
@@ -49,16 +55,27 @@ jobs:
     # se fuerzan: se verificó que ambos pasan en el `main` actual antes de
     # cablearlos, para no dejar la rama roja por un check que nunca había
     # corrido ahí.
+    #
+    # EXCEPCIÓN: `ios` NO se fuerza en `main`; ahí también manda su filtro.
+    # Sus dos jobs piden 4 máquinas macOS por corrida y GitHub permite 5 jobs
+    # de macOS a la vez, así que dos corridas superpuestas no caben: los jobs
+    # que sobran esperan entre 15 y 30 minutos y GitHub los descarta sin
+    # haberlos corrido (pasó el 2026-11-30 y el 2026-12-02). Forzar `ios` en cada push a `main` hacía que un merge del API o
+    # del landing compitiera por esas máquinas con los PR abiertos. El filtro
+    # `ios` ya cubre lo que puede romper la app desde fuera de `apps/ios`: el
+    # contrato (`apps/api/openapi.json`), `design/**`, sus scripts y este
+    # workflow. Lo que se pierde es lo que motivó la regla de arriba: un test
+    # de iOS inestable deja de verse en los push a `main` que no tocan iOS.
     outputs:
       api: ${{ steps.f.outputs.api == 'true' || steps.full.outputs.todo == 'true' }}
       landing: ${{ steps.f.outputs.landing == 'true' || steps.full.outputs.todo == 'true' }}
       shared: ${{ steps.f.outputs.shared == 'true' || steps.full.outputs.todo == 'true' }}
       release-please-config: ${{ steps.f.outputs.release-please-config == 'true' || steps.full.outputs.todo == 'true' }}
       openspec: ${{ steps.f.outputs.openspec == 'true' || steps.full.outputs.todo == 'true' }}
-      ios: ${{ steps.f.outputs.ios == 'true' || steps.full.outputs.todo == 'true' }}
+      ios: ${{ steps.f.outputs.ios == 'true' }}
       android: ${{ steps.f.outputs.android == 'true' || steps.full.outputs.todo == 'true' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # La regla de "en main se corre todo" vive SOLO acá. Si el step no corre,
       # `steps.full.outputs.todo` queda vacío y cada OR cae en su filtro.
       - id: full
@@ -94,13 +111,13 @@ jobs:
     name: Commitlint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -137,7 +154,7 @@ jobs:
     if: ${{ needs.changes.outputs.release-please-config == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Assert packages keys match manifest keys
         run: |
@@ -170,7 +187,7 @@ jobs:
     if: ${{ needs.changes.outputs.openspec == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Assert every tracked change carries its required artifacts
         run: ./scripts/check-openspec-artifacts.sh structure
@@ -187,12 +204,12 @@ jobs:
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Reads the pnpm version from package.json > packageManager
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -277,7 +294,7 @@ jobs:
       OASDIFF_VERSION: 1.34.1
       OASDIFF_SHA256: 75775f65b0adebd26a8e013af51a799342dfdc6262d89efa9e3b7bdf89657d90
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -357,9 +374,9 @@ jobs:
       SEED_USER_EMAIL: test@moneydiary.local
       SEED_USER_PASSWORD: local-ci-password-123
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -444,9 +461,9 @@ jobs:
       PORT: '3000'
       API_BASE_URL: http://localhost:3000
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -657,9 +674,9 @@ jobs:
     if: ${{ needs.changes.outputs.landing == 'true' || needs.changes.outputs.shared == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -721,10 +738,10 @@ jobs:
         || needs.changes.outputs.shared == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv (for Semgrep via uvx)
-        uses: astral-sh/setup-uv@v7
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
 
       # El gate separa TRES desenlaces que un exit code solo no distingue:
       # malfunción del scanner, no-op (escaneó 0 archivos) y hallazgos reales.
@@ -787,13 +804,13 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # gitleaks diffea el rango del PR / push — necesita el historial.
           fetch-depth: 0
 
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -881,7 +898,7 @@ jobs:
     env:
       XCODEGEN_VERSION: 2.46.0
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install XcodeGen (pinned release)
         working-directory: ${{ runner.temp }}
@@ -956,7 +973,7 @@ jobs:
     env:
       XCODEGEN_VERSION: 2.46.0
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install XcodeGen (pinned release)
         working-directory: ${{ runner.temp }}
@@ -971,7 +988,12 @@ jobs:
           cp Config/Secrets.example.xcconfig Config/Secrets.xcconfig
           ./scripts/generate.sh
 
+      # The step normally takes 14 to 18 minutes. Without its own limit a hung
+      # simulator holds the macOS runner until the 60 minutes of the job, and a
+      # job that hits that limit is cancelled, so the result bundle is not kept.
+      # A step that hits its limit fails instead, and the upload below still runs.
       - name: UI tests on a simulator
+        timeout-minutes: 35
         env:
           SHARD: ${{ matrix.shard }}
         run: |
@@ -989,12 +1011,20 @@ jobs:
           # A failed UI test runs once more: the hosted simulator sometimes fails to
           # launch the app or drops a tap. A test that fails twice still fails the job,
           # and the result bundle keeps both attempts.
+          #
+          # Each test gets 5 minutes; the slowest one takes about 2. Without a
+          # limit a test that hangs runs until the step is cut off. The limit of
+          # the step stays as the backstop for a hang outside a test, such as
+          # the test runner itself failing to launch.
           xcodebuild test \
             -project Mirach.xcodeproj -scheme Mirach \
             -onlyUsePackageVersionsFromResolvedFile \
             -destination "platform=iOS Simulator,id=${udid}" \
             -resultBundlePath "${RUNNER_TEMP}/ios-shard-${SHARD}.xcresult" \
             -retry-tests-on-failure -test-iterations 2 \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 300 \
+            -maximum-test-execution-time-allowance 300 \
             "${only[@]}" \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
             DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
@@ -1003,7 +1033,7 @@ jobs:
       # and a screenshot at the moment a UI test failed, which the log does not.
       - name: Keep the test results of a failed shard
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-shard-${{ matrix.shard }}-xcresult
           path: ${{ runner.temp }}/ios-shard-${{ matrix.shard }}.xcresult
@@ -1021,9 +1051,9 @@ jobs:
       run:
         working-directory: apps/android
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
@@ -1037,6 +1067,18 @@ jobs:
       - name: Install the Android platform
         run: yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" > /dev/null
 
+      # generate-api.sh downloads the openapi-generator jar (about 30 MB) from Maven Central
+      # into this directory when it is missing. Maven Central answers 429 to the runners now
+      # and then, and the retries in the script were not always enough, so the jar is kept
+      # between runs. The key is the hash of the script, which pins the version and the
+      # SHA-256 of the jar: changing either downloads again. A restored jar is not trusted
+      # as is: the script checks its SHA-256 on every run and downloads again on a mismatch.
+      - name: Cache the API generator
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/mirach/openapi-generator
+          key: openapi-generator-${{ hashFiles('apps/android/scripts/generate-api.sh') }}
+
       # The generated client is committed; a contract change must regenerate it (see
       # apps/android/README.md). `git status` also catches files the generator added.
       - name: Generated API client is up to date
@@ -1045,7 +1087,7 @@ jobs:
           git diff --exit-code -- .
           test -z "$(git status --porcelain -- .)" || { git status --short -- .; exit 1; }
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
 
@@ -1074,19 +1116,30 @@ jobs:
   # SKIPPED depending on which workspace changed — a branch-protection rule
   # that requires one of THOSE job names directly would hang forever on a PR
   # where that job never runs. This job always runs (`if: always()`) and
-  # fails only if a needed job actually FAILED or was CANCELLED — a SKIPPED
+  # passes only if every needed job ended as `success` or `skipped` — a SKIPPED
   # job (correctly gated off by paths-filter) does not fail the gate.
+  #
+  # It is an allowlist on purpose. It used to fail on `failure` or `cancelled`
+  # only, and on 2026-12-02 an `ios` shard that no macOS runner ever picked up
+  # reached this job as `abandoned`: the gate passed with a third of the UI
+  # tests not run. Any result GitHub adds later fails here until someone
+  # decides otherwise.
   ci-success:
     name: CI success
     if: always()
     needs: [changes, commitlint, release-please-config-check, openspec-artifacts, api, contract-compatibility, integration, dast, sast, landing, security, ios-checks, ios, android]
     runs-on: ubuntu-latest
     steps:
-      - name: Verify no required job failed
+      - name: Verify every required job passed or was skipped
+        env:
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          results='${{ join(needs.*.result, ',') }}'
-          echo "job results: $results"
-          case "$results" in
-            *failure*|*cancelled*) echo "A required job failed"; exit 1 ;;
-            *) echo "All required jobs passed or were skipped" ;;
-          esac
+          # No results to read is not a pass.
+          echo "$NEEDS" | jq -e 'length > 0' > /dev/null
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          not_passed="$(echo "$NEEDS" | jq -r '[to_entries[] | select(.value.result != "success" and .value.result != "skipped") | "\(.key) (\(.value.result))"] | join(", ")')"
+          if [ -n "$not_passed" ]; then
+            echo "::error::Required jobs that did not pass: $not_passed"
+            exit 1
+          fi
+          echo "All required jobs passed or were skipped"
