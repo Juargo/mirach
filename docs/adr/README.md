@@ -54,6 +54,7 @@ requisitos: [RNF-..., IMP-...]
 | [ADR-013](ADR-013-cuenta-anonima.md) | Cuenta anónima y vinculación posterior | Aceptado |
 | [ADR-014](ADR-014-fusion-de-cuenta-anonima.md) | Fusión de una cuenta anónima con una cuenta existente | Aceptado |
 | [ADR-015](ADR-015-permisos-plus-prueba-y-plan-fundador.md) | Permisos Plus concedidos, prueba sin tarjeta y plan Fundador | Aceptado |
+| [ADR-016](ADR-016-compras-de-una-cuenta-absorbida.md) | Compras de una cuenta absorbida por una fusión | Aceptado |
 
 El product owner los aceptó el 2026-10-25. Las partes que describen
 lo que ya está construido y desplegado se marcan como **vigente** dentro de cada ADR; las
@@ -89,6 +90,7 @@ antiguos: `CLAUDE.md`, `apps/api/CLAUDE.md`, comentarios del código y los requi
 | ADR-013 | Nuevo |
 | ADR-014 | Nuevo |
 | ADR-015 | Nuevo |
+| ADR-016 | Nuevo |
 
 Quedan fuera por no aplicar a Mirach: 003, 008, 010, 012, 017, 022, 043 (web y Expo) y
 027 (iconos web).

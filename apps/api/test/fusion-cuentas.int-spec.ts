@@ -578,6 +578,40 @@ describe.skipIf(!ALLOW)('Account merge (int, ADR-014)', () => {
     );
   });
 
+  it('remembers the absorbed id, and a later merge of the surviving account repoints it (ADR-016)', async () => {
+    const primera = await altaAnonima();
+    const destino = await cuentaOrdinaria();
+    // An earlier merge left `vieja` absorbed by `primera`.
+    const vieja = `absorbida-${primera.userId}`;
+    await prisma.cuentaAbsorbida.create({
+      data: { id: vieja, destinoId: primera.userId },
+    });
+
+    expect((await fusionar(destino.token, primera.token)).status).toBe(200);
+
+    const filas = () =>
+      prisma.cuentaAbsorbida.findMany({
+        where: { id: { in: [vieja, primera.userId] } },
+        select: { id: true, destinoId: true },
+        orderBy: { id: 'asc' },
+      });
+    const esperadas = [
+      { id: vieja, destinoId: destino.userId },
+      { id: primera.userId, destinoId: destino.userId },
+    ].sort((a, b) => (a.id < b.id ? -1 : 1));
+    expect(await filas()).toEqual(esperadas);
+
+    // Deleting the surviving account removes what it absorbed.
+    const suelta = await prisma.user.create({ data: { nombre: 'suelta' } });
+    await prisma.cuentaAbsorbida.create({
+      data: { id: `absorbida-${suelta.id}`, destinoId: suelta.id },
+    });
+    await prisma.user.delete({ where: { id: suelta.id } });
+    expect(
+      await prisma.cuentaAbsorbida.count({ where: { destinoId: suelta.id } }),
+    ).toBe(0);
+  });
+
   // ── Rejections write nothing ────────────────────────────────────────────
 
   describe('rejections write nothing', () => {
