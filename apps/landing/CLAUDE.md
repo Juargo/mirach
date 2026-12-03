@@ -14,5 +14,5 @@ independiente bajo el dominio raíz `mirachbudget.app` (marca Mirach).
 ## Tipografía
 
 DM Sans (cuerpo) + Plus Jakarta Sans (títulos) con tinta `#022030`. Es una
-**excepción scoped** documentada en `DESIGN.md` — `apps/web` y `apps/mobile`
+**excepción scoped** documentada en `DESIGN.md` — `apps/ios` y `apps/android`
 siguen en Inter. No propagar esta tipografía a las apps.
