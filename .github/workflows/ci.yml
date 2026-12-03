@@ -971,7 +971,12 @@ jobs:
           cp Config/Secrets.example.xcconfig Config/Secrets.xcconfig
           ./scripts/generate.sh
 
+      # The step normally takes 14 to 18 minutes. Without its own limit a hung
+      # simulator holds the macOS runner until the 60 minutes of the job, and a
+      # job that hits that limit is cancelled, so the result bundle is not kept.
+      # A step that hits its limit fails instead, and the upload below still runs.
       - name: UI tests on a simulator
+        timeout-minutes: 35
         env:
           SHARD: ${{ matrix.shard }}
         run: |
@@ -989,12 +994,20 @@ jobs:
           # A failed UI test runs once more: the hosted simulator sometimes fails to
           # launch the app or drops a tap. A test that fails twice still fails the job,
           # and the result bundle keeps both attempts.
+          #
+          # Each test gets 5 minutes; the slowest one takes about 2. Without a
+          # limit a test that hangs runs until the step is cut off. The limit of
+          # the step stays as the backstop for a hang outside a test, such as
+          # the test runner itself failing to launch.
           xcodebuild test \
             -project Mirach.xcodeproj -scheme Mirach \
             -onlyUsePackageVersionsFromResolvedFile \
             -destination "platform=iOS Simulator,id=${udid}" \
             -resultBundlePath "${RUNNER_TEMP}/ios-shard-${SHARD}.xcresult" \
             -retry-tests-on-failure -test-iterations 2 \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 300 \
+            -maximum-test-execution-time-allowance 300 \
             "${only[@]}" \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
             DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
