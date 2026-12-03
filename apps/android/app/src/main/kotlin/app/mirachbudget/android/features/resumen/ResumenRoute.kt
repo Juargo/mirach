@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,6 +31,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.mirachbudget.android.core.design.InfoPanel
+import app.mirachbudget.android.core.design.MirachTextStyles
 import app.mirachbudget.android.core.design.MirachTheme
 import app.mirachbudget.android.core.design.mirachFigures
 import app.mirachbudget.android.core.networking.Bucket
@@ -64,6 +67,7 @@ fun ResumenRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val periodos by viewModel.periodos.collectAsStateWithLifecycle()
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
+    val avisoFinDePrueba by viewModel.avisoFinDePrueba.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     // Leaving the screen cancels the load; coming back finishes it, and a month on screen is kept.
     LaunchedEffect(viewModel) { viewModel.start() }
@@ -120,6 +124,12 @@ fun ResumenRoute(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                // PLA-09. It gains its link once the plans screen exists.
+                avisoFinDePrueba?.let { aviso ->
+                    InfoPanel(Modifier.testTag("resumen.avisoPrueba")) {
+                        Text(aviso, style = MirachTextStyles.etiqueta, color = MirachTheme.colors.base.foreground)
+                    }
+                }
                 ResumenScreen(
                     state = state,
                     anterior = viewModel.anterior.takeIf { periodos.isNotEmpty() },

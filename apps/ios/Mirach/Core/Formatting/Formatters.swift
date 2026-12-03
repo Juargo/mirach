@@ -84,6 +84,15 @@ enum Format {
         return "\(parts.day!) \(shortMonthNames[parts.month! - 1])"
     }
 
+    /// `15 ene 2027`, read in the person's time zone: for instants such as a renewal, not for
+    /// the statement days `shortDate` reads in UTC.
+    static func dayMonthYear(_ date: Date, timeZone: TimeZone = .current) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let parts = calendar.dateComponents([.day, .month, .year], from: date)
+        return "\(parts.day!) \(shortMonthNames[parts.month! - 1]) \(parts.year!)"
+    }
+
     private static let shortMonthNames = [
         "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic",
     ]

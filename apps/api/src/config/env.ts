@@ -253,6 +253,22 @@ export const EnvObjectSchema = z.object({
     .describe(
       'Secreto del webhook de RevenueCat (ADR-012 §1): el valor que RevenueCat envía en el encabezado Authorization de POST /api/webhooks/revenuecat, configurado en su panel. Mínimo 32 caracteres; generar con: openssl rand -base64 32. Opcional: activación por presencia — ausente (o en blanco) = el webhook responde 404 y ningún evento cambia derechos.',
     ),
+  REVENUECAT_API_KEY: z
+    .string()
+    .trim()
+    .transform((value) => (value === '' ? undefined : value))
+    .optional()
+    .describe(
+      'Clave secreta v2 de RevenueCat (sk_...) con permiso de lectura sobre la información de clientes, para la reconciliación diaria (ADR-012 §2, `pnpm api plus:reconcile`). La lee solo ese script, que sin ella termina con código 1; el API arranca sin ella. Nunca se loguea.',
+    ),
+  REVENUECAT_PROJECT_ID: z
+    .string()
+    .trim()
+    .transform((value) => (value === '' ? undefined : value))
+    .optional()
+    .describe(
+      'Id del proyecto de RevenueCat (proj...), parte de la ruta de su API REST v2. Lo usa la reconciliación diaria junto con REVENUECAT_API_KEY.',
+    ),
   REVENUECAT_FUNDADOR_PRODUCT_ID: z
     .string()
     .trim()
@@ -296,12 +312,13 @@ export const EnvObjectSchema = z.object({
     .describe(
       'Máximo de bancos del plan gratis (PLA-01), informado a las apps por GET /api/config.',
     ),
-  FREE_PLAN_CURRENT_MONTH_ONLY: z
-    .enum(['true', 'false'])
-    .default('true')
-    .transform((value) => value === 'true')
+  FREE_PLAN_VISIBLE_MONTHS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(3)
     .describe(
-      'Si el plan gratis se limita al mes actual (PLA-01), informado por GET /api/config. Enum de strings ("true"/"false"), igual que COOKIE_SECURE.',
+      'Meses visibles del plan gratis (PLA-01): el último mes con movimientos y los anteriores hasta completar esta cantidad. Lo anterior se oculta, no se borra; Plus lo ve todo. Informado por GET /api/config.',
     ),
   APP_FLAGS: z
     .string()

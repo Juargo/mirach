@@ -55,6 +55,10 @@ struct MovimientosView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("movimientos.loading")
+        case .failed(.plusRequired):
+            PlusRequiredNote()
+                .padding(.horizontal, MirachSpacing.l)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failed(let failure):
             VStack(spacing: MirachSpacing.m) {
                 Text(DetalleBucketPresentation.failureMessage(failure))

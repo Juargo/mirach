@@ -63,6 +63,8 @@ struct SubirCartolaView: View {
             // The consent (PRI-02) is checked when the flow opens and again whenever it comes back to
             // the initial screen (a revocation from "Perfil", PRI-06); with a file in progress it does nothing.
             .task { await viewModel.start() }
+            // The banks of the account for the explanation of the free plan's limit; never blocks the flow.
+            .task { await viewModel.refreshPlan() }
         }
     }
 
@@ -106,6 +108,7 @@ struct SubirCartolaView: View {
             StatusMessage(text: failure.message, isError: true)
                 .accessibilityFocused($messageFocused)
                 .accessibilityIdentifier("subir.error")
+            if case .plusRequired = failure { PlusRequiredAction() }
             Button("Reintentar") { Task { await viewModel.retryPreview() } }
                 .prominentButton()
                 .accessibilityIdentifier("subir.retry")
@@ -123,6 +126,7 @@ struct SubirCartolaView: View {
             StatusMessage(text: failure.message, isError: true)
                 .accessibilityFocused($messageFocused)
                 .accessibilityIdentifier("subir.error")
+            if case .plusRequired = failure { PlusRequiredAction() }
             if failure.isRetryable {
                 Button("Reintentar") { Task { await viewModel.retryImport() } }
                     .prominentButton()
@@ -168,6 +172,12 @@ struct SubirCartolaView: View {
             .foregroundStyle(Color.Mirach.Base.mutedForeground)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("subir.instructions")
+
+            // IMP-24: the free plan's bank limit, explained before the file is asked for. Choosing a
+            // file stays possible: a statement of one of those banks is still accepted.
+            if let limit = viewModel.bankLimitMessage {
+                PlusRequiredNote(text: limit, identifier: "subir.bankLimit", topPadding: 0)
+            }
 
             // PRI-03: no bank passwords, the file is deleted after reading it.
             Text(SubirCartolaViewModel.initialPrivacyMessage)

@@ -29,17 +29,17 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 403 body: the category is a system category (`esInterna: true`, the per-bucket \"Desconocido\") and cannot be renamed, re-bucketed or deleted.
+ * 403 body: the function is part of Plus and the account is on the free plan. The app offers the plans.
  *
  * @param code 
  * @param message 
  */
 @Serializable
 
-data class CategoriaInternaErrorResponse (
+data class PlanPlusRequeridoErrorResponse (
 
     @SerialName(value = "code")
-    val code: CategoriaInternaErrorResponse.Code,
+    val code: PlanPlusRequeridoErrorResponse.Code,
 
     @SerialName(value = "message")
     val message: kotlin.String
@@ -49,11 +49,11 @@ data class CategoriaInternaErrorResponse (
     /**
      * 
      *
-     * Values: CATEGORIA_INTERNA
+     * Values: PLAN_PLUS_REQUERIDO
      */
     @Serializable
     enum class Code(val value: kotlin.String) {
-        @SerialName(value = "CATEGORIA_INTERNA") CATEGORIA_INTERNA("CATEGORIA_INTERNA");
+        @SerialName(value = "PLAN_PLUS_REQUERIDO") PLAN_PLUS_REQUERIDO("PLAN_PLUS_REQUERIDO");
     }
 
 }

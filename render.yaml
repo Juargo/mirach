@@ -195,3 +195,42 @@ services:
       # apps/api/docs/apple-sign-in-runbook.md.
       - key: APPLE_BUNDLE_ID
         sync: false
+
+  # Reconciliación diaria de suscripciones con la API REST de RevenueCat
+  # (ADR-012 §2, S17). Corre `node` sobre el `dist` compilado: `tsx` es
+  # devDependency y no se debe asumir en runtime. No abre ningún puerto.
+  # Costo (render.com/pricing, 2026-12-01): se cobra por segundo de ejecución,
+  # con un mínimo de USD 1 al mes por cron job; no existe plan gratis.
+  # Cargar a mano `sync:false`: REVENUECAT_API_KEY es una clave secreta v2
+  # (sk_...) con permiso de lectura sobre la información de clientes;
+  # REVENUECAT_PROJECT_ID, el id del proyecto. Sin ellas el script termina con
+  # código 1 y nombra la que falta. DATABASE_URL/DIRECT_URL: las mismas del API.
+  - type: cron
+    name: mirach-reconcile-plus
+    runtime: node
+    region: virginia
+    branch: main
+    rootDir: .
+    # 07:00 UTC (madrugada en Chile), todos los días.
+    schedule: "0 7 * * *"
+    buildCommand: >-
+      corepack enable &&
+      pnpm install --frozen-lockfile &&
+      rm -rf apps/api/dist &&
+      pnpm --filter @mirach/api exec prisma generate &&
+      pnpm --filter @mirach/api build
+    startCommand: node apps/api/dist/infrastructure/revenuecat/reconciliar-suscripciones.script.js
+    envVars:
+      - key: NODE_VERSION
+        value: "22.23.4"
+      # JSON en los logs (pino), como el API.
+      - key: NODE_ENV
+        value: "production"
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: REVENUECAT_API_KEY
+        sync: false
+      - key: REVENUECAT_PROJECT_ID
+        sync: false

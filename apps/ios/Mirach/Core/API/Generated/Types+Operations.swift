@@ -2573,6 +2573,57 @@ internal enum Operations {
                     }
                 }
             }
+            internal struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/buckets/{bucket}/GET/responses/403/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/buckets/{bucket}/GET/responses/403/content/application\/json`.
+                    case json(Components.Schemas.PlanPlusRequeridoErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.PlanPlusRequeridoErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.get_sol_api_sol_buckets_sol__lcub_bucket_rcub_.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.get_sol_api_sol_buckets_sol__lcub_bucket_rcub_.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
+            ///
+            /// - Remark: Generated from `#/paths//api/buckets/{bucket}/get/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.get_sol_api_sol_buckets_sol__lcub_bucket_rcub_.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            internal var forbidden: Operations.get_sol_api_sol_buckets_sol__lcub_bucket_rcub_.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -2804,6 +2855,57 @@ internal enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            internal struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/buckets/{bucket}/detalle/GET/responses/403/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/buckets/{bucket}/detalle/GET/responses/403/content/application\/json`.
+                    case json(Components.Schemas.PlanPlusRequeridoErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.PlanPlusRequeridoErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.get_sol_api_sol_buckets_sol__lcub_bucket_rcub__sol_detalle.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.get_sol_api_sol_buckets_sol__lcub_bucket_rcub__sol_detalle.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
+            ///
+            /// - Remark: Generated from `#/paths//api/buckets/{bucket}/detalle/get/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.get_sol_api_sol_buckets_sol__lcub_bucket_rcub__sol_detalle.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            internal var forbidden: Operations.get_sol_api_sol_buckets_sol__lcub_bucket_rcub__sol_detalle.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
                             response: self
                         )
                     }
@@ -3297,6 +3399,57 @@ internal enum Operations {
                     }
                 }
             }
+            internal struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/categorias/POST/responses/403/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/categorias/POST/responses/403/content/application\/json`.
+                    case json(Components.Schemas.PlanPlusRequeridoErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.PlanPlusRequeridoErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.post_sol_api_sol_categorias.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.post_sol_api_sol_categorias.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// The account is on the free plan and this function is Plus (PLA-01). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written.
+            ///
+            /// - Remark: Generated from `#/paths//api/categorias/post/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.post_sol_api_sol_categorias.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            internal var forbidden: Operations.post_sol_api_sol_categorias.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
             internal struct Conflict: Sendable, Hashable {
                 /// - Remark: Generated from `#/paths/api/categorias/POST/responses/409/content`.
                 internal enum Body: Sendable, Hashable {
@@ -3642,12 +3795,12 @@ internal enum Operations {
                 /// - Remark: Generated from `#/paths/api/categorias/{id}/PATCH/responses/403/content`.
                 internal enum Body: Sendable, Hashable {
                     /// - Remark: Generated from `#/paths/api/categorias/{id}/PATCH/responses/403/content/application\/json`.
-                    case json(Components.Schemas.CategoriaInternaErrorResponse)
+                    case json(Components.Schemas.CatalogoProhibidoErrorResponse)
                     /// The associated value of the enum case if `self` is `.json`.
                     ///
                     /// - Throws: An error if `self` is not `.json`.
                     /// - SeeAlso: `.json`.
-                    internal var json: Components.Schemas.CategoriaInternaErrorResponse {
+                    internal var json: Components.Schemas.CatalogoProhibidoErrorResponse {
                         get throws {
                             switch self {
                             case let .json(body):
@@ -3666,7 +3819,7 @@ internal enum Operations {
                     self.body = body
                 }
             }
-            /// The category is a protected system category (`esInterna: true`, the per-bucket "Desconocido"): it cannot be renamed, re-bucketed or deleted. `code` CATEGORIA_INTERNA.
+            /// Or the account is on the free plan: managing categories and patterns is Plus (CLA-09), `code` PLAN_PLUS_REQUERIDO, checked before anything else. The category is a protected system category (`esInterna: true`, the per-bucket "Desconocido"): it cannot be renamed, re-bucketed or deleted. `code` CATEGORIA_INTERNA.
             ///
             /// - Remark: Generated from `#/paths//api/categorias/{id}/patch/responses/403`.
             ///
@@ -3960,12 +4113,12 @@ internal enum Operations {
                 /// - Remark: Generated from `#/paths/api/categorias/{id}/DELETE/responses/403/content`.
                 internal enum Body: Sendable, Hashable {
                     /// - Remark: Generated from `#/paths/api/categorias/{id}/DELETE/responses/403/content/application\/json`.
-                    case json(Components.Schemas.CategoriaInternaErrorResponse)
+                    case json(Components.Schemas.CatalogoProhibidoErrorResponse)
                     /// The associated value of the enum case if `self` is `.json`.
                     ///
                     /// - Throws: An error if `self` is not `.json`.
                     /// - SeeAlso: `.json`.
-                    internal var json: Components.Schemas.CategoriaInternaErrorResponse {
+                    internal var json: Components.Schemas.CatalogoProhibidoErrorResponse {
                         get throws {
                             switch self {
                             case let .json(body):
@@ -3984,7 +4137,7 @@ internal enum Operations {
                     self.body = body
                 }
             }
-            /// The category is a protected system category (`esInterna: true`, the per-bucket "Desconocido"): it cannot be renamed, re-bucketed or deleted. `code` CATEGORIA_INTERNA.
+            /// Or the account is on the free plan: managing categories and patterns is Plus (CLA-09), `code` PLAN_PLUS_REQUERIDO, checked before anything else. The category is a protected system category (`esInterna: true`, the per-bucket "Desconocido"): it cannot be renamed, re-bucketed or deleted. `code` CATEGORIA_INTERNA.
             ///
             /// - Remark: Generated from `#/paths//api/categorias/{id}/delete/responses/403`.
             ///
@@ -7171,6 +7324,57 @@ internal enum Operations {
                     }
                 }
             }
+            internal struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/ingestas/commit/POST/responses/403/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/ingestas/commit/POST/responses/403/content/application\/json`.
+                    case json(Components.Schemas.PlanPlusRequeridoErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.PlanPlusRequeridoErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.post_sol_api_sol_ingestas_sol_commit.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.post_sol_api_sol_ingestas_sol_commit.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// The account is on the free plan and the statement is from a bank outside its first banks (IMP-24, `planGratis.bancosMaximos` of GET /api/config). `code` PLAN_PLUS_REQUERIDO. Nothing was persisted and no failed import was recorded: the app offers one of the banks of the account, or the plans.
+            ///
+            /// - Remark: Generated from `#/paths//api/ingestas/commit/post/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.post_sol_api_sol_ingestas_sol_commit.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            internal var forbidden: Operations.post_sol_api_sol_ingestas_sol_commit.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
             internal struct Conflict: Sendable, Hashable {
                 /// - Remark: Generated from `#/paths/api/ingestas/commit/POST/responses/409/content`.
                 internal enum Body: Sendable, Hashable {
@@ -7577,6 +7781,57 @@ internal enum Operations {
                     }
                 }
             }
+            internal struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/ingestas/preview/POST/responses/403/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/ingestas/preview/POST/responses/403/content/application\/json`.
+                    case json(Components.Schemas.PlanPlusRequeridoErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.PlanPlusRequeridoErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.post_sol_api_sol_ingestas_sol_preview.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.post_sol_api_sol_ingestas_sol_preview.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// The account is on the free plan and the statement is from a bank outside its first banks (IMP-24, `planGratis.bancosMaximos` of GET /api/config). `code` PLAN_PLUS_REQUERIDO. Nothing was persisted and no failed import was recorded: the app offers one of the banks of the account, or the plans.
+            ///
+            /// - Remark: Generated from `#/paths//api/ingestas/preview/post/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.post_sol_api_sol_ingestas_sol_preview.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            internal var forbidden: Operations.post_sol_api_sol_ingestas_sol_preview.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
             internal struct Conflict: Sendable, Hashable {
                 /// - Remark: Generated from `#/paths/api/ingestas/preview/POST/responses/409/content`.
                 internal enum Body: Sendable, Hashable {
@@ -7948,6 +8203,57 @@ internal enum Operations {
                     }
                 }
             }
+            internal struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/ingresos/mes/GET/responses/403/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/ingresos/mes/GET/responses/403/content/application\/json`.
+                    case json(Components.Schemas.PlanPlusRequeridoErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.PlanPlusRequeridoErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.get_sol_api_sol_ingresos_sol_mes.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.get_sol_api_sol_ingresos_sol_mes.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
+            ///
+            /// - Remark: Generated from `#/paths//api/ingresos/mes/get/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.get_sol_api_sol_ingresos_sol_mes.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            internal var forbidden: Operations.get_sol_api_sol_ingresos_sol_mes.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -8161,6 +8467,57 @@ internal enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            internal struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/movimientos/GET/responses/403/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/movimientos/GET/responses/403/content/application\/json`.
+                    case json(Components.Schemas.PlanPlusRequeridoErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.PlanPlusRequeridoErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.get_sol_api_sol_movimientos.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.get_sol_api_sol_movimientos.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
+            ///
+            /// - Remark: Generated from `#/paths//api/movimientos/get/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.get_sol_api_sol_movimientos.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            internal var forbidden: Operations.get_sol_api_sol_movimientos.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
                             response: self
                         )
                     }
@@ -8558,6 +8915,57 @@ internal enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            internal struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/movimientos/POST/responses/403/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/movimientos/POST/responses/403/content/application\/json`.
+                    case json(Components.Schemas.PlanPlusRequeridoErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.PlanPlusRequeridoErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.post_sol_api_sol_movimientos.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.post_sol_api_sol_movimientos.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
+            ///
+            /// - Remark: Generated from `#/paths//api/movimientos/post/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.post_sol_api_sol_movimientos.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            internal var forbidden: Operations.post_sol_api_sol_movimientos.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
                             response: self
                         )
                     }
@@ -9102,12 +9510,12 @@ internal enum Operations {
                 /// - Remark: Generated from `#/paths/api/patrones/POST/responses/403/content`.
                 internal enum Body: Sendable, Hashable {
                     /// - Remark: Generated from `#/paths/api/patrones/POST/responses/403/content/application\/json`.
-                    case json(Components.Schemas.CategoriaInternaErrorResponse)
+                    case json(Components.Schemas.CatalogoProhibidoErrorResponse)
                     /// The associated value of the enum case if `self` is `.json`.
                     ///
                     /// - Throws: An error if `self` is not `.json`.
                     /// - SeeAlso: `.json`.
-                    internal var json: Components.Schemas.CategoriaInternaErrorResponse {
+                    internal var json: Components.Schemas.CatalogoProhibidoErrorResponse {
                         get throws {
                             switch self {
                             case let .json(body):
@@ -9126,7 +9534,7 @@ internal enum Operations {
                     self.body = body
                 }
             }
-            /// The category is a protected system category (`esInterna: true`, the per-bucket "Desconocido"), which accepts no patterns (CLA-18). `code` CATEGORIA_INTERNA.
+            /// Or the account is on the free plan: managing categories and patterns is Plus (CLA-09), `code` PLAN_PLUS_REQUERIDO, checked before anything else. The category is a protected system category (`esInterna: true`, the per-bucket "Desconocido"), which accepts no patterns (CLA-18). `code` CATEGORIA_INTERNA.
             ///
             /// - Remark: Generated from `#/paths//api/patrones/post/responses/403`.
             ///
@@ -9609,12 +10017,12 @@ internal enum Operations {
                 /// - Remark: Generated from `#/paths/api/patrones/{id}/PATCH/responses/403/content`.
                 internal enum Body: Sendable, Hashable {
                     /// - Remark: Generated from `#/paths/api/patrones/{id}/PATCH/responses/403/content/application\/json`.
-                    case json(Components.Schemas.CategoriaInternaErrorResponse)
+                    case json(Components.Schemas.CatalogoProhibidoErrorResponse)
                     /// The associated value of the enum case if `self` is `.json`.
                     ///
                     /// - Throws: An error if `self` is not `.json`.
                     /// - SeeAlso: `.json`.
-                    internal var json: Components.Schemas.CategoriaInternaErrorResponse {
+                    internal var json: Components.Schemas.CatalogoProhibidoErrorResponse {
                         get throws {
                             switch self {
                             case let .json(body):
@@ -9633,7 +10041,7 @@ internal enum Operations {
                     self.body = body
                 }
             }
-            /// The target categoriaId is a protected system category, which accepts no patterns (CLA-18). `code` CATEGORIA_INTERNA.
+            /// Or the account is on the free plan: managing categories and patterns is Plus (CLA-09), `code` PLAN_PLUS_REQUERIDO, checked before anything else. The target categoriaId is a protected system category, which accepts no patterns (CLA-18). `code` CATEGORIA_INTERNA.
             ///
             /// - Remark: Generated from `#/paths//api/patrones/{id}/patch/responses/403`.
             ///
@@ -9918,6 +10326,57 @@ internal enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            internal struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/patrones/{id}/DELETE/responses/403/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/patrones/{id}/DELETE/responses/403/content/application\/json`.
+                    case json(Components.Schemas.PlanPlusRequeridoErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.PlanPlusRequeridoErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.delete_sol_api_sol_patrones_sol__lcub_id_rcub_.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.delete_sol_api_sol_patrones_sol__lcub_id_rcub_.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// The account is on the free plan and this function is Plus (PLA-01). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written.
+            ///
+            /// - Remark: Generated from `#/paths//api/patrones/{id}/delete/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.delete_sol_api_sol_patrones_sol__lcub_id_rcub_.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            internal var forbidden: Operations.delete_sol_api_sol_patrones_sol__lcub_id_rcub_.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
                             response: self
                         )
                     }
@@ -10256,12 +10715,12 @@ internal enum Operations {
                 /// - Remark: Generated from `#/paths/api/patrones/vista-previa/POST/responses/403/content`.
                 internal enum Body: Sendable, Hashable {
                     /// - Remark: Generated from `#/paths/api/patrones/vista-previa/POST/responses/403/content/application\/json`.
-                    case json(Components.Schemas.CategoriaInternaErrorResponse)
+                    case json(Components.Schemas.CatalogoProhibidoErrorResponse)
                     /// The associated value of the enum case if `self` is `.json`.
                     ///
                     /// - Throws: An error if `self` is not `.json`.
                     /// - SeeAlso: `.json`.
-                    internal var json: Components.Schemas.CategoriaInternaErrorResponse {
+                    internal var json: Components.Schemas.CatalogoProhibidoErrorResponse {
                         get throws {
                             switch self {
                             case let .json(body):
@@ -10280,7 +10739,7 @@ internal enum Operations {
                     self.body = body
                 }
             }
-            /// The category is a protected system category, which accepts no patterns (CLA-18). `code` CATEGORIA_INTERNA.
+            /// Or the account is on the free plan: managing categories and patterns is Plus (CLA-09), `code` PLAN_PLUS_REQUERIDO, checked before anything else. The category is a protected system category, which accepts no patterns (CLA-18). `code` CATEGORIA_INTERNA.
             ///
             /// - Remark: Generated from `#/paths//api/patrones/vista-previa/post/responses/403`.
             ///
@@ -12139,6 +12598,57 @@ internal enum Operations {
                     }
                 }
             }
+            internal struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/perfil/presupuesto/PUT/responses/403/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/perfil/presupuesto/PUT/responses/403/content/application\/json`.
+                    case json(Components.Schemas.PlanPlusRequeridoErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.PlanPlusRequeridoErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.put_sol_api_sol_perfil_sol_presupuesto.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.put_sol_api_sol_perfil_sol_presupuesto.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// The account is on the free plan and this function is Plus (PLA-01). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written.
+            ///
+            /// - Remark: Generated from `#/paths//api/perfil/presupuesto/put/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.put_sol_api_sol_perfil_sol_presupuesto.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            internal var forbidden: Operations.put_sol_api_sol_perfil_sol_presupuesto.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -12683,6 +13193,57 @@ internal enum Operations {
                     }
                 }
             }
+            internal struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/resumen/GET/responses/403/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/resumen/GET/responses/403/content/application\/json`.
+                    case json(Components.Schemas.PlanPlusRequeridoErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.PlanPlusRequeridoErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.get_sol_api_sol_resumen.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.get_sol_api_sol_resumen.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
+            ///
+            /// - Remark: Generated from `#/paths//api/resumen/get/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.get_sol_api_sol_resumen.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            internal var forbidden: Operations.get_sol_api_sol_resumen.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -12901,6 +13462,57 @@ internal enum Operations {
                     }
                 }
             }
+            internal struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/resumen/anual/GET/responses/403/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/resumen/anual/GET/responses/403/content/application\/json`.
+                    case json(Components.Schemas.PlanPlusRequeridoErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.PlanPlusRequeridoErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.get_sol_api_sol_resumen_sol_anual.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.get_sol_api_sol_resumen_sol_anual.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
+            ///
+            /// - Remark: Generated from `#/paths//api/resumen/anual/get/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.get_sol_api_sol_resumen_sol_anual.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            internal var forbidden: Operations.get_sol_api_sol_resumen_sol_anual.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -13114,6 +13726,57 @@ internal enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            internal struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/resumen/semaforo/GET/responses/403/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/resumen/semaforo/GET/responses/403/content/application\/json`.
+                    case json(Components.Schemas.PlanPlusRequeridoErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.PlanPlusRequeridoErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.get_sol_api_sol_resumen_sol_semaforo.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.get_sol_api_sol_resumen_sol_semaforo.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
+            ///
+            /// - Remark: Generated from `#/paths//api/resumen/semaforo/get/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.get_sol_api_sol_resumen_sol_semaforo.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            internal var forbidden: Operations.get_sol_api_sol_resumen_sol_semaforo.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
                             response: self
                         )
                     }
@@ -13406,12 +14069,12 @@ internal enum Operations {
                 /// - Remark: Generated from `#/paths/api/transacciones/{id}/categoria/PATCH/responses/403/content`.
                 internal enum Body: Sendable, Hashable {
                     /// - Remark: Generated from `#/paths/api/transacciones/{id}/categoria/PATCH/responses/403/content/application\/json`.
-                    case json(Components.Schemas.CategoriaInternaErrorResponse)
+                    case json(Components.Schemas.CatalogoProhibidoErrorResponse)
                     /// The associated value of the enum case if `self` is `.json`.
                     ///
                     /// - Throws: An error if `self` is not `.json`.
                     /// - SeeAlso: `.json`.
-                    internal var json: Components.Schemas.CategoriaInternaErrorResponse {
+                    internal var json: Components.Schemas.CatalogoProhibidoErrorResponse {
                         get throws {
                             switch self {
                             case let .json(body):
@@ -13430,7 +14093,7 @@ internal enum Operations {
                     self.body = body
                 }
             }
-            /// With aplicarAParecidos: the category is a protected system category, which accepts no patterns (CLA-18). `code` CATEGORIA_INTERNA.
+            /// With aplicarAParecidos: the category is a protected system category, which accepts no patterns (CLA-18), `code` CATEGORIA_INTERNA; or the account is on the free plan and the periodo is before the months it sees (S14), `code` PLAN_PLUS_REQUERIDO.
             ///
             /// - Remark: Generated from `#/paths//api/transacciones/{id}/categoria/patch/responses/403`.
             ///
@@ -13795,6 +14458,57 @@ internal enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            internal struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/transacciones/{id}/parecidos/GET/responses/403/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/transacciones/{id}/parecidos/GET/responses/403/content/application\/json`.
+                    case json(Components.Schemas.PlanPlusRequeridoErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.PlanPlusRequeridoErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.get_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_parecidos.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.get_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_parecidos.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
+            ///
+            /// - Remark: Generated from `#/paths//api/transacciones/{id}/parecidos/get/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.get_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_parecidos.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            internal var forbidden: Operations.get_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_parecidos.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
                             response: self
                         )
                     }

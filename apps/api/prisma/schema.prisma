@@ -69,6 +69,7 @@ model User {
   // ADR-012, ADR-015: derechos de Plus.
   suscripcion   Suscripcion?
   permisosPlan  PermisoPlan[]
+  cuentasAbsorbidas CuentaAbsorbida[]
 }
 
 model Session {
@@ -142,6 +143,19 @@ model PermisoPlan {
 model EventoSuscripcionProcesado {
   id         String   @id
   recibidoEn DateTime @default(now())
+}
+
+// ADR-016: the id of an account absorbed by a merge and the account that
+// survived. The absorbed `User` row no longer exists, so `id` is not a foreign
+// key. Holds no personal data; the rows go away with the surviving account
+// (cascade). A later merge of the surviving account repoints them.
+model CuentaAbsorbida {
+  id          String   @id
+  destinoId   String
+  destino     User     @relation(fields: [destinoId], references: [id], onDelete: Cascade)
+  fusionadaEn DateTime @default(now())
+
+  @@index([destinoId])
 }
 
 model Account {

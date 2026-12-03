@@ -712,6 +712,51 @@ extension Components {
                 ])
             }
         }
+        /// 403 body: `PLAN_PLUS_REQUERIDO` when the account is on the free plan (creating, editing and deleting categories and patterns is Plus), or `CATEGORIA_INTERNA` when the category is a system category.
+        ///
+        /// - Remark: Generated from `#/components/schemas/CatalogoProhibidoErrorResponse`.
+        internal struct CatalogoProhibidoErrorResponse: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/CatalogoProhibidoErrorResponse/code`.
+            internal enum codePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case CATEGORIA_INTERNA = "CATEGORIA_INTERNA"
+                case PLAN_PLUS_REQUERIDO = "PLAN_PLUS_REQUERIDO"
+            }
+            /// - Remark: Generated from `#/components/schemas/CatalogoProhibidoErrorResponse/code`.
+            internal var code: Components.Schemas.CatalogoProhibidoErrorResponse.codePayload
+            /// - Remark: Generated from `#/components/schemas/CatalogoProhibidoErrorResponse/message`.
+            internal var message: Swift.String
+            /// Creates a new `CatalogoProhibidoErrorResponse`.
+            ///
+            /// - Parameters:
+            ///   - code:
+            ///   - message:
+            internal init(
+                code: Components.Schemas.CatalogoProhibidoErrorResponse.codePayload,
+                message: Swift.String
+            ) {
+                self.code = code
+                self.message = message
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case code
+                case message
+            }
+            internal init(from decoder: any Swift.Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                self.code = try container.decode(
+                    Components.Schemas.CatalogoProhibidoErrorResponse.codePayload.self,
+                    forKey: .code
+                )
+                self.message = try container.decode(
+                    Swift.String.self,
+                    forKey: .message
+                )
+                try decoder.ensureNoAdditionalProperties(knownKeys: [
+                    "code",
+                    "message"
+                ])
+            }
+        }
         /// GET /api/categorias — the authenticated caller's full catalog (US-038, CAT038-02).
         ///
         /// - Remark: Generated from `#/components/schemas/CatalogoResponse`.
@@ -736,50 +781,6 @@ extension Components {
                 )
                 try decoder.ensureNoAdditionalProperties(knownKeys: [
                     "categorias"
-                ])
-            }
-        }
-        /// 403 body: the category is a system category (`esInterna: true`, the per-bucket "Desconocido") and cannot be renamed, re-bucketed or deleted.
-        ///
-        /// - Remark: Generated from `#/components/schemas/CategoriaInternaErrorResponse`.
-        internal struct CategoriaInternaErrorResponse: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/CategoriaInternaErrorResponse/code`.
-            internal enum codePayload: String, Codable, Hashable, Sendable, CaseIterable {
-                case CATEGORIA_INTERNA = "CATEGORIA_INTERNA"
-            }
-            /// - Remark: Generated from `#/components/schemas/CategoriaInternaErrorResponse/code`.
-            internal var code: Components.Schemas.CategoriaInternaErrorResponse.codePayload
-            /// - Remark: Generated from `#/components/schemas/CategoriaInternaErrorResponse/message`.
-            internal var message: Swift.String
-            /// Creates a new `CategoriaInternaErrorResponse`.
-            ///
-            /// - Parameters:
-            ///   - code:
-            ///   - message:
-            internal init(
-                code: Components.Schemas.CategoriaInternaErrorResponse.codePayload,
-                message: Swift.String
-            ) {
-                self.code = code
-                self.message = message
-            }
-            internal enum CodingKeys: String, CodingKey {
-                case code
-                case message
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.code = try container.decode(
-                    Components.Schemas.CategoriaInternaErrorResponse.codePayload.self,
-                    forKey: .code
-                )
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "code",
-                    "message"
                 ])
             }
         }
@@ -1153,7 +1154,11 @@ extension Components {
                 ///
                 /// - Remark: Generated from `#/components/schemas/ConfigResponse/planGratis/bancosMaximos`.
                 internal var bancosMaximos: Swift.Int
-                /// true when the free plan only covers the current month (PLA-01).
+                /// Months the free plan sees: the latest month with movements and the ones before it up to this count (PLA-01). Older months stay stored and hidden; Plus sees them all.
+                ///
+                /// - Remark: Generated from `#/components/schemas/ConfigResponse/planGratis/mesesVisibles`.
+                internal var mesesVisibles: Swift.Int
+                /// true when the free plan window is a single month (mesesVisibles is 1). Kept for installed apps; read mesesVisibles instead.
                 ///
                 /// - Remark: Generated from `#/components/schemas/ConfigResponse/planGratis/soloMesActual`.
                 internal var soloMesActual: Swift.Bool
@@ -1161,16 +1166,20 @@ extension Components {
                 ///
                 /// - Parameters:
                 ///   - bancosMaximos: Maximum number of banks on the free plan (PLA-01).
-                ///   - soloMesActual: true when the free plan only covers the current month (PLA-01).
+                ///   - mesesVisibles: Months the free plan sees: the latest month with movements and the ones before it up to this count (PLA-01). Older months stay stored and hidden; Plus sees them all.
+                ///   - soloMesActual: true when the free plan window is a single month (mesesVisibles is 1). Kept for installed apps; read mesesVisibles instead.
                 internal init(
                     bancosMaximos: Swift.Int,
+                    mesesVisibles: Swift.Int,
                     soloMesActual: Swift.Bool
                 ) {
                     self.bancosMaximos = bancosMaximos
+                    self.mesesVisibles = mesesVisibles
                     self.soloMesActual = soloMesActual
                 }
                 internal enum CodingKeys: String, CodingKey {
                     case bancosMaximos
+                    case mesesVisibles
                     case soloMesActual
                 }
                 internal init(from decoder: any Swift.Decoder) throws {
@@ -1179,12 +1188,17 @@ extension Components {
                         Swift.Int.self,
                         forKey: .bancosMaximos
                     )
+                    self.mesesVisibles = try container.decode(
+                        Swift.Int.self,
+                        forKey: .mesesVisibles
+                    )
                     self.soloMesActual = try container.decode(
                         Swift.Bool.self,
                         forKey: .soloMesActual
                     )
                     try decoder.ensureNoAdditionalProperties(knownKeys: [
                         "bancosMaximos",
+                        "mesesVisibles",
                         "soloMesActual"
                     ])
                 }
@@ -3349,10 +3363,102 @@ extension Components {
                 ])
             }
         }
+        /// 403 body: the function is part of Plus and the account is on the free plan. The app offers the plans.
+        ///
+        /// - Remark: Generated from `#/components/schemas/PlanPlusRequeridoErrorResponse`.
+        internal struct PlanPlusRequeridoErrorResponse: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/PlanPlusRequeridoErrorResponse/code`.
+            internal enum codePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case PLAN_PLUS_REQUERIDO = "PLAN_PLUS_REQUERIDO"
+            }
+            /// - Remark: Generated from `#/components/schemas/PlanPlusRequeridoErrorResponse/code`.
+            internal var code: Components.Schemas.PlanPlusRequeridoErrorResponse.codePayload
+            /// - Remark: Generated from `#/components/schemas/PlanPlusRequeridoErrorResponse/message`.
+            internal var message: Swift.String
+            /// Creates a new `PlanPlusRequeridoErrorResponse`.
+            ///
+            /// - Parameters:
+            ///   - code:
+            ///   - message:
+            internal init(
+                code: Components.Schemas.PlanPlusRequeridoErrorResponse.codePayload,
+                message: Swift.String
+            ) {
+                self.code = code
+                self.message = message
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case code
+                case message
+            }
+            internal init(from decoder: any Swift.Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                self.code = try container.decode(
+                    Components.Schemas.PlanPlusRequeridoErrorResponse.codePayload.self,
+                    forKey: .code
+                )
+                self.message = try container.decode(
+                    Swift.String.self,
+                    forKey: .message
+                )
+                try decoder.ensureNoAdditionalProperties(knownKeys: [
+                    "code",
+                    "message"
+                ])
+            }
+        }
         /// GET /api/plan — the plan of the session user, decided by the API (ADR-012, ADR-015).
         ///
         /// - Remark: Generated from `#/components/schemas/PlanResponse`.
         internal struct PlanResponse: Codable, Hashable, Sendable {
+            /// The banks of the free plan (IMP-24): lets the app explain the limit before the file is chosen. null with Plus, which has no limit.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PlanResponse/bancos`.
+            internal struct bancosPayload: Codable, Hashable, Sendable {
+                /// Banks the free plan imports statements from (IMP-24, S15).
+                ///
+                /// - Remark: Generated from `#/components/schemas/PlanResponse/bancos/maximo`.
+                internal var maximo: Swift.Int
+                /// Names of the banks that count for the account: the first `maximo` banks it imported from, by the creation of their first account, in that order. The account of hand-registered movements is not a bank. Importing from any other bank needs Plus.
+                ///
+                /// - Remark: Generated from `#/components/schemas/PlanResponse/bancos/usados`.
+                internal var usados: [Swift.String]
+                /// Creates a new `bancosPayload`.
+                ///
+                /// - Parameters:
+                ///   - maximo: Banks the free plan imports statements from (IMP-24, S15).
+                ///   - usados: Names of the banks that count for the account: the first `maximo` banks it imported from, by the creation of their first account, in that order. The account of hand-registered movements is not a bank. Importing from any other bank needs Plus.
+                internal init(
+                    maximo: Swift.Int,
+                    usados: [Swift.String]
+                ) {
+                    self.maximo = maximo
+                    self.usados = usados
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case maximo
+                    case usados
+                }
+                internal init(from decoder: any Swift.Decoder) throws {
+                    let container = try decoder.container(keyedBy: CodingKeys.self)
+                    self.maximo = try container.decode(
+                        Swift.Int.self,
+                        forKey: .maximo
+                    )
+                    self.usados = try container.decode(
+                        [Swift.String].self,
+                        forKey: .usados
+                    )
+                    try decoder.ensureNoAdditionalProperties(knownKeys: [
+                        "maximo",
+                        "usados"
+                    ])
+                }
+            }
+            /// The banks of the free plan (IMP-24): lets the app explain the limit before the file is chosen. null with Plus, which has no limit.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PlanResponse/bancos`.
+            internal var bancos: Components.Schemas.PlanResponse.bancosPayload?
             /// Seats of the Fundador plan, a one-time purchase that gives Plus for life (PLA-10). null when it is not on sale.
             ///
             /// - Remark: Generated from `#/components/schemas/PlanResponse/fundador`.
@@ -3515,6 +3621,7 @@ extension Components {
             /// Creates a new `PlanResponse`.
             ///
             /// - Parameters:
+            ///   - bancos: The banks of the free plan (IMP-24): lets the app explain the limit before the file is chosen. null with Plus, which has no limit.
             ///   - fundador: Seats of the Fundador plan, a one-time purchase that gives Plus for life (PLA-10). null when it is not on sale.
             ///   - origen: Where Plus comes from: a store subscription, the trial granted by the API, the lifetime grant of a tester, the Fundador purchase, or `lanzamiento` while billing is not turned on yet and every account has Plus. With more than one in force, the one that lasts longest. null on the free plan.
             ///   - plan: Plan in force for the session user (PLA-01).
@@ -3524,6 +3631,7 @@ extension Components {
             ///   - tienda: Store that bills the subscription, where the user cancels it (PLA-04). null for any other origin.
             ///   - venceEn: When Plus ends (ISO-8601 UTC timestamp): the renewal date of a subscription that renews, or the last day of a cancelled subscription or a trial. null on the free plan and when Plus never expires.
             internal init(
+                bancos: Components.Schemas.PlanResponse.bancosPayload? = nil,
                 fundador: Components.Schemas.PlanResponse.fundadorPayload? = nil,
                 origen: Components.Schemas.PlanResponse.origenPayload? = nil,
                 plan: Components.Schemas.PlanResponse.planPayload,
@@ -3533,6 +3641,7 @@ extension Components {
                 tienda: Components.Schemas.PlanResponse.tiendaPayload? = nil,
                 venceEn: Swift.String? = nil
             ) {
+                self.bancos = bancos
                 self.fundador = fundador
                 self.origen = origen
                 self.plan = plan
@@ -3543,6 +3652,7 @@ extension Components {
                 self.venceEn = venceEn
             }
             internal enum CodingKeys: String, CodingKey {
+                case bancos
                 case fundador
                 case origen
                 case plan
@@ -3554,6 +3664,10 @@ extension Components {
             }
             internal init(from decoder: any Swift.Decoder) throws {
                 let container = try decoder.container(keyedBy: CodingKeys.self)
+                self.bancos = try container.decodeIfPresent(
+                    Components.Schemas.PlanResponse.bancosPayload.self,
+                    forKey: .bancos
+                )
                 self.fundador = try container.decodeIfPresent(
                     Components.Schemas.PlanResponse.fundadorPayload.self,
                     forKey: .fundador
@@ -3587,6 +3701,7 @@ extension Components {
                     forKey: .venceEn
                 )
                 try decoder.ensureNoAdditionalProperties(knownKeys: [
+                    "bancos",
                     "fundador",
                     "origen",
                     "plan",

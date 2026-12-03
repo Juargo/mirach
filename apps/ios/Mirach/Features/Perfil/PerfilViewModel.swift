@@ -89,6 +89,8 @@ final class PerfilViewModel {
     /// Whether the `cartolas` consent is in force; `nil` while unknown (loading, or its check failed).
     private(set) var cartolasConsent: Bool?
     private(set) var revokeState: RevokeState = .idle
+    /// `nil` while the plan is unknown (loading, or its check failed): the section is not shown.
+    private(set) var plan: PlanCuenta?
     /// The revocation confirmation is on screen.
     var isConfirmingRevocation = false
     private(set) var linkState: LinkState = .idle
@@ -175,9 +177,20 @@ final class PerfilViewModel {
         // The consent is asked for alongside the user and never blocks the rest of the screen.
         async let consent: Void = loadConsent()
         async let providers: Void = loadLinkProviders()
+        async let plan: Void = loadPlan()
         await loadUser()
         await consent
         await providers
+        await plan
+    }
+
+    /// Also called when the plans screen reports a purchase.
+    func loadPlan() async {
+        do {
+            plan = try await api.plan()
+        } catch {
+            // Keep what was known: a failed refresh must not take the section away.
+        }
     }
 
     private func loadLinkProviders() async {

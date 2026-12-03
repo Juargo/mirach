@@ -7,14 +7,20 @@ struct PerfilView: View {
     private let api: any MirachAPI
     /// Called after the budget profile was saved, so the Resumen reads its new targets.
     private let onBudgetProfileSaved: () -> Void
+    /// `nil` hides "Ver planes".
+    private let planes: PlanesAccess?
     @State private var confirmingDeletion = false
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.authorizationController) private var authorizationController
 
-    init(viewModel: PerfilViewModel, api: any MirachAPI, onBudgetProfileSaved: @escaping () -> Void = {}) {
+    init(
+        viewModel: PerfilViewModel, api: any MirachAPI, onBudgetProfileSaved: @escaping () -> Void = {},
+        planes: PlanesAccess? = nil
+    ) {
         _viewModel = State(initialValue: viewModel)
         self.api = api
         self.onBudgetProfileSaved = onBudgetProfileSaved
+        self.planes = planes
     }
 
     var body: some View {
@@ -32,6 +38,14 @@ struct PerfilView: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: PerfilPresupuestoRoute.self) { _ in
                 PerfilPresupuestoView(api: api, onSaved: onBudgetProfileSaved)
+            }
+            .navigationDestination(for: PlanesRoute.self) { _ in
+                if let planes {
+                    PlanesView(api: api, purchases: planes.purchases, userId: planes.userId) {
+                        planes.onPlanChanged()
+                        Task { await viewModel.loadPlan() }
+                    }
+                }
             }
             // Runs on appearing, cancelled when the screen goes away.
             .task { await viewModel.load() }
@@ -109,6 +123,10 @@ struct PerfilView: View {
         case .loaded:
             nameSection
             if let email = viewModel.email { emailSection(email) }
+            if let plan = viewModel.plan {
+                planSection(PlanEstado(plan))
+                if planes != nil { planesRow }
+            }
             budgetProfileRow
             if viewModel.showsLinkSection { linkSection }
             if viewModel.showsMergeSection || viewModel.mergeResultMessage != nil || viewModel.mergeFailureMessage != nil {
@@ -206,6 +224,43 @@ struct PerfilView: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("perfil.email")
+    }
+
+    private func planSection(_ estado: PlanEstado) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            SectionLabel(PlanEstado.sectionTitle)
+            Text(estado.titulo)
+                .mirachText(.cuerpo)
+                .foregroundStyle(Color.Mirach.Base.foreground)
+            if let detalle = estado.detalle {
+                Text(detalle)
+                    .mirachText(.etiqueta)
+                    .foregroundStyle(Color.Mirach.Base.mutedForeground)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("perfil.plan")
+    }
+
+    /// PLA-05: the way to the plans screen, where purchases are made and restored.
+    private var planesRow: some View {
+        NavigationLink(value: PlanesRoute()) {
+            HStack(spacing: MirachSpacing.s) {
+                Text(PlanesAccess.linkTitle)
+                    .mirachText(.cuerpo)
+                    .foregroundStyle(Color.Mirach.Base.foreground)
+                Spacer(minLength: MirachSpacing.s)
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(Color.Mirach.Base.mutedForeground)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, MirachSpacing.s)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("perfil.planes")
     }
 
     /// "Respalda tus datos": only for an anonymous account, only the providers the server offers.

@@ -1,5 +1,6 @@
 import { ObtenerPlanUseCase } from './obtener-plan.use-case';
 import type { IPlanReader } from '../ports/plan-reader.port';
+import type { IBancosPlanGratis } from '../services/limite-bancos-plan-gratis';
 import {
   EstadoSuscripcion,
   MotivoPermiso,
@@ -25,18 +26,25 @@ function crear(
   regla: ReglaPrueba = REGLA,
   cuposFundador: number | null = null,
   vendidos = 0,
+  bancosUsados: string[] = [],
 ) {
   const reader: IPlanReader = {
     leer: vi.fn().mockResolvedValue({ cuentaCreadaEn: creada, ...derechos }),
     contarFundadoresVendidos: vi.fn().mockResolvedValue(vendidos),
+  };
+  const bancos: IBancosPlanGratis = {
+    bancosDeLaCuenta: vi
+      .fn()
+      .mockResolvedValue({ maximo: 2, usados: bancosUsados }),
   };
   const useCase = new ObtenerPlanUseCase(
     reader,
     { ahora: () => ahora },
     regla,
     cuposFundador,
+    bancos,
   );
-  return { reader, useCase };
+  return { reader, bancos, useCase };
 }
 
 describe('ObtenerPlanUseCase', () => {
@@ -60,6 +68,7 @@ describe('ObtenerPlanUseCase', () => {
       tienda: null,
       prueba: null,
       fundador: null,
+      bancos: { maximo: 2, usados: [] },
     });
   });
 
@@ -83,6 +92,7 @@ describe('ObtenerPlanUseCase', () => {
       tienda: TiendaSuscripcion.PlayStore,
       prueba: null,
       fundador: null,
+      bancos: null,
     });
   });
 
@@ -114,6 +124,38 @@ describe('ObtenerPlanUseCase', () => {
       origen: 'lanzamiento',
       prueba: null,
       fundador: null,
+    });
+  });
+
+  describe('bancos del plan gratis (S16)', () => {
+    const sinDerechos = { suscripcion: null, permisos: [] };
+
+    it('en el plan gratis lista los bancos que cuentan, en orden, con el máximo', async () => {
+      const { bancos, useCase } = crear(sinDerechos, REGLA, null, 0, [
+        'BCI',
+        'Santander',
+      ]);
+
+      const plan = await useCase.execute({ userId: 'user-1' });
+
+      expect(plan.bancos).toEqual({ maximo: 2, usados: ['BCI', 'Santander'] });
+      expect(bancos.bancosDeLaCuenta).toHaveBeenCalledExactlyOnceWith('user-1');
+    });
+
+    it('con Plus es null y no consulta los bancos', async () => {
+      const { bancos, useCase } = crear(
+        { ...sinDerechos },
+        { ...REGLA, cobroActivoDesde: null },
+        null,
+        0,
+        ['BCI'],
+      );
+
+      const plan = await useCase.execute({ userId: 'user-1' });
+
+      expect(plan.plan).toBe(Plan.Plus);
+      expect(plan.bancos).toBeNull();
+      expect(bancos.bancosDeLaCuenta).not.toHaveBeenCalled();
     });
   });
 

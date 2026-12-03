@@ -52,6 +52,12 @@ interface MirachApi {
      */
     suspend fun cambiarPerfilPresupuesto(perfil: PerfilPredefinido): PerfilPredefinido?
 
+    /**
+     * `GET /api/plan`: the plan of the account, decided by the server (ADR-006). Throws
+     * [SessionExpiredException] on 401.
+     */
+    suspend fun plan(): PlanCuenta
+
     /** `POST /api/auth/logout`: revokes the session on the server. Throws on any failure; the caller signs out locally either way. */
     suspend fun logout()
 

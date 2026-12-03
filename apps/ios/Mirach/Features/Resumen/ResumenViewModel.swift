@@ -10,6 +10,8 @@ final class ResumenViewModel {
         case connection
         /// The server answered with something the app cannot use (5xx, unexpected body).
         case server
+        /// 403 `PLAN_PLUS_REQUERIDO`: the month is outside the free plan window (S14). Retrying cannot help.
+        case plusRequired
     }
 
     enum State: Equatable {
@@ -22,6 +24,9 @@ final class ResumenViewModel {
     /// Months with movements, most recent first. Empty until loaded or if that call failed:
     /// the summary does not depend on it.
     private(set) var periodos: [Periodo] = []
+    /// PLA-09: "Tu prueba Plus termina en 3 días". `nil` outside the notice period and while the
+    /// plan is unknown: the summary does not depend on it.
+    private(set) var avisoFinDePrueba: String?
 
     private let api: any MirachAPI
     /// The month asked for; `nil` lets the API choose the latest one (first load).
@@ -43,8 +48,10 @@ final class ResumenViewModel {
         requested = nil
         state = .loading
         async let months = fetchPeriodos()
+        async let plan: Void = fetchPlan()
         await fetch(periodo: nil)
         if let months = await months { periodos = months }
+        await plan
     }
 
     /// "Reintentar": the same query that failed, again.
@@ -60,6 +67,7 @@ final class ResumenViewModel {
         guard case .loaded(let current) = state else { return await retry() }
         await fetch(periodo: current.periodo, keepingContentOnFailure: true)
         if let months = await fetchPeriodos() { periodos = months }
+        await fetchPlan()
     }
 
     func select(_ periodo: Periodo) async {
@@ -89,6 +97,12 @@ final class ResumenViewModel {
         }
     }
 
+    private func fetchPlan() async {
+        // A failed check keeps what was known: the notice is not worth an error.
+        guard let plan = try? await api.plan() else { return }
+        avisoFinDePrueba = PlanEstado.avisoFinDePrueba(plan)
+    }
+
     private func fetchPeriodos() async -> [Periodo]? {
         try? await api.periodos()
     }
@@ -99,6 +113,7 @@ final class ResumenViewModel {
         switch error {
         case is CancellationError: nil
         case APIError.sessionExpired: nil
+        case APIError.plusRequired: .plusRequired
         case let error as URLError where error.code == .cancelled: nil
         case is URLError: .connection
         default: .server

@@ -91,6 +91,26 @@ export const planResponseSchema = z
       .describe(
         'Seats of the Fundador plan, a one-time purchase that gives Plus for life (PLA-10). null when it is not on sale.',
       ),
+    bancos: z
+      .object({
+        maximo: z
+          .number()
+          .int()
+          .describe(
+            'Banks the free plan imports statements from (IMP-24, S15).',
+          ),
+        usados: z
+          .array(z.string())
+          .describe(
+            'Names of the banks that count for the account: the first `maximo` banks it imported from, by the creation of their first account, in that order. ' +
+              'The account of hand-registered movements is not a bank. Importing from any other bank needs Plus.',
+          ),
+      })
+      .strict()
+      .nullable()
+      .describe(
+        'The banks of the free plan (IMP-24): lets the app explain the limit before the file is chosen. null with Plus, which has no limit.',
+      ),
   })
   .strict()
   .meta({

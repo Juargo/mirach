@@ -12,6 +12,9 @@ struct ResumenView: View {
     let onCatalogChange: @MainActor () -> Void
     /// "Subir cartola" in the empty state: the shell opens the Subir tab.
     let onUploadStatement: () -> Void
+    /// `nil` leaves the PLA-09 notice without its link.
+    let planes: PlanesAccess?
+    @State private var showingPlanes = false
     @State private var viewModel: ResumenViewModel
     @State private var loadedToken: Int?
     private let api: any MirachAPI
@@ -19,7 +22,8 @@ struct ResumenView: View {
     init(
         api: any MirachAPI, versionViewModel: ApiVersionViewModel,
         reloadToken: Int = 0, catalogRevision: Int = 0,
-        onCatalogChange: @escaping @MainActor () -> Void = {}, onUploadStatement: @escaping () -> Void = {}
+        onCatalogChange: @escaping @MainActor () -> Void = {}, onUploadStatement: @escaping () -> Void = {},
+        planes: PlanesAccess? = nil
     ) {
         self.api = api
         self.versionViewModel = versionViewModel
@@ -27,6 +31,7 @@ struct ResumenView: View {
         self.catalogRevision = catalogRevision
         self.onCatalogChange = onCatalogChange
         self.onUploadStatement = onUploadStatement
+        self.planes = planes
         _viewModel = State(initialValue: ResumenViewModel(api: api))
     }
 
@@ -34,6 +39,21 @@ struct ResumenView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    if let aviso = viewModel.avisoFinDePrueba {
+                        // PLA-09: the notice links to the plans when this build can sell.
+                        Group {
+                            if planes != nil {
+                                Aviso(message: aviso, action: PlanesAccess.linkTitle) { showingPlanes = true }
+                            } else {
+                                Nota {
+                                    Text(aviso)
+                                        .mirachText(.etiqueta)
+                                        .foregroundStyle(Color.Mirach.Base.foreground)
+                                }
+                            }
+                        }
+                        .accessibilityIdentifier("resumen.avisoPrueba")
+                    }
                     content
                     ApiVersionFootnote(viewModel: versionViewModel)
                         .frame(maxWidth: .infinity)
@@ -45,6 +65,14 @@ struct ResumenView: View {
             .background(Color.Mirach.Base.background)
             .navigationTitle("Resumen")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(isPresented: $showingPlanes) {
+                if let planes {
+                    PlanesView(
+                        api: api, purchases: planes.purchases, userId: planes.userId,
+                        onPlanChanged: planes.onPlanChanged
+                    )
+                }
+            }
             // Runs when the screen appears (and again when `reloadToken` changes) and is
             // cancelled when it goes away.
             .task(id: reloadToken) {
@@ -82,6 +110,9 @@ struct ResumenView: View {
             .padding(.top, 48)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("resumen.loading")
+        case .failed(.plusRequired):
+            // The month is Plus: the sheet of the plans is the one the notice and Perfil already use.
+            PlusRequiredNote()
         case .failed(let failure):
             ErrorBlock(failure: failure) { Task { await viewModel.retry() } }
         case .loaded(let mes):
@@ -150,7 +181,7 @@ private struct ErrorBlock: View {
     private var message: String {
         switch failure {
         case .connection: "Problema de conexión. Revisa tu conexión e inténtalo de nuevo."
-        case .server: "No pudimos cargar el resumen. Inténtalo de nuevo en unos segundos."
+        case .server, .plusRequired: "No pudimos cargar el resumen. Inténtalo de nuevo en unos segundos."
         }
     }
 }

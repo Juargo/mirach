@@ -9,6 +9,11 @@ import { LogoutUseCase } from '../application/use-cases/logout.use-case';
 import { ObtenerIdentidadUseCase } from '../application/use-cases/obtener-identidad.use-case';
 import { ObtenerConfiguracionAppUseCase } from '../application/use-cases/obtener-configuracion-app.use-case';
 import { ObtenerPlanUseCase } from '../application/use-cases/obtener-plan.use-case';
+import { VerificarPlusUseCase } from '../application/use-cases/verificar-plus.use-case';
+import { LimiteBancosPlanGratis } from '../application/services/limite-bancos-plan-gratis';
+import { PrismaBancosImportadosReader } from '../infrastructure/persistence/prisma-bancos-importados.reader';
+import { PrismaExclusionPorUsuario } from '../infrastructure/persistence/prisma-exclusion-por-usuario';
+import { VentanaPlanGratis } from '../application/use-cases/ventana-plan-gratis';
 import { DIAS_AVISO_FIN_PRUEBA } from '../domain/value-objects/plan';
 import { ProcesarEventoSuscripcionUseCase } from '../application/use-cases/procesar-evento-suscripcion.use-case';
 import { PrismaDerechosPlusWriter } from '../infrastructure/persistence/prisma-derechos-plus.writer';
@@ -179,6 +184,10 @@ export interface Container {
   readonly obtenerConfiguracionApp: ObtenerConfiguracionAppUseCase;
   /** Plan de la cuenta (ADR-012 §2, ADR-015 §2) — `GET /api/plan`. */
   readonly obtenerPlan: ObtenerPlanUseCase;
+  /** Puerta de las funciones de Plus (PLA-01). */
+  readonly verificarPlus: VerificarPlusUseCase;
+  /** The free plan window of visible months (S14). */
+  readonly ventanaPlanGratis: VentanaPlanGratis;
   /**
    * Webhook de RevenueCat (ADR-012 §1). `undefined` sin
    * `REVENUECAT_WEBHOOK_SECRET`: la ruta responde 404.
@@ -306,6 +315,20 @@ export function createContainer(
     logger,
   );
 
+  // Plan rules (ADR-012, ADR-015): one reader, one clock and one trial rule
+  // behind both `GET /api/plan` and the Plus gate, so they cannot disagree.
+  const planReader = new PrismaPlanReader(prisma);
+  const relojPlan = new SystemReloj();
+  const reglaPrueba = {
+    cobroActivoDesde: env.PLUS_BILLING_STARTS_AT ?? null,
+    diasPrueba: env.PLUS_TRIAL_DAYS,
+    diasAviso: DIAS_AVISO_FIN_PRUEBA,
+  };
+  const verificarPlus = new VerificarPlusUseCase(
+    planReader,
+    relojPlan,
+    reglaPrueba,
+  );
   // issue #747: período ausente ya no resuelve al mes en curso sino al
   // último mes del usuario con datos (resolverPeriodo). Cada use case de
   // lectura mensual recibe su PROPIA instancia de
@@ -315,6 +338,14 @@ export function createContainer(
   // #110: the summaries read the user's budget profile goals (PER-06). One
   // stateless instance shared by the readers and PUT /api/perfil/presupuesto.
   const perfilPresupuesto = new PrismaPerfilPresupuestoRepository(prisma);
+  // S14: the free plan window of visible months, over the same Plus rule.
+  const ventanaPlanGratis = new VentanaPlanGratis(
+    verificarPlus,
+    perfilPresupuesto,
+    new PrismaUltimoPeriodoConDatosReader(prisma),
+    relojPlan,
+    env.FREE_PLAN_VISIBLE_MONTHS,
+  );
   const calcularResumenMes = new CalcularResumenMesUseCase(
     new PrismaResumenMesRepository(prisma),
     new PrismaUltimoPeriodoConDatosReader(prisma),
@@ -325,6 +356,7 @@ export function createContainer(
     new PrismaResumenAnualRepository(prisma),
     logger,
     perfilPresupuesto,
+    ventanaPlanGratis,
   );
   // US-049, D-12: segunda instancia de PrismaResumenMesRepository (stateless,
   // sin costo) — matches el estilo un-`new`-por-use-case del archivo; no hay
@@ -370,6 +402,7 @@ export function createContainer(
   const listarPeriodosConDatos = new ListarPeriodosConDatosUseCase(
     new PrismaPeriodosConDatosReader(prisma),
     perfilPresupuesto,
+    ventanaPlanGratis,
   );
   const obtenerMovimientosMes = new ObtenerMovimientosMesUseCase(
     new PrismaMovimientosMesRepository(prisma, crypto),
@@ -392,13 +425,27 @@ export function createContainer(
     new CategorizarTransaccionUseCase(logger),
     logger,
   );
+  // IMP-24: the free plan imports from its first FREE_PLAN_MAX_BANKS banks.
+  const limiteBancos = new LimiteBancosPlanGratis(
+    verificarPlus,
+    new PrismaBancosImportadosReader(prisma),
+    env.FREE_PLAN_MAX_BANKS,
+    new PrismaExclusionPorUsuario(prisma),
+  );
   const previewIngesta = crearPreviewIngesta(
     prisma,
     crypto,
     blindIndex,
     logger,
+    limiteBancos,
   );
-  const commitIngesta = crearCommitIngesta(prisma, crypto, blindIndex, logger);
+  const commitIngesta = crearCommitIngesta(
+    prisma,
+    crypto,
+    blindIndex,
+    logger,
+    limiteBancos,
+  );
   const registrarMovimientoManual = crearRegistrarMovimientoManual(
     prisma,
     crypto,
@@ -445,6 +492,7 @@ export function createContainer(
     actualizar: new ActualizarPerfilPresupuestoUseCase(
       perfilPresupuesto,
       logger,
+      verificarPlus,
     ),
   };
 
@@ -489,17 +537,16 @@ export function createContainer(
             secreto: env.REVENUECAT_WEBHOOK_SECRET,
             productoFundador: env.REVENUECAT_FUNDADOR_PRODUCT_ID,
           },
+    verificarPlus,
+    ventanaPlanGratis,
     obtenerPlan: new ObtenerPlanUseCase(
-      new PrismaPlanReader(prisma),
-      new SystemReloj(),
-      {
-        cobroActivoDesde: env.PLUS_BILLING_STARTS_AT ?? null,
-        diasPrueba: env.PLUS_TRIAL_DAYS,
-        diasAviso: DIAS_AVISO_FIN_PRUEBA,
-      },
+      planReader,
+      relojPlan,
+      reglaPrueba,
       env.REVENUECAT_FUNDADOR_PRODUCT_ID === undefined
         ? null
         : env.FUNDADOR_SEATS,
+      limiteBancos,
     ),
     obtenerConfiguracionApp: new ObtenerConfiguracionAppUseCase({
       // `getValue()` cannot throw: env.ts already validated both versions with
@@ -510,7 +557,7 @@ export function createContainer(
       },
       planGratis: {
         bancosMaximos: env.FREE_PLAN_MAX_BANKS,
-        soloMesActual: env.FREE_PLAN_CURRENT_MONTH_ONLY,
+        mesesVisibles: env.FREE_PLAN_VISIBLE_MONTHS,
       },
       flagsActivos: env.APP_FLAGS,
     }),

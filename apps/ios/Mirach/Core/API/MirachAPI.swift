@@ -117,6 +117,8 @@ protocol MirachAPI: Sendable {
     func perfilPresupuesto() async throws -> PerfilPresupuesto
     /// `PUT /api/perfil/presupuesto` with only `{"perfil": id}`; answers the stored profile.
     func guardarPerfilPresupuesto(_ perfil: PerfilPredefinido) async throws -> PerfilPresupuesto
+    /// `GET /api/plan`: the plan of the account, decided by the API.
+    func plan() async throws -> PlanCuenta
 }
 
 /// Fallbacks for conformers that only fake the API (the UI-test stub): the plain calls keep
@@ -169,6 +171,10 @@ extension MirachAPI {
     func guardarPerfilPresupuesto(_ perfil: PerfilPredefinido) async throws -> PerfilPresupuesto {
         throw APIError.badStatus(501)
     }
+
+    func plan() async throws -> PlanCuenta {
+        throw APIError.badStatus(501)
+    }
 }
 
 enum APIError: Error, Equatable {
@@ -199,6 +205,9 @@ enum APIError: Error, Equatable {
     case mergeOriginInvalid
     /// 409 `DESTINO_ANONIMO` on a merge: the caller is itself an anonymous account.
     case mergeDestinationAnonymous
+    /// 403 `PLAN_PLUS_REQUERIDO`: the free plan does not include what was asked (PLA-01, S9). Nothing
+    /// was read or written. `message` is the server's own text; the screens offer the plans.
+    case plusRequired(message: String)
 }
 
 /// `MirachAPI` backed by the generated OpenAPI client.
@@ -455,6 +464,9 @@ struct OpenAPIMirachAPI: MirachAPI {
                 throw APIError.badStatus(400)
             case .unauthorized(let unauthorized):
                 throw rejection(code: try unauthorized.body.json.code, sentToken: sentToken)
+            case .forbidden(let forbidden):
+                // A month outside the free plan window (S14): the screens offer the plans.
+                throw APIError.plusRequired(message: try forbidden.body.json.message)
             case .undocumented(let statusCode, _):
                 throw APIError.badStatus(statusCode)
             }

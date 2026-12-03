@@ -201,6 +201,7 @@ final class MovimientosViewModel {
             case nil: break
             case .connection?: notice = .failure(MovimientosPresentation.undoFailed(connection: true))
             case .server?: notice = .failure(MovimientosPresentation.undoFailed(connection: false))
+            case .plusRequired?: notice = .failure(PlusRequired.message)
             }
             return
         }

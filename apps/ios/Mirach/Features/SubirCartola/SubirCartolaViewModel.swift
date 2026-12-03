@@ -37,6 +37,9 @@ final class SubirCartolaViewModel {
         case rejected(message: String)
         case temporarilyUnavailable
         case accountProblem
+        /// 403 `PLAN_PLUS_REQUERIDO`: the bank is outside the first banks of a free account (S15).
+        /// The server's text, which may explain the limit. The file stays for another try (with Plus).
+        case plusRequired(message: String)
         case connection
         case server
     }
@@ -45,6 +48,8 @@ final class SubirCartolaViewModel {
         case temporarilyUnavailable
         /// Permanent: retrying cannot help.
         case accountProblem
+        /// 403 `PLAN_PLUS_REQUERIDO` (S15): the same answer as the preview, nothing was saved.
+        case plusRequired(message: String)
         case connection
         case server
 
@@ -68,6 +73,9 @@ final class SubirCartolaViewModel {
     private(set) var state: State = .preparando
     /// Grows by one with every finished import: lets the signed-in shell reload the Resumen.
     private(set) var importsCompleted = 0
+    /// The banks of a free account, from `GET /api/plan`; `nil` while unknown and with Plus. It
+    /// belongs to the account, so only the end of the session drops it.
+    private(set) var freePlanBanks: PlanCuenta.Bancos?
 
     private(set) var catalog: CatalogState = .loading
     /// What the person changed, `rowIndex` to `categoriaId`. Only touched rows are in here.
@@ -422,7 +430,16 @@ final class SubirCartolaViewModel {
     /// checked again when the flow opens.
     func endSession() {
         clear()
+        freePlanBanks = nil
         state = .preparando
+    }
+
+    /// Reads the plan to know the banks of the account. The flow never depends on it: a failed
+    /// read keeps what was known and shows nothing.
+    func refreshPlan() async {
+        let mine = generation
+        guard let plan = try? await api.plan(), mine == generation else { return }
+        freePlanBanks = plan.bancos
     }
 
     // MARK: internals
@@ -460,6 +477,8 @@ final class SubirCartolaViewModel {
             clear()
             importsCompleted += 1
             state = .exito(summary)
+            // The import may have used one more bank; the result never waits on or fails with this.
+            await refreshPlan()
         } catch {
             guard mine == generation else { return }
             await failImport(error, sentEdits: !edits.isEmpty)
@@ -517,6 +536,9 @@ final class SubirCartolaViewModel {
         case IngestaError.rejected(let message): state = .errorPrevia(.rejected(message: message))
         case IngestaError.catalogUnavailable: state = .errorPrevia(.temporarilyUnavailable)
         case IngestaError.catalogIncomplete: state = .errorPrevia(.accountProblem)
+        // S15: a bank over the free plan's limit. The file stays, so «Reintentar» works once the account has Plus.
+        case APIError.plusRequired(let message):
+            state = .errorPrevia(.plusRequired(message: PlusRequired.uploadMessage(server: message)))
         // The file and password stay: once accepted, the same preview runs again.
         case IngestaError.consentRequired: state = .consentimiento(failed: false)
         case is URLError, is CancellationError: state = .errorPrevia(.connection)
@@ -554,6 +576,9 @@ final class SubirCartolaViewModel {
             clear()
             state = .inicial(message: Self.unreadableCopyMessage)
         case IngestaError.catalogIncomplete: state = .errorImportacion(.accountProblem)
+        // S15: nothing was saved; the file stays for a retry with Plus or a fresh start.
+        case APIError.plusRequired(let message):
+            state = .errorImportacion(.plusRequired(message: PlusRequired.uploadMessage(server: message)))
         // The file and password stay: once accepted, the preview runs again before any commit.
         case IngestaError.consentRequired: state = .consentimiento(failed: false)
         case IngestaError.catalogUnavailable: state = .errorImportacion(.temporarilyUnavailable)

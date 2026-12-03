@@ -10,6 +10,8 @@ final class PerfilPresupuestoViewModel {
         case connection
         /// The server answered with something the app cannot use.
         case server
+        /// 403 `PLAN_PLUS_REQUERIDO`.
+        case plusRequired
     }
 
     enum LoadState: Equatable {
@@ -52,6 +54,7 @@ final class PerfilPresupuestoViewModel {
         switch failure {
         case .connection: return "Problema de conexión. Revisa tu conexión e inténtalo de nuevo."
         case .server: return "No pudimos guardar el perfil. Inténtalo de nuevo."
+        case .plusRequired: return PlusRequired.message
         }
     }
 
@@ -101,6 +104,7 @@ final class PerfilPresupuestoViewModel {
     private static func failure(for error: any Error) -> Failure? {
         switch error {
         case is CancellationError, APIError.sessionExpired: nil
+        case APIError.plusRequired: .plusRequired
         case let error as URLError where error.code == .cancelled: nil
         case is URLError: .connection
         default: .server

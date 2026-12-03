@@ -49,6 +49,8 @@ const ESCRITURAS = [
   'suscripcion.deleteMany',
   'permisoPlan.updateMany',
   'permisoPlan.deleteMany',
+  'cuentaAbsorbida.updateMany',
+  'cuentaAbsorbida.create',
   'user.delete',
 ] as const;
 
@@ -129,6 +131,10 @@ function montar(e: Escenario = {}) {
       ),
       updateMany: registrar('permisoPlan.updateMany', { count: 1 }),
       deleteMany: registrar('permisoPlan.deleteMany', { count: 0 }),
+    },
+    cuentaAbsorbida: {
+      updateMany: registrar('cuentaAbsorbida.updateMany', { count: 0 }),
+      create: registrar('cuentaAbsorbida.create', {}),
     },
   };
   const prisma = {
@@ -327,6 +333,26 @@ describe('PrismaFusionCuentasRepository.fusionar', () => {
     });
     expect(tx.user.delete).toHaveBeenCalledWith({ where: { id: ORIGEN } });
     expect(orden[orden.length - 1]).toBe('user.delete');
+  });
+
+  it('recuerda el id absorbido y reapunta los que el origen había absorbido, antes de borrarlo (ADR-016)', async () => {
+    const { repo, tx, orden } = montar();
+
+    await repo.fusionar(ORIGEN, DESTINO);
+
+    expect(tx.cuentaAbsorbida.updateMany).toHaveBeenCalledExactlyOnceWith({
+      where: { destinoId: ORIGEN },
+      data: { destinoId: DESTINO },
+    });
+    expect(tx.cuentaAbsorbida.create).toHaveBeenCalledExactlyOnceWith({
+      data: { id: ORIGEN, destinoId: DESTINO },
+    });
+    expect(orden.indexOf('cuentaAbsorbida.updateMany')).toBeLessThan(
+      orden.indexOf('cuentaAbsorbida.create'),
+    );
+    expect(orden.indexOf('cuentaAbsorbida.create')).toBeLessThan(
+      orden.indexOf('user.delete'),
+    );
   });
 
   it('mueve la suscripción del origen cuando el destino no tiene una', async () => {

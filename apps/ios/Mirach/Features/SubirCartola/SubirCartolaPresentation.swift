@@ -57,6 +57,27 @@ extension SubirCartolaViewModel {
         "No pedimos claves de tu banco. Borramos el archivo apenas terminamos de leerlo."
 }
 
+/// The explanation of the free plan's bank limit (IMP-24, S16). The number and the names come
+/// from the API; the app writes neither.
+extension SubirCartolaViewModel {
+    /// Shown before the file is asked for, only once the account has used every bank the free plan allows.
+    var bankLimitMessage: String? { Self.bankLimitMessage(for: freePlanBanks) }
+
+    nonisolated static func bankLimitMessage(for bancos: PlanCuenta.Bancos?) -> String? {
+        guard let bancos, bancos.maximo >= 1, bancos.usados.count >= bancos.maximo else { return nil }
+        let amount = bancos.maximo == 1 ? "1 banco" : "\(bancos.maximo) bancos"
+        let those = bancos.maximo == 1 ? "ese banco" : "esos bancos"
+        return "En el plan gratis puedes importar desde \(amount). Ya usas \(spanishList(bancos.usados)). "
+            + "Puedes seguir subiendo cartolas de \(those) o pasar a Plus para usar los demás."
+    }
+
+    /// «A», «A y B», «A, B y C».
+    private nonisolated static func spanishList(_ names: [String]) -> String {
+        guard let last = names.last, names.count > 1 else { return names.first ?? "" }
+        return names.dropLast().joined(separator: ", ") + " y " + last
+    }
+}
+
 extension SubirCartolaViewModel.PreviewFailure {
     var message: String {
         switch self {
@@ -64,6 +85,7 @@ extension SubirCartolaViewModel.PreviewFailure {
         case .rejected(let message): message
         case .temporarilyUnavailable: "No se pudo analizar ahora, intenta de nuevo."
         case .accountProblem: SubirCartolaViewModel.accountProblemMessage
+        case .plusRequired(let message): message
         case .connection: SubirCartolaViewModel.connectionMessage
         case .server: "No pudimos analizar la cartola. Inténtalo de nuevo en unos segundos."
         }
@@ -75,6 +97,7 @@ extension SubirCartolaViewModel.ImportFailure {
         switch self {
         case .temporarilyUnavailable: "No se pudo importar ahora, intenta de nuevo. No se guardó nada."
         case .accountProblem: SubirCartolaViewModel.accountProblemMessage
+        case .plusRequired(let message): message
         case .connection: "Problema de conexión. No se guardó nada; revisa tu conexión e inténtalo de nuevo."
         case .server: "No pudimos importar la cartola. No se guardó nada; inténtalo de nuevo."
         }
@@ -133,6 +156,7 @@ extension SubirCartolaViewModel {
         case CategoriaError.duplicateName: errors.name = "Ya tienes una categoría con ese nombre"
         case CategoriaError.duplicatePattern: errors.pattern = "Ya tienes un patrón con ese texto"
         case CategoriaError.rejected(let message): errors.general = message
+        case APIError.plusRequired: errors.general = PlusRequired.message
         case is URLError, is CancellationError:
             errors.general = "No pudimos crear la categoría. Revisa tu conexión e inténtalo de nuevo."
         default: errors.general = "No pudimos crear la categoría. Inténtalo de nuevo."

@@ -31,6 +31,10 @@ extension OpenAPIMirachAPI {
                 throw IngestaError.serverFailure
             case .serviceUnavailable:
                 throw IngestaError.catalogUnavailable
+            case .forbidden(let forbidden):
+                // IMP-24: a bank outside the first banks of a free account (S15). The server's
+                // message travels with the error; the screens offer the plans.
+                throw APIError.plusRequired(message: try forbidden.body.json.message)
             case .undocumented(let statusCode, _):
                 throw APIError.badStatus(statusCode)
             }
@@ -82,6 +86,10 @@ extension OpenAPIMirachAPI {
                 throw IngestaError.serverFailure
             case .serviceUnavailable:
                 throw IngestaError.catalogUnavailable
+            case .forbidden(let forbidden):
+                // IMP-24: a bank outside the first banks of a free account (S15). The server's
+                // message travels with the error; the screens offer the plans.
+                throw APIError.plusRequired(message: try forbidden.body.json.message)
             case .undocumented(let statusCode, _):
                 throw APIError.badStatus(statusCode)
             }

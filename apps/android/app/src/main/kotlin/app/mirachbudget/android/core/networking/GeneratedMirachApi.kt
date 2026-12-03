@@ -110,6 +110,13 @@ class GeneratedMirachApi(
         return response.bodyOrThrow("GET /api/perfil/presupuesto").perfil.toPredefinido()
     }
 
+    override suspend fun plan(): PlanCuenta {
+        val sentToken = tokenProvider.token()
+        val response = api.apiPlanGet()
+        if (response.code() == 401) throw rejection(response, sentToken)
+        return response.bodyOrThrow("GET /api/plan").toPlanCuenta()
+    }
+
     override suspend fun cambiarPerfilPresupuesto(perfil: PerfilPredefinido): PerfilPredefinido? {
         val sentToken = tokenProvider.token()
         val response = presupuesto.apiPerfilPresupuestoPut(PerfilPresupuestoPredefinido(perfil = perfil.toWire()))

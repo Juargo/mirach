@@ -35,8 +35,8 @@ import app.mirachbudget.android.core.api.generated.models.AuthMeResponse
 import app.mirachbudget.android.core.api.generated.models.BodyInvalidoResponse
 import app.mirachbudget.android.core.api.generated.models.BucketDetalleMesResponse
 import app.mirachbudget.android.core.api.generated.models.CatalogoErrorResponse
+import app.mirachbudget.android.core.api.generated.models.CatalogoProhibidoErrorResponse
 import app.mirachbudget.android.core.api.generated.models.CatalogoResponse
-import app.mirachbudget.android.core.api.generated.models.CategoriaInternaErrorResponse
 import app.mirachbudget.android.core.api.generated.models.CategoriaResponse
 import app.mirachbudget.android.core.api.generated.models.CommitIngestaResponse
 import app.mirachbudget.android.core.api.generated.models.ConfigResponse
@@ -59,6 +59,7 @@ import app.mirachbudget.android.core.api.generated.models.PerfilErrorResponse
 import app.mirachbudget.android.core.api.generated.models.PerfilPresupuestoResponse
 import app.mirachbudget.android.core.api.generated.models.PerfilPresupuestoUpdateRequest
 import app.mirachbudget.android.core.api.generated.models.PeriodosResponse
+import app.mirachbudget.android.core.api.generated.models.PlanPlusRequeridoErrorResponse
 import app.mirachbudget.android.core.api.generated.models.PlanResponse
 import app.mirachbudget.android.core.api.generated.models.PreviewIngestaResponse
 import app.mirachbudget.android.core.api.generated.models.ReevaluarCategoriasResponse
@@ -226,6 +227,7 @@ interface DefaultApi {
      *  - 200: Month×bucket detail grouped by category for the resolved period (MBD-01/02/03/05/08).
      *  - 400: Invalid bucket (outside the 4-bucket allowlist, e.g. Ingresos) or invalid periodo — both domain-level (BucketInvalidoError / PeriodoInvalidoError), scrubbed messages.
      *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 403: The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
      *
      * @param bucket Bucket name (raw path param). Validated against the domain enum by the use case, not this schema.
      * @param periodo Month period, format YYYY-MM (e.g. 2026-07). Absent defaults to the latest month with at least one transaction for this user, falling back to the current month when the user has none (issue #747). Format is validated by the domain, not this schema. (optional)
@@ -242,6 +244,7 @@ interface DefaultApi {
      *  - 200: Bucket detail for the resolved period.
      *  - 400: Invalid bucket (unrecognized value) or invalid periodo — both domain-level (BucketInvalidoError / PeriodoInvalidoError).
      *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 403: The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
      *
      * @param bucket Bucket name (raw path param). Validated against the domain enum by the use case, not this schema.
      * @param periodo Month period, format YYYY-MM (e.g. 2026-07). Absent defaults to the latest month with at least one transaction for this user, falling back to the current month when the user has none (issue #747). Format is validated by the domain, not this schema. (optional)
@@ -270,7 +273,7 @@ interface DefaultApi {
      * Responses:
      *  - 204: Category (and its patterns) deleted. No response body.
      *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
-     *  - 403: The category is a protected system category (`esInterna: true`, the per-bucket \"Desconocido\"): it cannot be renamed, re-bucketed or deleted. `code` CATEGORIA_INTERNA.
+     *  - 403: Or the account is on the free plan: managing categories and patterns is Plus (CLA-09), `code` PLAN_PLUS_REQUERIDO, checked before anything else. The category is a protected system category (`esInterna: true`, the per-bucket \"Desconocido\"): it cannot be renamed, re-bucketed or deleted. `code` CATEGORIA_INTERNA.
      *  - 404: Anti-enumeration: the category does not exist or does not belong to the authenticated user.
      *
      * @param id 
@@ -287,7 +290,7 @@ interface DefaultApi {
      *  - 200: Category updated.
      *  - 400: Invalid nombre/bucket, an empty body, or a malformed request body.
      *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
-     *  - 403: The category is a protected system category (`esInterna: true`, the per-bucket \"Desconocido\"): it cannot be renamed, re-bucketed or deleted. `code` CATEGORIA_INTERNA.
+     *  - 403: Or the account is on the free plan: managing categories and patterns is Plus (CLA-09), `code` PLAN_PLUS_REQUERIDO, checked before anything else. The category is a protected system category (`esInterna: true`, the per-bucket \"Desconocido\"): it cannot be renamed, re-bucketed or deleted. `code` CATEGORIA_INTERNA.
      *  - 404: Anti-enumeration: the category does not exist or does not belong to the authenticated user.
      *  - 409: A category with that nombre already exists for this user (case-insensitive).
      *
@@ -306,6 +309,7 @@ interface DefaultApi {
      *  - 201: Category created, with its created patrones (if any) nested.
      *  - 400: Invalid nombre/bucket, a malformed request body, or a nested patrón that failed validation (CAT038-11) — in the latter case the body carries `indice`, the zero-based position of the offending entry within the submitted `patrones` array.
      *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 403: The account is on the free plan and this function is Plus (PLA-01). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written.
      *  - 409: A category with that nombre already exists for this user (case-insensitive), or a nested patrón collides with one already owned by the caller or with another entry in the same submitted `patrones` array (CAT038-11) — the latter case carries `indice`.
      *
      * @param apiCategoriasPostRequest  (optional)
@@ -462,6 +466,7 @@ interface DefaultApi {
      *  - 201: Import committed and persisted. Response carries per-row bucket + categoriaId.
      *  - 400: Invalid request or file. `code` PDF_PROTEGIDO: the PDF is encrypted and no `password` was sent; PDF_PASSWORD_INCORRECTA: the `password` does not unlock it; SIN_MOVIMIENTOS: the file is valid but holds zero movements; PDF_ESCANEADO: the PDF has no text layer; BANCO_NO_RECONOCIDO: the file does not match any supported bank. Every other cause (missing `file` field, disallowed extension, invalid structure/normalization, unreadable PDF, invalid date range, file over 10 MB) carries `message` only, no `code`. Also the overlay errors, `message` only: malformed `edits` (EdicionesInvalidasError), out-of-range `rowIndex` (RowIndexFueraDeRangoError), cross-tenant `categoriaId` (CategoriaFueraDeCatalogoError), `edits` over 256 KB. Nothing is persisted. Amounts are scrubbed from every error message (ADR-013).
      *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 403: The account is on the free plan and the statement is from a bank outside its first banks (IMP-24, `planGratis.bancosMaximos` of GET /api/config). `code` PLAN_PLUS_REQUERIDO. Nothing was persisted and no failed import was recorded: the app offers one of the banks of the account, or the plans.
      *  - 409: The category catalog is available but incomplete (CatalogoIncompletoError): the default \"Desconocido\" category of a bucket is missing. `code` CATALOGO_INCOMPLETO. Permanent — the file is fine, the account state is not; retrying the same request does not help. Or, when CONSENTS_REQUIRED is on, the user has no statement consent in force: `code` CONSENTIMIENTO_CARTOLAS_REQUERIDO, and the file was not read.
      *  - 500: Infrastructure fault (DB) — ensure, dedup or persist failure (PersistenciaFallidaError). Body is `{ message }` without `code`. Retryable.
      *  - 503: The classification catalog is unreachable (`code` CATALOGO_NO_DISPONIBLE, issue #778 slice 5a) — transient, distinct from the permanent 409. Fail-closed: nothing is persisted (D-10); retrying later may succeed.
@@ -511,6 +516,7 @@ interface DefaultApi {
      *  - 200: Preview sample computed (not persisted).
      *  - 400: Invalid request or file. `code` PDF_PROTEGIDO: the PDF is encrypted and no `password` was sent; PDF_PASSWORD_INCORRECTA: the `password` does not unlock it; SIN_MOVIMIENTOS: the file is valid but holds zero movements; PDF_ESCANEADO: the PDF has no text layer; BANCO_NO_RECONOCIDO: the file does not match any supported bank. Every other cause (missing `file` field, disallowed extension, invalid structure/normalization, unreadable PDF, invalid date range, file over 10 MB) carries `message` only, no `code`. Also: a `password` longer than 500 characters (`message` only).
      *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 403: The account is on the free plan and the statement is from a bank outside its first banks (IMP-24, `planGratis.bancosMaximos` of GET /api/config). `code` PLAN_PLUS_REQUERIDO. Nothing was persisted and no failed import was recorded: the app offers one of the banks of the account, or the plans.
      *  - 409: The category catalog is available but incomplete (CatalogoIncompletoError): the default \"Desconocido\" category of a bucket is missing. `code` CATALOGO_INCOMPLETO. Permanent — the file is fine, the account state is not; retrying the same request does not help. Or, when CONSENTS_REQUIRED is on, the user has no statement consent in force: `code` CONSENTIMIENTO_CARTOLAS_REQUERIDO, and the file was not read.
      *  - 500: Defensive: PersistenciaFallidaError while reading the history for dedup — infrastructure fault. Body is `{ message }` without `code`.
      *  - 503: The classification catalog is unreachable (`code` CATALOGO_NO_DISPONIBLE, issue #778 slice 5a) — transient. Preview rejects rather than showing a degraded suggestion set the commit could never honor.
@@ -531,6 +537,7 @@ interface DefaultApi {
      *  - 200: Monthly income list for the resolved period — exactly {total, conteo, transacciones} with origen = bank name verbatim or \"Manual\" (MID-01/02/03/05).
      *  - 400: Invalid periodo — malformed YYYY-MM value (domain-level, PeriodoMes VO → PeriodoInvalidoError, MID-04); the scrubbed message never echoes the raw input.
      *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 403: The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
      *
      * @param periodo Month period, format YYYY-MM (e.g. 2026-07). Absent defaults to the latest month with at least one transaction for this user, falling back to the current month when the user has none (issue #747). Format is validated by the domain, not this schema. (optional)
      * @return [IngresosMesResponse]
@@ -546,6 +553,7 @@ interface DefaultApi {
      *  - 200: Monthly transaction list for the resolved period.
      *  - 400: Invalid periodo — either a transport-shape mismatch or a malformed YYYY-MM value (domain-level, PeriodoMes VO).
      *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 403: The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
      *
      * @param periodo Month period, format YYYY-MM (e.g. 2026-07). Absent defaults to the latest month with at least one transaction for this user, falling back to the current month when the user has none (issue #747). Format is validated by the domain, not this schema. (optional)
      * @return [MovimientosMesResponse]
@@ -576,6 +584,7 @@ interface DefaultApi {
      *  - 201: Movement registered. Response carries id, fecha (ISO), descripcion (plaintext), cargo/abono (BigInt-safe strings), bucket, categoriaId, and origen=\"Manual\" (D-08/D-12). No DB read-back — values sourced from the in-memory VO.
      *  - 400: Shape mismatch (Zod: stray fields on Ingreso, missing bucket/categoriaId on Gasto, monto as JSON number, wrong fecha format) OR domain validation failure (MovimientoManualInvalidoError: FECHA_FUTURA, DESCRIPCION_VACIA/LARGA, MONTO_INVALIDO/OVERFLOW, SIN_MONTOS, MONTO_NEGATIVO) OR catalog cascade failure (CategoriaFueraDeCatalogoError, BucketCategoriaNoConcuerdaError). Amounts are scrubbed from every error message (ADR-013).
      *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 403: The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
      *  - 500: Infrastructure fault — sentinel upsert, catalog load, or Transaccion.create failed (PersistenciaFallidaError). Retryable.
      *
      * @param apiMovimientosPostRequest  (optional)
@@ -591,6 +600,7 @@ interface DefaultApi {
      * Responses:
      *  - 204: Pattern deleted. No response body.
      *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 403: The account is on the free plan and this function is Plus (PLA-01). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written.
      *  - 404: Anti-enumeration: the pattern does not exist or does not belong to the authenticated user.
      *
      * @param id 
@@ -607,7 +617,7 @@ interface DefaultApi {
      *  - 200: Pattern updated.
      *  - 400: Invalid patron/matchType/prioridad, an invalid REGEX, an empty body, or a malformed request body.
      *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
-     *  - 403: The target categoriaId is a protected system category, which accepts no patterns (CLA-18). `code` CATEGORIA_INTERNA.
+     *  - 403: Or the account is on the free plan: managing categories and patterns is Plus (CLA-09), `code` PLAN_PLUS_REQUERIDO, checked before anything else. The target categoriaId is a protected system category, which accepts no patterns (CLA-18). `code` CATEGORIA_INTERNA.
      *  - 404: Anti-enumeration: the pattern (`PATRON_NO_ENCONTRADO`) or the target categoriaId (`CATEGORIA_NO_ENCONTRADA`) does not exist or does not belong to the authenticated user.
      *  - 409: A pattern with that text already exists for this user (case- and accent-insensitive, CLA-17). `existente` names it with its category and bucket.
      *
@@ -626,7 +636,7 @@ interface DefaultApi {
      *  - 201: Pattern created, with the count of moved movements.
      *  - 400: Invalid patron/matchType/prioridad, an invalid REGEX (write-time compile check), an invalid moverDelPeriodo (`PERIODO_INVALIDO`), or a malformed request body.
      *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
-     *  - 403: The category is a protected system category (`esInterna: true`, the per-bucket \"Desconocido\"), which accepts no patterns (CLA-18). `code` CATEGORIA_INTERNA.
+     *  - 403: Or the account is on the free plan: managing categories and patterns is Plus (CLA-09), `code` PLAN_PLUS_REQUERIDO, checked before anything else. The category is a protected system category (`esInterna: true`, the per-bucket \"Desconocido\"), which accepts no patterns (CLA-18). `code` CATEGORIA_INTERNA.
      *  - 404: Anti-enumeration: categoriaId does not exist or does not belong to the authenticated user.
      *  - 409: A pattern with that text already exists for this user (case- and accent-insensitive, CLA-17). `existente` names it with its category and bucket.
      *  - 503: With moverDelPeriodo: the classification catalog could not be read; nothing was saved. `code` CATALOGO_NO_DISPONIBLE.
@@ -645,7 +655,7 @@ interface DefaultApi {
      *  - 200: Preview of the candidate pattern for the resolved periodo.
      *  - 400: Invalid patron (`PATRON_INVALIDO`), invalid periodo (`PERIODO_INVALIDO`) or a malformed body (`BODY_INVALIDO`).
      *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
-     *  - 403: The category is a protected system category, which accepts no patterns (CLA-18). `code` CATEGORIA_INTERNA.
+     *  - 403: Or the account is on the free plan: managing categories and patterns is Plus (CLA-09), `code` PLAN_PLUS_REQUERIDO, checked before anything else. The category is a protected system category, which accepts no patterns (CLA-18). `code` CATEGORIA_INTERNA.
      *  - 404: Anti-enumeration: categoriaId does not exist or does not belong to the authenticated user.
      *  - 503: The classification catalog could not be read; retry later. `code` CATALOGO_NO_DISPONIBLE.
      *
@@ -743,6 +753,7 @@ interface DefaultApi {
      *  - 200: Profile saved; the stored profile is returned.
      *  - 400: Malformed body (BODY_INVALIDO), custom targets that do not sum 10000 (PERFIL_NO_SUMA_100), or a negative target (META_INVALIDA).
      *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 403: The account is on the free plan and this function is Plus (PLA-01). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written.
      *
      * @param perfilPresupuestoUpdateRequest  (optional)
      * @return [PerfilPresupuestoResponse]
@@ -784,6 +795,7 @@ interface DefaultApi {
      *  - 200: Annual resumen for the resolved year.
      *  - 400: Invalid anio — either a transport-shape mismatch or a malformed/out-of-range value (domain-level).
      *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 403: The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
      *
      * @param anio Year, e.g. 2026. Absent defaults to the current year. Range/format is validated by the domain, not this schema. (optional)
      * @return [ResumenAnualResponse]
@@ -799,6 +811,7 @@ interface DefaultApi {
      *  - 200: Monthly resumen for the resolved period.
      *  - 400: Invalid periodo — either a transport-shape mismatch or a malformed YYYY-MM value (domain-level, PeriodoMes VO).
      *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 403: The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
      *
      * @param periodo Month period, format YYYY-MM (e.g. 2026-07). Absent defaults to the latest month with at least one transaction for this user, falling back to the current month when the user has none (issue #747). Format is validated by the domain, not this schema. (optional)
      * @return [ResumenMesResponse]
@@ -814,6 +827,7 @@ interface DefaultApi {
      *  - 200: Semáforo detail for the resolved period.
      *  - 400: Invalid periodo — either a transport-shape mismatch or a malformed YYYY-MM value (domain-level, PeriodoMes VO).
      *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 403: The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
      *
      * @param periodo Month period, format YYYY-MM (e.g. 2026-07). Absent defaults to the latest month with at least one transaction for this user, falling back to the current month when the user has none (issue #747). Format is validated by the domain, not this schema. (optional)
      * @return [SemaforoDetalleResponse]
@@ -829,7 +843,7 @@ interface DefaultApi {
      *  - 200: Transaction reclassified.
      *  - 400: Invalid categoriaId — the given id does not resolve against the caller's own catalog, or belongs to another user (scrubbed, CategoriaDesconocidaError; ADR-037 — the closed enum gate is retired; ADR-042 — the contract identifies the categoria by id, not name). With aplicarAParecidos also: a malformed aplicarAParecidos (`BODY_INVALIDO`), no suggested text for the glosa (`PATRON_INVALIDO`) or an invalid periodo (`PERIODO_INVALIDO`).
      *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
-     *  - 403: With aplicarAParecidos: the category is a protected system category, which accepts no patterns (CLA-18). `code` CATEGORIA_INTERNA.
+     *  - 403: With aplicarAParecidos: the category is a protected system category, which accepts no patterns (CLA-18), `code` CATEGORIA_INTERNA; or the account is on the free plan and the periodo is before the months it sees (S14), `code` PLAN_PLUS_REQUERIDO.
      *  - 404: Anti-enumeration: the transaction does not exist or does not belong to the authenticated user.
      *  - 503: With aplicarAParecidos: the classification catalog could not be read; nothing was saved. `code` CATALOGO_NO_DISPONIBLE.
      *
@@ -848,6 +862,7 @@ interface DefaultApi {
      *  - 200: Suggestion for the resolved periodo.
      *  - 400: Missing categoriaId (`PARAMETROS_INVALIDOS`) or an invalid periodo (`PERIODO_INVALIDO`).
      *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 403: The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
      *  - 404: Anti-enumeration: the transaction (`TRANSACCION_NO_ENCONTRADA`) or the category (`CATEGORIA_NO_ENCONTRADA`) does not exist or does not belong to the authenticated user.
      *  - 503: The classification catalog could not be read; retry later. `code` CATALOGO_NO_DISPONIBLE.
      *

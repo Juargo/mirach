@@ -7,6 +7,7 @@ final class MirachUITests: XCTestCase {
     private let savedSession = "-uiTestSavedSession"     // start as if already signed in
     private let missingAPIKey = "-uiTestMissingAPIKey"   // pretend the client key is empty
     private let passwordLogin = "-uiTestPasswordLogin"   // the server enables the review password form
+    private let bankLimit = "-uiTestBankLimit" // the free account already uses the banks its plan allows
     private let noCartolasConsent = "-uiTestNoCartolasConsent" // the statement consent is not accepted yet
 
     override func setUp() {
@@ -219,6 +220,28 @@ final class MirachUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons["signin.apple"].waitForExistence(timeout: 10))
         XCTAssertFalse(element(app, "signin.notice").exists, "a plain sign-out leaves no notice")
+    }
+
+    @MainActor
+    func testPerfilOpensThePlansWithTheThreeProductsAndRestoreFindsNothing() {
+        let app = launch([savedSession])
+        openPerfilTab(app)
+        XCTAssertTrue(element(app, "perfil.plan").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, "perfil.plan").label.contains("Plan gratis"))
+
+        app.buttons["perfil.planes"].tap()
+
+        let anual = app.buttons["planes.comprar.plus_anual"]
+        XCTAssertTrue(anual.waitForExistence(timeout: 10))
+        XCTAssertEqual(anual.label, "Suscribirme por $14.990 al año")
+        XCTAssertEqual(app.buttons["planes.comprar.plus_mensual"].label, "Suscribirme por $1.990 al mes")
+        XCTAssertEqual(app.buttons["planes.comprar.plus_fundador"].label, "Comprar por $39.990")
+
+        app.buttons["planes.restaurar"].tap()
+
+        let aviso = element(app, "planes.aviso")
+        XCTAssertTrue(aviso.waitForExistence(timeout: 10))
+        XCTAssertEqual(aviso.label, "No encontramos compras para restaurar.")
     }
 
     @MainActor
@@ -565,6 +588,32 @@ final class MirachUITests: XCTestCase {
     }
 
     // MARK: Subir cartola
+
+    @MainActor
+    func testSubirExplainsTheBankLimitAndStillOffersTheFileAndThePlans() {
+        let app = launch([savedSession, bankLimit])
+        openSubirTab(app)
+
+        let limit = element(app, "subir.bankLimit")
+        XCTAssertTrue(limit.waitForExistence(timeout: 10))
+        XCTAssertTrue(limit.label.contains("desde 2 bancos"))
+        XCTAssertTrue(limit.label.contains("Banco de Chile y BancoEstado"))
+        XCTAssertTrue(app.buttons["subir.chooseFile"].exists)
+        XCTAssertTrue(limit.label.contains("Ver planes"))
+
+        limit.tap()
+
+        XCTAssertTrue(app.buttons["planes.restaurar"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testSubirShowsNoBankLimitWhenThePlanHasNone() {
+        let app = launch([savedSession])
+        openSubirTab(app)
+
+        XCTAssertTrue(app.buttons["subir.chooseFile"].waitForExistence(timeout: 10))
+        XCTAssertFalse(element(app, "subir.bankLimit").exists)
+    }
 
     @MainActor
     func testSubirTabShowsTheInstructionsAndTheChooseFileButton() {
