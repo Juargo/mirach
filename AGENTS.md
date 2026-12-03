@@ -1,6 +1,6 @@
 # AGENTS.md
 
-App de finanzas personales que importa cartolas bancarias chilenas (`.xlsx`, `.pdf`). Monorepo pnpm: `apps/api` (Express + Clean Architecture) y `apps/landing` (Astro). Las apps nativas (`apps/ios`, `apps/android`) vendrán después, fuera del workspace.
+App de finanzas personales que importa cartolas bancarias chilenas (`.xlsx`, `.pdf`). Monorepo pnpm: `apps/api` (Express + Clean Architecture) y `apps/landing` (Astro). Las apps nativas (`apps/ios` en Swift/SwiftUI, `apps/android` en Kotlin/Compose) viven fuera del workspace, con su propia cadena de build.
 
 Lee `CLAUDE.md` para el contexto completo (arquitectura, ADRs, comandos, seguridad). `DESIGN.md` cubre el diseño visual de la landing. Este archivo solo lista lo que un agente haría mal por defecto.
 
@@ -33,7 +33,8 @@ Las pruebas de integración y e2e necesitan una BD local: ver `apps/api/docs/loc
 - Nuevo use case: dominio → application (ports + use case) → infrastructure, en ese orden.
 - Excel: ExcelJS, solo `.xlsx` (ADR-007). Leer celdas con `cell.text`, **no** `String(cell.value)` (BCI usa richText).
 - Dinero: `BigInt` exacto, nunca `float`. Todo repo que devuelve datos de usuario filtra por `userId` en el WHERE.
-- Las piezas web del API (sesión por cookie, CORS, Sec-Fetch, modo demo, Google web OAuth) están dormidas (ADR-005): no las borres ni las actives en producción.
+- Las piezas web del API (sesión por cookie, CORS, Sec-Fetch, Google web OAuth) están dormidas (ADR-005): no las borres ni las actives en producción.
+- El modo demo se eliminó por completo: no lo reintroduzcas.
 - `@types/node` fijado en `^22`; no subir a 24 (rompe los tipos de ExcelJS).
 
 ## Prisma
@@ -47,8 +48,8 @@ Las pruebas de integración y e2e necesitan una BD local: ver `apps/api/docs/loc
 
 ## Gotchas
 
-- `.npmrc`: `minimum-release-age=10080` (cuarentena de 7 días) y `audit-level=high`. Una dependencia recién publicada puede ser rechazada.
-- `pnpm-workspace.yaml` fija overrides y lista `allowBuilds`. Una instalación limpia puede requerir `pnpm approve-builds`.
+- `pnpm-workspace.yaml`: `minimumReleaseAge: 10080` (cuarentena de 7 días) y `auditLevel: high`. Una dependencia recién publicada puede ser rechazada. pnpm 11 no lee estos ajustes desde `.npmrc`, que queda sin ellos a propósito.
+- `pnpm-workspace.yaml` también fija overrides y lista `allowBuilds`. Una instalación limpia puede requerir `pnpm approve-builds`.
 - Resolución aislada de pnpm: cada `apps/*` declara sus dependencias directas. Un "Cannot find module X" que funciona en tests suele indicar una dependencia transitiva.
 - Los archivos con nombre `... 2.ts` o `... 2.json` son duplicados de sincronización de iCloud: ignorarlos y no editarlos.
 - Commits: Conventional Commits, sin atribución de IA.

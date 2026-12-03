@@ -3,6 +3,7 @@ import type { Container } from '../../composition/container';
 import type { Env } from '../../config/env';
 import { errorMiddleware } from './middleware/error.middleware';
 import { createApiKeyMiddleware } from './middleware/api-key.middleware';
+import { createSecurityHeadersMiddleware } from './middleware/security-headers.middleware';
 import { createCorsMiddleware } from './middleware/cors.middleware';
 import { createRequestLoggerMiddleware } from './middleware/request-logger.middleware';
 import { sessionMiddleware } from './middleware/session.middleware';
@@ -92,6 +93,10 @@ export function createApp(container: Container, env: Env): Express {
   // CVEs empezar, antes de que pruebe nada. Lo reportó el DAST de ADR-021
   // (ZAP 10037) en 12 rutas. Contrato cubierto por `app.x-powered-by.spec.ts`.
   app.disable('x-powered-by');
+
+  // Baseline security headers on every response, errors included. First, so
+  // no later middleware can answer without them.
+  app.use(createSecurityHeadersMiddleware());
 
   // Trust proxy (1 hop) — MoneyDiary's API sits behind exactly one reverse
   // proxy (Render: api.moneydiary.cl CNAME → Render, sin Cloudflare/multi-
