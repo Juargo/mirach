@@ -43,20 +43,20 @@ const ACTIVA = new Set([
 /** RevenueCat's own anonymous ids never name a Mirach user. */
 const PREFIJO_ANONIMO = '$RCAnonymousID:';
 
-type Campos = Record<string, unknown>;
+export type Campos = Record<string, unknown>;
 
-function esObjeto(valor: unknown): valor is Campos {
+export function esObjeto(valor: unknown): valor is Campos {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
 }
 
-function texto(valor: unknown): string | undefined {
+export function texto(valor: unknown): string | undefined {
   return typeof valor === 'string' && valor !== '' ? valor : undefined;
 }
 
 /** Largest timestamp a `Date` can hold, in milliseconds since the epoch. */
 const FECHA_MAXIMA_MS = 8.64e15;
 
-function fecha(valor: unknown): Date | undefined {
+export function fecha(valor: unknown): Date | undefined {
   return typeof valor === 'number' &&
     Number.isSafeInteger(valor) &&
     Math.abs(valor) <= FECHA_MAXIMA_MS
