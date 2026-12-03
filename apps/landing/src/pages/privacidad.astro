@@ -18,7 +18,7 @@ import { SITE, CONTACT, ACCOUNT_DELETION } from '../config';
         Política de privacidad
       </h1>
       <p class="mt-4 text-body-sm text-on-surface-variant">
-        Última actualización: 3 de noviembre de 2026
+        Última actualización: 1 de diciembre de 2026
       </p>
 
       <div class="mt-10 space-y-8 text-body-sm leading-relaxed text-on-surface-variant">
@@ -41,6 +41,7 @@ import { SITE, CONTACT, ACCOUNT_DELETION } from '../config';
           <ul class="mt-2 list-disc space-y-1 pl-5">
             <li><strong class="text-on-surface">Datos de cuenta:</strong> tu nombre, tu correo electrónico y un identificador de usuario que entrega el proveedor con el que inicias sesión (Apple o Google en iPhone, Google en Android). Los usamos para crear tu cuenta y reconocerte cuando vuelves a entrar.</li>
             <li><strong class="text-on-surface">Datos financieros:</strong> los movimientos de las cartolas bancarias que subes tú mismo (fecha, descripción, monto y banco), además de las categorías y los patrones de clasificación que creas. Los usamos para clasificar tus gastos y mostrarte tu resumen.</li>
+            <li><strong class="text-on-surface">Datos de compra:</strong> si compras Mirach Plus, qué plan o producto compraste, en qué tienda, cuándo y hasta cuándo está vigente. Los usamos para activar Plus en tu cuenta y mantenerlo en todos tus dispositivos. No recibimos ni guardamos los datos de tu tarjeta ni de tu medio de pago.</li>
           </ul>
           <p class="mt-2">
             No accedemos a información bancaria que no hayas cargado tú, no nos conectamos a tu banco y no pedimos ni guardamos tus claves bancarias.
@@ -75,6 +76,21 @@ import { SITE, CONTACT, ACCOUNT_DELETION } from '../config';
 
         <section>
           <h2 class="font-display text-title-md font-bold text-on-surface">
+            Compras de Mirach Plus
+          </h2>
+          <p class="mt-2">
+            Mirach Plus se compra dentro de la aplicación, a través de la tienda de tu dispositivo (App Store de Apple o Google Play). El pago lo procesa la tienda: Mirach no recibe ni guarda los datos de tu tarjeta ni de tu medio de pago.
+          </p>
+          <p class="mt-2">
+            Para validar las compras y saber qué plan tiene tu cuenta usamos RevenueCat, un proveedor de gestión de compras dentro de aplicaciones. RevenueCat recibe tu historial de compras de Mirach (producto, fechas y estado de la compra o de la suscripción) junto con el identificador interno de tu cuenta de Mirach. No le enviamos tu nombre, tu correo ni los movimientos de tus cartolas.
+          </p>
+          <p class="mt-2">
+            RevenueCat usa esos datos para prestarnos ese servicio y para entregarnos estadísticas de las compras (por ejemplo, cuántas suscripciones están activas), y los trata según su propia política de privacidad. No los usamos, ni RevenueCat ni nosotros, para publicidad ni para rastrearte entre otras aplicaciones o sitios web.
+          </p>
+        </section>
+
+        <section>
+          <h2 class="font-display text-title-md font-bold text-on-surface">
             Cómo protegemos tus datos
           </h2>
           <p class="mt-2">
@@ -87,7 +103,7 @@ import { SITE, CONTACT, ACCOUNT_DELETION } from '../config';
             Dónde se alojan tus datos
           </h2>
           <p class="mt-2">
-            No operamos servidores propios. Usamos Render para el servidor de la aplicación, Supabase (PostgreSQL) para la base de datos y Vercel para este sitio web. Estos proveedores tratan los datos solo para prestarnos el servicio de alojamiento.
+            No operamos servidores propios. Usamos Render para el servidor de la aplicación, Supabase (PostgreSQL) para la base de datos y Vercel para este sitio web. Estos proveedores tratan los datos solo para prestarnos el servicio de alojamiento. Los datos de compra los trata además RevenueCat, como se describe más arriba.
           </p>
         </section>
 
@@ -96,7 +112,7 @@ import { SITE, CONTACT, ACCOUNT_DELETION } from '../config';
             Sin seguimiento, publicidad ni venta de datos
           </h2>
           <p class="mt-2">
-            No vendemos tus datos ni los compartimos con terceros con fines comerciales. La aplicación no incluye publicidad, no te rastrea entre otras aplicaciones o sitios web y no incluye herramientas de analítica. La única excepción es el componente de inicio de sesión de Google en iPhone, descrito más arriba, que Google declara que puede usar datos con fines de analítica. Este sitio web tampoco usa cookies de seguimiento ni analítica.
+            No vendemos tus datos ni los compartimos con terceros con fines comerciales. La aplicación no incluye publicidad, no te rastrea entre otras aplicaciones o sitios web y no incluye herramientas que analicen cómo la usas. Hay dos excepciones, descritas más arriba: el componente de inicio de sesión de Google en iPhone, que Google declara que puede usar datos con fines de analítica, y RevenueCat, que nos entrega estadísticas de las compras de Mirach Plus. Este sitio web tampoco usa cookies de seguimiento ni analítica.
           </p>
         </section>
 
@@ -109,8 +125,11 @@ import { SITE, CONTACT, ACCOUNT_DELETION } from '../config';
           </p>
           <ul class="mt-2 list-disc space-y-1 pl-5">
             <li>si iniciaste sesión con Apple, se revoca el acceso de la aplicación a tu cuenta de Apple (Iniciar sesión con Apple);</li>
-            <li>se borran de la base de datos activa tu cuenta, tus sesiones, tus movimientos, tus cuentas bancarias cargadas, tus categorías y tus patrones de clasificación, todo en una sola operación: o se borra todo o no se borra nada.</li>
+            <li>se borran de la base de datos activa tu cuenta, tus sesiones, tus movimientos, tus cuentas bancarias cargadas, tus categorías, tus patrones de clasificación y el plan y las compras registradas en tu cuenta, todo en una sola operación: o se borra todo o no se borra nada.</li>
           </ul>
+          <p class="mt-2">
+            Eliminar tu cuenta no cancela una suscripción activa de Mirach Plus: la suscripción se administra y se cancela en la tienda donde la compraste (App Store o Google Play). El historial de compras que conservan la tienda y RevenueCat queda asociado al identificador interno de la cuenta eliminada, sin tu nombre ni tu correo; si quieres que lo borremos de RevenueCat, escríbenos a <a href={`mailto:${CONTACT.email}`} class="font-semibold text-primary underline underline-offset-2 hover:text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">{CONTACT.email}</a>.
+          </p>
           <p class="mt-2">
             La eliminación desde la aplicación es inmediata e irreversible. Los registros técnicos del servidor pueden conservar el identificador interno de usuario (sin tu nombre, correo ni datos financieros) para dejar constancia de que la cuenta fue eliminada. Si necesitas ayuda o tienes dudas sobre copias de seguridad de nuestros proveedores, escríbenos a <a href={`mailto:${CONTACT.email}`} class="font-semibold text-primary underline underline-offset-2 hover:text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">{CONTACT.email}</a>.
           </p>

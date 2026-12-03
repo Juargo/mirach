@@ -38,24 +38,29 @@ struct PrivacyManifestTests {
         #expect(declared.isEmpty)
     }
 
+    /// Purchase history is the one type with a second purpose: RevenueCat (ADR-012) also uses
+    /// it for the sales statistics of its dashboard, so its documentation asks every app that
+    /// ships the SDK to declare Analytics next to App Functionality. It is linked to the user
+    /// because the SDK is configured with the Mirach user id.
     @Test
-    func declaresTheCollectedDataTypesLinkedToTheUserForAppFunctionality() throws {
+    func declaresTheCollectedDataTypesLinkedToTheUserAndNeverForTracking() throws {
         let collected = try #require(try manifest()["NSPrivacyCollectedDataTypes"] as? [[String: Any]])
+        let appFunctionality = ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
+        let purposes: [String: [String]] = [
+            "NSPrivacyCollectedDataTypeName": appFunctionality,
+            "NSPrivacyCollectedDataTypeEmailAddress": appFunctionality,
+            "NSPrivacyCollectedDataTypeUserID": appFunctionality,
+            "NSPrivacyCollectedDataTypeOtherFinancialInfo": appFunctionality,
+            "NSPrivacyCollectedDataTypePurchaseHistory": appFunctionality + ["NSPrivacyCollectedDataTypePurposeAnalytics"],
+        ]
         let types = collected.compactMap { $0["NSPrivacyCollectedDataType"] as? String }
-        #expect(Set(types) == [
-            "NSPrivacyCollectedDataTypeName",
-            "NSPrivacyCollectedDataTypeEmailAddress",
-            "NSPrivacyCollectedDataTypeUserID",
-            "NSPrivacyCollectedDataTypeOtherFinancialInfo",
-        ])
+        #expect(Set(types) == Set(purposes.keys))
         #expect(types.count == Set(types).count, "a data type is declared twice")
         for entry in collected {
+            let type = entry["NSPrivacyCollectedDataType"] as? String ?? ""
             #expect(entry["NSPrivacyCollectedDataTypeLinked"] as? Bool == true)
             #expect(entry["NSPrivacyCollectedDataTypeTracking"] as? Bool == false)
-            #expect(
-                entry["NSPrivacyCollectedDataTypePurposes"] as? [String]
-                    == ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
-            )
+            #expect(entry["NSPrivacyCollectedDataTypePurposes"] as? [String] == purposes[type])
         }
     }
 }

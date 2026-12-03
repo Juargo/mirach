@@ -218,7 +218,7 @@ class CategoriasConsentimientosApiTest {
         assertEquals("POST", r.method)
         assertEquals("/api/consentimientos", r.url.encodedPath)
         assertEquals("Bearer tok-1", r.headers["Authorization"])
-        assertEquals("""{"tipo":"cartolas","version":"2026-11-03"}""", r.body?.utf8())
+        assertEquals("""{"tipo":"cartolas","version":"2026-12-01"}""", r.body?.utf8())
     }
 
     @Test
