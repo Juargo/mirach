@@ -35,20 +35,16 @@ export class IngestFileUseCase {
     const originalName = fileReader.getOriginalName();
     const sizeInBytes = fileReader.getSizeInBytes();
 
-    let extension: Extension;
-    try {
-      extension = Extension.desdeNombreArchivo(originalName);
-    } catch (error) {
-      if (error instanceof ExtensionNoPermitidaError) {
-        // Nunca el originalName — puede traer info del usuario (ADR-013).
-        this.logger.debug('ingest-file: file received', {
-          aceptado: false,
-          sizeInBytes,
-        });
-        return Result.fail(error);
-      }
-      throw error; // error inesperado — propagamos sin envolver
+    const extensionResult = Extension.desdeNombreArchivo(originalName);
+    if (extensionResult.isFail()) {
+      // Nunca el originalName — puede traer info del usuario (ADR-013).
+      this.logger.debug('ingest-file: file received', {
+        aceptado: false,
+        sizeInBytes,
+      });
+      return Result.fail(extensionResult.getError());
     }
+    const extension = extensionResult.getValue();
 
     this.logger.debug('ingest-file: file received', {
       aceptado: true,
