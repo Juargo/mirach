@@ -1,12 +1,12 @@
-# .zap/rules.tsv — ZAP passive-scan alert threshold overrides for the `dast`
-# CI job (dast-ci-wiring, ADR-021). Format: <rule id><TAB><threshold> where
-# threshold is one of IGNORE/INFO/WARN/FAIL. A rule NOT listed here keeps
-# ZAP's own default threshold. This file only DOWNGRADES noisy, low-value
-# passive alerts for MoneyDiary's context (a token-authed JSON API, no
-# browser-rendered HTML/forms) — it never upgrades a rule to FAIL. Real
-# findings still surface as WARN in the scan report; slice 1 is advisory
-# (`continue-on-error: true` on the `dast` job), so nothing here silently
-# hides a signal from the report, it only tunes the threshold column.
+# .zap/rules.tsv — ZAP alert threshold overrides for the `dast` CI job
+# (ADR-021). Format: <rule id><TAB><threshold> where threshold is one of
+# IGNORE/INFO/WARN/FAIL. A rule NOT listed here keeps ZAP's own default
+# threshold. This file only DOWNGRADES noisy, low-value alerts for the context
+# of this API (a token-authed JSON API, no browser-rendered HTML/forms) — it
+# never upgrades a rule to FAIL. Every entry below is WARN, so each alert still
+# reaches the scan report. The job blocks on High-risk alerts through its own
+# gate step, which reads the risk of each alert in the report, not these
+# thresholds.
 #
 # 10015 — Incomplete or No Cache-Control Header: this API returns JSON behind
 #   x-api-key + bearer auth; the leak this rule guards against (cached HTML
