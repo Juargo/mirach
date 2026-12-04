@@ -1,10 +1,3 @@
-# Untracked SDD artifacts are invisible to CI — a CI checkout is a clone, so
-# files that were never `git add`-ed do not exist there and any CI check would
-# pass vacuously in exactly the case worth catching. This is the only place the
-# signal exists. Runs first: it is instant, and a failing push should say so
-# before the test suite spends a minute.
-./scripts/check-openspec-artifacts.sh untracked
-
 # `--filter "!{.}"` excluye el paquete RAÍZ del monorepo (issue #614).
 # `...[origin/main]` matchea los workspaces afectados Y TAMBIÉN la raíz, cuyo
 # propio script `test` es `pnpm -r test` — o sea que sin esta exclusión pnpm

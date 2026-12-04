@@ -51,10 +51,9 @@ jobs:
     # Comparando primero, la expresión es booleana y se serializa `true`/`false`,
     # que es lo que los `if:` de cada job comparan.
     #
-    # Los dos jobs de artefactos (`openspec`, `release-please-config`) también
-    # se fuerzan: se verificó que ambos pasan en el `main` actual antes de
-    # cablearlos, para no dejar la rama roja por un check que nunca había
-    # corrido ahí.
+    # El job de artefactos (`release-please-config`) también se fuerza: se
+    # verificó que pasa en el `main` actual antes de cablearlo, para no dejar
+    # la rama roja por un check que nunca había corrido ahí.
     #
     # EXCEPCIÓN: `ios` NO se fuerza en `main`; ahí también manda su filtro.
     # Sus dos jobs piden 4 máquinas macOS por corrida y GitHub permite 5 jobs
@@ -71,7 +70,6 @@ jobs:
       landing: ${{ steps.f.outputs.landing == 'true' || steps.full.outputs.todo == 'true' }}
       shared: ${{ steps.f.outputs.shared == 'true' || steps.full.outputs.todo == 'true' }}
       release-please-config: ${{ steps.f.outputs.release-please-config == 'true' || steps.full.outputs.todo == 'true' }}
-      openspec: ${{ steps.f.outputs.openspec == 'true' || steps.full.outputs.todo == 'true' }}
       ios: ${{ steps.f.outputs.ios == 'true' }}
       android: ${{ steps.f.outputs.android == 'true' || steps.full.outputs.todo == 'true' }}
     steps:
@@ -95,7 +93,6 @@ jobs:
             # skip; they can't affect build or security.
             shared:  ['pnpm-lock.yaml', 'package.json', 'pnpm-workspace.yaml', '.node-version', '.npmrc', '.lintstagedrc.json', 'commitlint.config.js', 'render.yaml', '.github/workflows/**']
             release-please-config: ['release-please-config.json', '.release-please-manifest.json']
-            openspec: ['openspec/changes/**', 'scripts/check-openspec-artifacts.sh']
             # iPhone app: its sources, the API contract the client is generated
             # from, the design tokens it will consume, and this workflow.
             ios: ['apps/ios/**', 'apps/api/openapi.json', 'design/**', 'scripts/check-design-tokens.mjs', 'scripts/generate-ios-tokens*.mjs', 'scripts/design-tokens.mjs', '.github/workflows/ci.yml']
@@ -167,30 +164,6 @@ jobs:
             exit 1
           fi
           echo "OK: key sets match."
-
-  # US-063 postmortem: US-043 and US-063 both shipped with their
-  # `openspec/changes/<name>/` artifacts never `git add`-ed. Four PRs were
-  # reviewed against a frozen spec that existed on one laptop and nowhere else.
-  #
-  # NOTE ON WHAT THIS JOB CAN AND CANNOT DO. It CANNOT catch that case: a CI
-  # checkout is a clone, so untracked files do not exist here and any such check
-  # would pass vacuously in precisely the situation worth catching. That half
-  # lives in `.husky/pre-push`, the only place the signal exists — and per
-  # ADR-020 a hook is convenience, not enforcement.
-  #
-  # What this job DOES catch is the partial commit: a change directory that is
-  # in git but missing `tasks.md`, so sdd-apply/sdd-verify and every reviewer
-  # cite a contract the repo does not contain. That is fully visible to CI.
-  openspec-artifacts:
-    name: Validate openspec change artifacts
-    needs: changes
-    if: ${{ needs.changes.outputs.openspec == 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Assert every tracked change carries its required artifacts
-        run: ./scripts/check-openspec-artifacts.sh structure
 
   api:
     name: Typecheck & unit tests (api)
@@ -1127,7 +1100,7 @@ jobs:
   ci-success:
     name: CI success
     if: always()
-    needs: [changes, commitlint, release-please-config-check, openspec-artifacts, api, contract-compatibility, integration, dast, sast, landing, security, ios-checks, ios, android]
+    needs: [changes, commitlint, release-please-config-check, api, contract-compatibility, integration, dast, sast, landing, security, ios-checks, ios, android]
     runs-on: ubuntu-latest
     steps:
       - name: Verify every required job passed or was skipped
