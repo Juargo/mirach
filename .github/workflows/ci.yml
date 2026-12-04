@@ -192,9 +192,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # @prisma/client is not in the allowBuilds allowlist, so its client
-      # is never generated on install — generate it explicitly before
-      # typechecking or testing the API.
+      # Prisma 7 does not generate the client on install: @prisma/client
+      # ships no install script, so adding it to allowBuilds would change
+      # nothing. Generate it explicitly before typechecking or testing the API.
       - name: Generate Prisma client
         run: pnpm api exec prisma generate
 
