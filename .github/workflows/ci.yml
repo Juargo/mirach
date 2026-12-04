@@ -384,19 +384,18 @@ jobs:
       - name: E2E tests (HTTP vs real DB)
         run: pnpm api test:e2e
 
-  # ADR-021 — DAST layer, BLOQUEANTE desde 2026-09-04. Boots the REAL built API against
-  # an ephemeral Postgres (clone of `integration`'s service+env) and scans it
-  # with Schemathesis (authenticated, read-only property fuzzing against
-  # apps/api/openapi.json — the real-value part of this slice) + OWASP ZAP
-  # baseline (passive scan of the actual running surface). `continue-on-error:
-  # true` at both the job and scanner-step level: DAST is new/noisy per
-  # ADR-021's own triage-before-block posture, so it reports without blocking
-  # merges while its signal is tuned (`.zap/rules.tsv`). Deliberately included
-  # in `ci-success`'s `needs` below — GitHub reports a `continue-on-error`
-  # job's result as `success` to dependents even when it internally failed, so
-  # this job stays VISIBLE in the checks list without ever failing
-  # `ci-success`. Active scan + write-fuzzing deferred to a separate scheduled
-  # workflow (slice 2, not built yet).
+  # ADR-021 — DAST layer, BLOCKING since 2026-09-04. Boots the REAL built API
+  # against an ephemeral Postgres (clone of `integration`'s service+env) and
+  # scans it with Schemathesis (authenticated, read-only property fuzzing
+  # against apps/api/openapi.json) + the OWASP ZAP API scan (unauthenticated;
+  # it runs an active scan against the URLs of the contract, see the step).
+  # The job has no `continue-on-error`: a Schemathesis finding, a ZAP run that
+  # produced no report, or a ZAP High-risk alert fails it, and `ci-success`
+  # waits on it. Only the ZAP scan step is `continue-on-error`, because the
+  # action cannot tell a warning from a failure; the two steps after it
+  # decide. ZAP Medium/Low alerts warn without blocking, with the noisy rules
+  # tuned in `.zap/rules.tsv`. An authenticated ZAP run and write-fuzzing are
+  # not built.
   dast:
     name: DAST (Schemathesis + ZAP)
     needs: changes
@@ -564,8 +563,8 @@ jobs:
           # Malfunción del scanner != hallazgo. Un `Runtime Error` significa que
           # la herramienta se rompió (típicamente una dep transitiva que cambió
           # de API), así que la operación NO se escaneó: el verde sería vacío.
-          # Se anota como ::error:: para que quede visible aunque el job siga
-          # siendo advisory. Los hallazgos reales viven en RUN_STATUS.
+          # Se anota como ::error:: y el paso falla. Los hallazgos reales viven
+          # en RUN_STATUS.
           if grep -q "Runtime Error" schemathesis-dast.log; then
             COUNT=$(grep -c "Runtime Error" schemathesis-dast.log)
             echo "::error::Schemathesis falló con $COUNT Runtime Error(s): el scanner se rompió, NO son hallazgos. Esas operaciones quedaron sin escanear — revisar deps transitivas (ver la nota de versiones arriba)."
@@ -573,7 +572,10 @@ jobs:
           fi
           exit "$RUN_STATUS"
 
-      # ZAP baseline (PASSIVE only) — deliberately UNAUTHENTICATED for slice 1.
+      # ZAP API scan — deliberately UNAUTHENTICATED. `action-api-scan` runs
+      # zap-api-scan.py, which runs an ACTIVE scan against the URLs found in
+      # the contract unless `-S` (safe mode) is passed; `cmd_options` below
+      # does not pass it. The target is the throwaway API of this job.
       # The design flagged two wrinkles for an authenticated ZAP run: (1) this
       # action injects only ONE custom header natively (env
       # ZAP_AUTH_HEADER/_VALUE) — two headers (x-api-key + Bearer) need ZAP's
@@ -583,16 +585,15 @@ jobs:
       # stayed UNVERIFIED against live ZAP docs this session (no Context7/web
       # access) — its failure mode is a SILENT misconfiguration (the header
       # quietly never gets applied) rather than a loud one, which is worse
-      # than an honestly-narrower scan. So for slice 1, ZAP scans the real,
-      # running, unauthenticated surface (security headers, error handling,
-      # and passive checks on every endpoint — most will legitimately 401);
-      # authenticated business-logic coverage is Schemathesis's job above.
-      # Promoting ZAP to authenticated + active scan is tracked as a slice 2
-      # follow-up alongside the scheduled full-scan workflow.
+      # than an honestly-narrower scan. So ZAP scans the real, running,
+      # unauthenticated surface (security headers, error handling — most
+      # endpoints will legitimately 401); authenticated business-logic
+      # coverage is Schemathesis's job above. An authenticated ZAP run is not
+      # built.
       # Pinned to a commit SHA per ADR-021's supply-chain posture (same as
       # `dorny/paths-filter`/`gitleaks-action` above). SHA resolved from tag
       # v0.10.0 via `gh api repos/zaproxy/action-api-scan/commits/v0.10.0`.
-      - name: ZAP baseline scan (passive, unauthenticated, advisory)
+      - name: ZAP API scan (active, unauthenticated)
         continue-on-error: true
         uses: zaproxy/action-api-scan@5158fe4d9d8fcc75ea204db81317cce7f9e5453d # v0.10.0
         with:
