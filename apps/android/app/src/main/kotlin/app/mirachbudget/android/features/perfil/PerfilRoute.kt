@@ -1,5 +1,6 @@
 package app.mirachbudget.android.features.perfil
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,11 +8,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
@@ -25,7 +30,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -37,6 +44,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import app.mirachbudget.android.R
 import app.mirachbudget.android.core.design.DialogDestructiveButton
 import app.mirachbudget.android.core.design.DialogTextButton
 import app.mirachbudget.android.core.design.MirachAlertDialog
@@ -47,26 +56,43 @@ import app.mirachbudget.android.core.design.MirachTextField
 import app.mirachbudget.android.core.design.MirachTextStyles
 import app.mirachbudget.android.core.design.MirachTheme
 import app.mirachbudget.android.core.networking.MirachApi
+import app.mirachbudget.android.core.session.SessionController.MergeState
+import app.mirachbudget.android.features.perfil.PerfilViewModel.AccountSections
 import app.mirachbudget.android.features.perfil.PerfilViewModel.DeleteState
+import app.mirachbudget.android.features.perfil.PerfilViewModel.LinkState
 import app.mirachbudget.android.features.perfil.PerfilViewModel.LoadState
 import app.mirachbudget.android.features.perfil.PerfilViewModel.RevokeState
 import app.mirachbudget.android.features.perfil.PerfilViewModel.SaveState
 import app.mirachbudget.android.features.categorias.CenteredMessage
 import app.mirachbudget.android.features.categorias.Loading
 import app.mirachbudget.android.features.plan.PlanEstado
+import app.mirachbudget.android.features.signin.CredentialManagerGoogleSignIn
 import kotlinx.coroutines.launch
 
-/** "Perfil": edit the name, see the email, revoke the statement consent, sign out, delete the account. */
+/**
+ * "Perfil": edit the name, see the email, revoke the statement consent, sign out, delete the account.
+ * An anonymous account also links with Google here (ADR-013), and an account with parked anonymous
+ * data merges it (ADR-014). [googleWebClientId] is the WEB-type OAuth client.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PerfilRoute(
     viewModel: PerfilViewModel,
     api: MirachApi,
+    googleWebClientId: String,
     onPresupuestoChanged: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val isAnonymous by viewModel.isAnonymous.collectAsStateWithLifecycle()
+    val hasParked by viewModel.hasParkedAnonymousSession.collectAsStateWithLifecycle()
+    val mergeState by viewModel.mergeState.collectAsStateWithLifecycle()
+    val sections = AccountSections.of(isAnonymous, hasParked, state.googleLinkAvailable)
     val scope = rememberCoroutineScope()
+    // Entering the existing account rebuilds this screen for another person, and leaving the tab
+    // drops it: the sign-in and the merge must not be cancelled half way, so they outlive the screen.
+    val accountScope = viewModel.viewModelScope
+    val activity = LocalContext.current
     var confirmingDeletion by rememberSaveable { mutableStateOf(false) }
     // The percentages screen is pushed over the tab, as Categorías opens a category.
     var openedPresupuesto by rememberSaveable { mutableStateOf(false) }
@@ -114,6 +140,22 @@ fun PerfilRoute(
                         onSave = { scope.launch { viewModel.save() } },
                     )
                     state.email?.let { EmailSection(it) }
+                    if (sections.link) {
+                        LinkSection(
+                            state = state,
+                            onGoogle = {
+                                scope.launch { viewModel.linkWithGoogle(CredentialManagerGoogleSignIn(activity, googleWebClientId)) }
+                            },
+                        )
+                    }
+                    // The result stays after the section it came from is gone.
+                    if (state.link == LinkState.Linked) ResultText(PerfilMessages.LINKED, isError = false)
+                    MergeSection(
+                        offered = sections.merge,
+                        mergeState = mergeState,
+                        enabled = !state.isBusyWithSession,
+                        onMerge = { accountScope.launch { viewModel.mergeParkedData() } },
+                    )
                     PresupuestoRow(onClick = { openedPresupuesto = true })
                     // Hidden while the plan is unknown (loading, or its request failed).
                     state.plan?.let { PlanSection(PlanEstado.of(it)) }
@@ -123,6 +165,7 @@ fun PerfilRoute(
                     }
                     SessionSection(
                         state = state,
+                        offersSignOut = sections.signOut,
                         onSignOut = { scope.launch { viewModel.signOut() } },
                         onDelete = { confirmingDeletion = true },
                     )
@@ -135,6 +178,13 @@ fun PerfilRoute(
         RevokeConsentDialog(
             onConfirm = { scope.launch { viewModel.revokeConsent() } },
             onDismiss = viewModel::cancelRevokeConsent,
+        )
+    }
+
+    if (state.isConfirmingExistingAccount) {
+        ExistingAccountDialog(
+            onConfirm = { accountScope.launch { viewModel.enterExistingAccount() } },
+            onDismiss = viewModel::cancelExistingAccount,
         )
     }
 
@@ -231,6 +281,67 @@ private fun ConsentSection(state: PerfilViewModel.State, inForce: Boolean, onRev
     }
 }
 
+/** "Respalda tus datos": only for an anonymous account, only the provider the server offers. */
+@Composable
+private fun LinkSection(state: PerfilViewModel.State, onGoogle: () -> Unit) {
+    Column(Modifier.testTag("perfil.link"), verticalArrangement = Arrangement.spacedBy(MirachSpacing.s)) {
+        Text(PerfilMessages.LINK_TITLE, style = MirachTextStyles.etiqueta, color = MirachTheme.colors.base.mutedForeground)
+        Text(PerfilMessages.LINK_TEXT, style = MirachTextStyles.cuerpo, color = MirachTheme.colors.base.foreground)
+        MirachSecondaryButton(onClick = onGoogle, enabled = state.canLink) {
+            // Google's "G" before the text, as on the welcome screen; the text names the provider.
+            Image(painter = painterResource(R.drawable.google_logo), contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(MirachSpacing.s))
+            Text(PerfilMessages.LINK_GOOGLE)
+        }
+        if (state.link == LinkState.Linking) CircularProgressIndicator(Modifier.size(24.dp))
+        (state.link as? LinkState.Failed)?.let { ResultText(PerfilMessages.link(it.failure), isError = true) }
+    }
+}
+
+/**
+ * "Datos de este dispositivo": an anonymous session parked beside an ordinary one (ADR-014). The
+ * result stays after the parked session is gone, so it is drawn outside the section's guard.
+ */
+@Composable
+private fun MergeSection(offered: Boolean, mergeState: MergeState, enabled: Boolean, onMerge: () -> Unit) {
+    val merging = mergeState == MergeState.Merging
+    val failure = PerfilMessages.mergeFailure(mergeState)
+    if (!offered && !merging && failure == null && mergeState != MergeState.Merged) return
+    Column(Modifier.testTag("perfil.merge"), verticalArrangement = Arrangement.spacedBy(MirachSpacing.s)) {
+        if (offered) {
+            Text(PerfilMessages.MERGE_TITLE, style = MirachTextStyles.etiqueta, color = MirachTheme.colors.base.mutedForeground)
+            Text(PerfilMessages.MERGE_TEXT, style = MirachTextStyles.cuerpo, color = MirachTheme.colors.base.foreground)
+            MirachSecondaryButton(PerfilMessages.MERGE_ACTION, onClick = onMerge, enabled = enabled && !merging)
+        }
+        if (merging) CircularProgressIndicator(Modifier.size(24.dp))
+        failure?.let { ResultText(it, isError = true) }
+        if (mergeState == MergeState.Merged) ResultText(PerfilMessages.MERGED, isError = false)
+    }
+}
+
+/** A live region announces the result without moving focus. */
+@Composable
+private fun ResultText(message: String, isError: Boolean) {
+    Text(
+        message,
+        style = MirachTextStyles.cuerpo,
+        color = if (isError) MirachTheme.colors.feedback.errorText else MirachTheme.colors.feedback.successText,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
+/** Only "Entrar y unir datos" leaves the anonymous account; "Cancelar" sends nothing. */
+@Composable
+private fun ExistingAccountDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    MirachAlertDialog(
+        onDismissRequest = onDismiss,
+        title = PerfilMessages.EXISTING_ACCOUNT_TITLE,
+        text = { Text(PerfilMessages.EXISTING_ACCOUNT_BODY) },
+        confirmButton = { DialogTextButton(PerfilMessages.EXISTING_ACCOUNT_CONFIRM, onConfirm) },
+        dismissButton = { DialogTextButton(PerfilMessages.CANCEL, onDismiss) },
+    )
+}
+
 /** Only "Revocar" sends the revocation. */
 @Composable
 private fun RevokeConsentDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
@@ -244,14 +355,17 @@ private fun RevokeConsentDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun SessionSection(state: PerfilViewModel.State, onSignOut: () -> Unit, onDelete: () -> Unit) {
+private fun SessionSection(state: PerfilViewModel.State, offersSignOut: Boolean, onSignOut: () -> Unit, onDelete: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(MirachSpacing.s)) {
         HorizontalDivider(color = MirachTheme.colors.base.border, modifier = Modifier.padding(bottom = MirachSpacing.s))
-        MirachSecondaryButton(
-            if (state.isSigningOut) "Cerrando sesión…" else "Cerrar sesión",
-            onClick = onSignOut,
-            enabled = !state.isBusyWithSession,
-        )
+        // Not offered to an anonymous account: signing out would lose its data (ADR-013).
+        if (offersSignOut) {
+            MirachSecondaryButton(
+                if (state.isSigningOut) "Cerrando sesión…" else "Cerrar sesión",
+                onClick = onSignOut,
+                enabled = !state.isBusyWithSession,
+            )
+        }
         // Easy to find, as Google Play requires, and clearly separate from signing out.
         MirachSecondaryButton(onClick = onDelete, enabled = !state.isBusyWithSession) {
             Text("Eliminar cuenta", color = MirachTheme.colors.feedback.errorText)

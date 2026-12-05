@@ -1,6 +1,7 @@
 package app.mirachbudget.android.features.perfil
 
 import androidx.lifecycle.ViewModel
+import app.mirachbudget.android.core.networking.AccountAlreadyExistsException
 import app.mirachbudget.android.core.networking.ApiException
 import app.mirachbudget.android.core.networking.ApiKeyRejectedException
 import app.mirachbudget.android.core.networking.ConfirmationRejectedException
@@ -9,17 +10,25 @@ import app.mirachbudget.android.core.networking.InvalidNameException
 import app.mirachbudget.android.core.networking.MirachApi
 import app.mirachbudget.android.core.networking.PlanCuenta
 import app.mirachbudget.android.core.networking.SessionExpiredException
+import app.mirachbudget.android.core.networking.SignInUnavailableException
 import app.mirachbudget.android.core.session.SessionController
+import app.mirachbudget.android.features.signin.GoogleSignInLauncher
+import app.mirachbudget.android.features.signin.GoogleSignInResult
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 
-/** State of "Perfil": the name to edit, the email to show, the statement consent and the two session actions. */
+/**
+ * State of "Perfil": the name to edit, the email to show, the statement consent, the two session
+ * actions and, for an anonymous account, linking it with Google (ADR-013) and merging its parked
+ * data (ADR-014). [googleConfigured] is false when the build has no web client ID.
+ */
 class PerfilViewModel(
     private val api: MirachApi,
     private val session: SessionController,
+    private val googleConfigured: Boolean = false,
 ) : ViewModel() {
     enum class Failure {
         /** No answer from the server (offline, timeout). */
@@ -67,6 +76,35 @@ class PerfilViewModel(
         data class Failed(val failure: Failure) : RevokeState
     }
 
+    enum class LinkFailure { Connection, Generic }
+
+    sealed interface LinkState {
+        data object Idle : LinkState
+        data object Linking : LinkState
+
+        /** The last link went through: "Cuenta vinculada". */
+        data object Linked : LinkState
+        data class Failed(val failure: LinkFailure) : LinkState
+    }
+
+    /** Which account sections Perfil draws; it depends on the kind of account, not on what loaded. */
+    data class AccountSections(
+        /** "Respalda tus datos": an anonymous account that can be linked with at least one provider. */
+        val link: Boolean,
+        /** "Datos de este dispositivo": an ordinary session while an anonymous one is parked (ADR-014). */
+        val merge: Boolean,
+        /** Signing out of an anonymous account would lose its data (the token is the only key). */
+        val signOut: Boolean,
+    ) {
+        companion object {
+            fun of(isAnonymous: Boolean, hasParkedAnonymousSession: Boolean, googleLinkAvailable: Boolean) = AccountSections(
+                link = isAnonymous && googleLinkAvailable,
+                merge = !isAnonymous && hasParkedAnonymousSession,
+                signOut = !isAnonymous,
+            )
+        }
+    }
+
     data class State(
         val load: LoadState = LoadState.Loading,
         val email: String? = null,
@@ -84,7 +122,14 @@ class PerfilViewModel(
         val revoke: RevokeState = RevokeState.Idle,
         /** `null` while the plan is unknown (loading, or its request failed): the section is not shown. */
         val plan: PlanCuenta? = null,
+        /** The server offers Google to mobile clients and the build can ask for a token. */
+        val googleLinkAvailable: Boolean = false,
+        val link: LinkState = LinkState.Idle,
+        /** "Esa cuenta ya existe": the identity already owns an account; nothing was sent yet. */
+        val isConfirmingExistingAccount: Boolean = false,
     ) {
+        val canLink: Boolean get() = googleLinkAvailable && link != LinkState.Linking && !isBusyWithSession
+
         val canRevoke: Boolean get() = cartolasConsent == true && revoke != RevokeState.Revoking && !isBusyWithSession
 
         val hasNameChanges: Boolean get() = normalized(nombre) != normalized(savedNombre)
@@ -100,6 +145,14 @@ class PerfilViewModel(
 
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state
+
+    /** The session's own state, for the sections that depend on the kind of account. */
+    val isAnonymous: StateFlow<Boolean> get() = session.isAnonymous
+    val hasParkedAnonymousSession: StateFlow<Boolean> get() = session.hasParkedAnonymousSession
+    val mergeState: StateFlow<SessionController.MergeState> get() = session.mergeState
+
+    /** The Google token the server answered `CUENTA_YA_EXISTE` to, kept while the person decides. */
+    private var pendingIdToken: String? = null
 
     /**
      * An attempt ended without an answer (timeout, 5xx): the server may have deleted everything
@@ -127,6 +180,7 @@ class PerfilViewModel(
         loadUser()
         refreshConsent()
         refreshPlan()
+        refreshLinkProviders()
     }
 
     private suspend fun loadUser() {
@@ -235,6 +289,107 @@ class PerfilViewModel(
             val next = failure(e)?.let { RevokeState.Failed(it) } ?: RevokeState.Idle
             _state.update { it.copy(revoke = next) }
         }
+    }
+
+    // --- link (ADR-013)
+
+    /** Only an anonymous account links; a failure keeps what was known so the section does not flicker. */
+    private suspend fun refreshLinkProviders() {
+        if (!session.isAnonymous.value) return
+        val available = try {
+            api.capabilities().googleLoginEnabled && googleConfigured
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return
+        }
+        _state.update { it.copy(googleLinkAvailable = available) }
+    }
+
+    /** "Vincular con Google". One attempt at a time; closing Google's sheet is not an error. */
+    suspend fun linkWithGoogle(launcher: GoogleSignInLauncher) {
+        if (!session.isAnonymous.value || !_state.value.canLink) return
+        _state.update { it.copy(link = LinkState.Linking) }
+        val result = try {
+            launcher.requestIdToken()
+        } catch (cancelled: CancellationException) {
+            _state.update { it.copy(link = LinkState.Idle) }
+            throw cancelled
+        }
+        when (result) {
+            GoogleSignInResult.Cancelled -> _state.update { it.copy(link = LinkState.Idle) }
+            GoogleSignInResult.Failed -> _state.update { it.copy(link = LinkState.Failed(LinkFailure.Generic)) }
+            is GoogleSignInResult.Success -> link(result.idToken)
+        }
+    }
+
+    private suspend fun link(idToken: String) {
+        try {
+            // The server revoked the anonymous token: the returned session replaces it.
+            session.signIn(api.linkWithGoogle(idToken))
+            _state.update { it.copy(link = LinkState.Linked) }
+        } catch (_: AccountAlreadyExistsException) {
+            pendingIdToken = idToken
+            _state.update { it.copy(link = LinkState.Idle, isConfirmingExistingAccount = true) }
+            return
+        } catch (e: Exception) {
+            failLink(e)
+            return
+        }
+        // The identity brought a name and maybe an email.
+        loadUser()
+    }
+
+    /** "Cancelar" in "Esa cuenta ya existe": nothing is sent and the anonymous account stays. */
+    fun cancelExistingAccount() {
+        pendingIdToken = null
+        _state.update { it.copy(isConfirmingExistingAccount = false) }
+    }
+
+    /**
+     * "Entrar y unir datos": parks the anonymous session in its own slot first, then signs in with
+     * the same credential through the ordinary token route, and merges. The explicit action covers
+     * the merge; if the merge fails the person stays in the account and the parked session is kept
+     * for "Unir a mi cuenta".
+     */
+    suspend fun enterExistingAccount() {
+        val idToken = pendingIdToken
+        pendingIdToken = null
+        _state.update { it.copy(isConfirmingExistingAccount = false) }
+        if (idToken == null || !session.isAnonymous.value || _state.value.link == LinkState.Linking) return
+        _state.update { it.copy(link = LinkState.Linking) }
+        try {
+            // If this fails the app must not sign in: the anonymous data would be unreachable.
+            session.parkAnonymousSession()
+            // A different account: the screens are rebuilt for its user id.
+            session.switchAccount(api.signInWithGoogle(idToken))
+            _state.update { it.copy(link = LinkState.Idle) }
+        } catch (e: Exception) {
+            failLink(e)
+            return
+        }
+        session.mergeParkedAnonymousSession()
+    }
+
+    private suspend fun failLink(error: Exception) {
+        val next = when (error) {
+            // A 401 is left to the single relay; a cancellation just ends the attempt.
+            is CancellationException, is SessionExpiredException -> LinkState.Idle
+            is IOException -> LinkState.Failed(LinkFailure.Connection)
+            else -> LinkState.Failed(LinkFailure.Generic)
+        }
+        _state.update { it.copy(link = next) }
+        if (error is CancellationException) throw error
+        // Switched off on the server: ask again so its button goes away.
+        if (error is SignInUnavailableException) refreshLinkProviders()
+    }
+
+    // --- merge (ADR-014)
+
+    /** "Unir a mi cuenta": the person's explicit action. A second tap while one request is out does nothing. */
+    suspend fun mergeParkedData() {
+        if (session.isAnonymous.value || !session.hasParkedAnonymousSession.value) return
+        session.mergeParkedAnonymousSession()
     }
 
     // --- session

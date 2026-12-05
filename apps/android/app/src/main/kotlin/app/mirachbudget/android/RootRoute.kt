@@ -94,7 +94,11 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
             )
             val perfilViewModel = viewModel<PerfilViewModel>(
                 key = "perfil-${(phase as Phase.SignedIn).userId}-$sessionsEnded",
-                factory = viewModelFactory { initializer { PerfilViewModel(dependencies.api, session) } },
+                factory = viewModelFactory {
+                    initializer {
+                        PerfilViewModel(dependencies.api, session, googleConfigured = dependencies.googleWebClientId.isNotBlank())
+                    }
+                },
             )
             // Hoisted here: a hidden tab's composition is dropped, so its state would be lost with it.
             val movimientosViewModel = viewModel<MovimientosViewModel>(
@@ -142,6 +146,18 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
             }
             // A reclassification changes the categories' counts, but Resumen already refreshes itself.
             var categoriasRevision by rememberSaveable { mutableIntStateOf(0) }
+            // A merge brings movements, accounts and categories from the anonymous account (ADR-014):
+            // every data screen reads again. Only a merge of this run counts, not one seen before.
+            val mergeRevision by session.mergeRevision.collectAsStateWithLifecycle()
+            var mergesSeen by rememberSaveable { mutableIntStateOf(mergeRevision) }
+            LaunchedEffect(mergeRevision) {
+                if (mergeRevision > mergesSeen) {
+                    mergesSeen = mergeRevision
+                    catalogRevision++
+                    categoriasRevision++
+                    movimientosViewModel.reload()
+                }
+            }
             // A move or an undo in Movimientos changes Resumen's figures and the categories' counts.
             val movimientosState by movimientosViewModel.state.collectAsStateWithLifecycle()
             LaunchedEffect(movimientosState.reclassifiedCount) {
@@ -222,7 +238,12 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
                         )
                     },
                     ShellTab("perfil", "Perfil") {
-                        PerfilRoute(perfilViewModel, api = dependencies.api, onPresupuestoChanged = { perfilRevision++ })
+                        PerfilRoute(
+                            perfilViewModel,
+                            api = dependencies.api,
+                            googleWebClientId = dependencies.googleWebClientId,
+                            onPresupuestoChanged = { perfilRevision++ },
+                        )
                     },
                 ),
                 selectedId = selectedTab,
