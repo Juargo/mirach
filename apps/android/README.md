@@ -1,6 +1,6 @@
 # Mirach para Android
 
-App nativa (Kotlin + Jetpack Compose, Android 8.0 / API 26 o superior) de Mirach. Es un cliente delgado de la API (ADR-046 D9). Estado actual: inicio de sesión (Google y, solo para la revisión de la tienda, correo y contraseña), sesión guardada cifrada, validación con `GET /api/auth/me` al abrir y una pantalla provisoria con «Cerrar sesión» (el Resumen llega después). Las decisiones de base están en [ADR-052](../../docs/adr/ADR-052-base-app-android.md).
+App nativa (Kotlin + Jetpack Compose, Android 8.0 / API 26 o superior) de Mirach. Es un cliente delgado de la API (ADR-046 D9). Estado actual: entrada sin cuenta (cuenta anónima, ADR-013, que después se vincula con Google desde Perfil), inicio de sesión (Google y, solo para la revisión de la tienda, correo y contraseña), sesión guardada cifrada, validación con `GET /api/auth/me` al abrir y una pantalla provisoria con «Cerrar sesión» (el Resumen llega después). Las decisiones de base están en [ADR-052](../../docs/adr/ADR-052-base-app-android.md).
 
 ## Requisitos
 

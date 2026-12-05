@@ -27,10 +27,10 @@ Assumption (mine, not requested): ADR-013 says «Android sigue exigiendo inicio 
 
 ## Tasks
 
-- [ ] **T1** S1, S4 (storage and API), S6. Session model, second storage slot, API methods (`anonimo`, `vincular/google`, `fusionar`), `SessionController` state (anonymous flag, parked session, merge). Route: inline. Risk: item 2 (session token storage). Commit: pending.
-- [ ] **T2** S2, S6. «Continuar sin cuenta» in `SignInViewModel` and `SignInScreen`. Route: inline. Commit: pending.
-- [ ] **T3** S3, S4 (screens), S5, S6. Perfil: link section, existing-account dialog, merge section, sign-out hidden; data screens reload after a merge. Route: inline. Commit: pending.
-- [ ] **T4** Docs: ADR-013 consequence line, Android README. Route: inline. Commit: pending.
+- [x] **T1** S1, S4 (storage and API), S6. Session model, second storage slot, API methods (`anonimo`, `vincular/google`, `fusionar`), `SessionController` state (anonymous flag, parked session, merge). Route: inline. Risk: item 2 (session token storage). Commit: `e3be9a1c`.
+- [x] **T2** S2, S6. «Continuar sin cuenta» in `SignInViewModel` and `SignInScreen`. Route: inline. Risk: none. Commit: `8921727b`.
+- [x] **T3** S3, S4 (screens), S5, S6. Perfil: link section, existing-account dialog, merge section, sign-out hidden; data screens reload after a merge. Route: inline. Risk: item 2 (replaces and parks the session token). Commit: `49363f26`.
+- [x] **T4** Docs: ADR-013 consequence lines, Android README. Route: inline. Risk: none. Commit: the one that holds this line.
 
 Route evidence: the units are not independent (T2 and T3 build on T1's session model and API), so the Writer trigger does not hold; everything is written inline.
 
@@ -40,3 +40,6 @@ Route evidence: the units are not independent (T2 and T3 build on T1's session m
 - **L2** (2026-12-05) Exploration: iOS implements ADR-013/014 in full; Android has none of it. Everything else in the auth flow already matches. The generated Retrofit client already declares the three endpoints; no API change is needed.
 - **L3** (2026-12-05) User decision, verbatim: «implementación completa».
 - **L4** (2026-12-05) Receipt-driven development is off (global), so no native review is started.
+- **L5** (2026-12-05) T1 to T3 done test-first: each set of tests failed to compile before its implementation (RED) and passes after it. Mutation probe on T1: making `clear()` also remove the parked session turns the suite red. Suite: `./gradlew testDebugUnitTest` 811 tests, 0 failures (776 after T1); `./gradlew assembleDebug lint` passes.
+- **L6** (2026-12-05) Decisions while implementing: the merge and «Entrar y unir datos» run in the view model's scope, not the screen's, so leaving the tab or the account switch cannot cancel a request the server may still complete; a 409 other than `CUENTA_YA_EXISTE` or `ORIGEN_INVALIDO` is a plain failure; a 404 on the link route reuses `SignInUnavailableException` and reloads the providers.
+- **L7** (2026-12-05) Not covered: no Compose UI tests exist, so the screens (`SignInScreen`, `PerfilRoute`, `RootRoute`) are checked only by compilation and lint; the flow was not run on an emulator against the API. Pending: one independent verifier over the whole feature (T1 and T3 name item 2).
