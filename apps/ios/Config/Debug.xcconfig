@@ -1,0 +1,7 @@
+// Debug builds talk to the API running on this machine (docs/entorno-local.md).
+// The key is a fixed local value, not a secret: the local API is started with the
+// same one. It is set after the include so it wins over Secrets.xcconfig.
+// `$()` keeps `//` from starting a comment.
+#include "Base.xcconfig"
+MIRACH_API_BASE_URL = http:/$()/localhost:3333
+MIRACH_API_KEY = mirach-local-dev-api-key-not-a-secret

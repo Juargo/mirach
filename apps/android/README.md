@@ -51,6 +51,8 @@ No hace falta instalar Gradle: el *wrapper* (`./gradlew`) descarga la versión f
 
    En Android Studio basta con elegir la configuración `app` y pulsar Run.
 
+Las builds Debug hablan con el API local (`http://10.0.2.2:3333`), que debe estar corriendo: ver [`docs/entorno-local.md`](../../docs/entorno-local.md). Las builds Release usan producción.
+
 La primera consulta puede tardar hasta ~1 minuto: la API gratuita de Render «duerme» tras un rato sin uso. La app espera hasta 90 s y ofrece «Reintentar».
 
 ## Ejecutar en un teléfono físico

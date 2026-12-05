@@ -53,9 +53,10 @@ targets:
       - package: RevenueCat
         product: RevenueCat
     # Base.xcconfig defines MIRACH_API_KEY (empty) and optionally includes the
-    # git-ignored Secrets.xcconfig with the real value.
+    # git-ignored Secrets.xcconfig with the real value. Debug.xcconfig includes it
+    # and points the app at the local API.
     configFiles:
-      Debug: Config/Base.xcconfig
+      Debug: Config/Debug.xcconfig
       Release: Config/Base.xcconfig
     settings:
       base:
@@ -79,6 +80,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         MIRACH_API_KEY: $(MIRACH_API_KEY)   # public client gate (ADR-047), read by AppConfiguration
+        MIRACH_API_BASE_URL: $(MIRACH_API_BASE_URL)   # production in Release, local API in Debug
         # Google's iOS OAuth client (not a secret). The API accepts it as GOOGLE_CLIENT_ID_IOS.
         GIDClientID: 594467823750-resv9e9thchsh9aicg8562r5aiopkjq5.apps.googleusercontent.com
         # RevenueCat's public iOS SDK key (not a secret: it ships in the binary, ADR-006).

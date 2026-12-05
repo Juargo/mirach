@@ -64,6 +64,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Debug builds talk to the API running on this machine (docs/entorno-local.md).
+            // 10.0.2.2 is the host's loopback as seen from the emulator. The key is a fixed
+            // local value, not a secret: the local API is started with the same one.
+            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:3333\"")
+            buildConfigField("String", "MIRACH_API_KEY", "\"mirach-local-dev-api-key-not-a-secret\"")
+        }
         release {
             signingConfigs.findByName("release")?.let { signingConfig = it }
             isMinifyEnabled = true

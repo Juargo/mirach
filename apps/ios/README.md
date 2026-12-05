@@ -26,7 +26,9 @@ Vuelve a generar cada vez que cambie `project.yml` o agregues/borres archivos fu
 1. En Xcode, arriba elige el esquema `Mirach` y un destino, por ejemplo `iPhone 18 Pro`.
 2. Pulsa Cmd+R (Run).
 
-La primera consulta puede tardar hasta ~1 minuto: la API gratuita de Render "duerme" tras un rato sin uso. La app espera hasta 90 s y ofrece un botón "Reintentar".
+Las builds Debug hablan con el API local (`http://localhost:3333`), que debe estar corriendo: ver [`docs/entorno-local.md`](../../docs/entorno-local.md). Las builds Release usan producción.
+
+Contra producción, la primera consulta puede tardar hasta ~1 minuto: la API gratuita de Render "duerme" tras un rato sin uso. La app espera hasta 90 s y ofrece un botón "Reintentar".
 
 ## Ejecutar en un iPhone físico
 
