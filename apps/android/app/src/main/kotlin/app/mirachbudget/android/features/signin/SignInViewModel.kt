@@ -8,6 +8,7 @@ import app.mirachbudget.android.core.networking.RateLimitedException
 import app.mirachbudget.android.core.networking.SignInUnavailableException
 import app.mirachbudget.android.core.session.Session
 import app.mirachbudget.android.core.session.SessionController
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,8 +26,8 @@ data class SignInUiState(
 )
 
 /**
- * Drives the sign-in screen: Google, plus the App Review email and password form when the server
- * enables it (ADR-051). [googleConfigured] is false when the build has no web client ID, which
+ * Drives the sign-in screen: entering without an account (ADR-013), Google, plus the App Review
+ * email and password form when the server enables it (ADR-051). [googleConfigured] is false when the build has no web client ID, which
  * hides the Google button even if the server offers it.
  */
 class SignInViewModel(
@@ -40,7 +41,7 @@ class SignInViewModel(
         /** At least one provider is available. */
         data object Ready : Phase
 
-        /** The server has every provider switched off. */
+        /** The server has every provider switched off; entering without an account still works. */
         data object NoProviders : Phase
         data class ProvidersFailed(val message: String) : Phase
 
@@ -57,6 +58,12 @@ class SignInViewModel(
         const val RATE_LIMITED = "Demasiados intentos, intenta más tarde"
         const val GOOGLE_FAILED = "No pudimos iniciar sesión con Google"
         const val CHECK_CONNECTION = "Revisa tu conexión a internet e inténtalo de nuevo."
+
+        /** ADR-013: the first action of the screen and the warning under it. */
+        const val ANONYMOUS_BUTTON = "Continuar sin cuenta"
+        const val ANONYMOUS_WARNING =
+            "Tus datos quedan solo en este dispositivo. Si borras la app o cambias de teléfono sin vincular una cuenta, los pierdes."
+        const val ANONYMOUS_FAILED = "No pudimos crear tu cuenta. Inténtalo de nuevo."
         const val SAVE_FAILED = "No pudimos guardar tu sesión en este dispositivo. Inténtalo de nuevo."
     }
 
@@ -97,6 +104,32 @@ class SignInViewModel(
         }
     }
 
+    /**
+     * "Continuar sin cuenta": creates an anonymous account and enters the app. It needs no provider,
+     * so it also works when the server has every provider off. One attempt at a time.
+     */
+    suspend fun continueWithoutAccount() {
+        val previous = _state.value.phase
+        if (previous != Phase.Ready && previous != Phase.NoProviders) return
+        _state.update { it.copy(errorMessage = null, errorDetail = null, phase = Phase.Authenticating) }
+        val newSession = try {
+            api.signInAnonymously()
+        } catch (cancelled: CancellationException) {
+            _state.update { it.copy(phase = previous) }
+            throw cancelled
+        } catch (e: Exception) {
+            val message = when (e) {
+                is IOException -> Message.CONNECTION
+                is RateLimitedException -> Message.RATE_LIMITED
+                is ApiKeyRejectedException -> Message.MISCONFIGURED
+                else -> Message.ANONYMOUS_FAILED
+            }
+            _state.update { it.copy(phase = previous, errorMessage = message) }
+            return
+        }
+        store(newSession, backTo = previous)
+    }
+
     /** Called when the person taps "Continuar con Google". */
     suspend fun signInWithGoogle(launcher: GoogleSignInLauncher) {
         val current = _state.value
@@ -130,11 +163,16 @@ class SignInViewModel(
             handleFailure(e, rejected, isProviderAttempt)
             return
         }
+        store(newSession, backTo = Phase.Ready)
+    }
+
+    /** Opens the signed-in area; [backTo] is what the screen shows if it ever comes back. */
+    private fun store(newSession: Session, backTo: Phase) {
         try {
             session.signIn(newSession)
-            _state.update { it.copy(phase = Phase.Ready) }
+            _state.update { it.copy(phase = backTo) }
         } catch (_: Exception) {
-            _state.update { it.copy(phase = Phase.Ready, errorMessage = Message.SAVE_FAILED) }
+            _state.update { it.copy(phase = backTo, errorMessage = Message.SAVE_FAILED) }
         }
     }
 

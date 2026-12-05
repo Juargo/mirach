@@ -60,6 +60,7 @@ fun SignInScreen(
     /** Why the person is here when it is not their own doing, e.g. «Tu cuenta y tus datos se eliminaron». */
     notice: String?,
     onRetry: () -> Unit,
+    onAnonymous: () -> Unit,
     onGoogle: () -> Unit,
     onPassword: (email: String, password: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -97,13 +98,21 @@ fun SignInScreen(
             }
             when (val phase = state.phase) {
                 SignInViewModel.Phase.LoadingProviders -> Loading("Cargando…")
-                SignInViewModel.Phase.NoProviders -> RetryBlock("El inicio de sesión no está disponible por ahora", onRetry)
+                SignInViewModel.Phase.NoProviders ->
+                    Column(verticalArrangement = Arrangement.spacedBy(MirachSpacing.m), horizontalAlignment = Alignment.CenterHorizontally) {
+                        state.errorMessage?.let { ErrorBlock(it, state.errorDetail) }
+                        RetryBlock("El inicio de sesión no está disponible por ahora", onRetry)
+                        // The app works without an account, so it does not depend on any provider.
+                        AnonymousEntry(onClick = onAnonymous, enabled = true)
+                        LegalNotice()
+                    }
                 is SignInViewModel.Phase.ProvidersFailed -> RetryBlock(phase.message, onRetry)
                 SignInViewModel.Phase.Ready, SignInViewModel.Phase.Authenticating -> {
                     val busy = phase == SignInViewModel.Phase.Authenticating
                     Column(verticalArrangement = Arrangement.spacedBy(MirachSpacing.s), horizontalAlignment = Alignment.CenterHorizontally) {
                         state.errorMessage?.let { ErrorBlock(it, state.errorDetail) }
                         if (busy) Loading("Iniciando sesión…")
+                        AnonymousEntry(onClick = onAnonymous, enabled = !busy)
                         if (state.googleAvailable) {
                             MirachSecondaryButton(onClick = onGoogle, enabled = !busy) {
                                 // Google's "G" before the text, as its branding guidelines require. The text
@@ -123,6 +132,20 @@ fun SignInScreen(
                 }
             }
         }
+    }
+}
+
+/** First action of the screen (ADR-013): enter without registering, with the data-loss warning. */
+@Composable
+private fun AnonymousEntry(onClick: () -> Unit, enabled: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(MirachSpacing.xs), horizontalAlignment = Alignment.CenterHorizontally) {
+        MirachPrimaryButton(SignInViewModel.Message.ANONYMOUS_BUTTON, onClick = onClick, enabled = enabled)
+        Text(
+            SignInViewModel.Message.ANONYMOUS_WARNING,
+            style = MirachTextStyles.mini,
+            color = MirachTheme.colors.base.mutedForeground,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

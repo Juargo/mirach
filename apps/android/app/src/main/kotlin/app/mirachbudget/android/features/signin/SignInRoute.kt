@@ -25,6 +25,7 @@ fun SignInRoute(viewModel: SignInViewModel, googleWebClientId: String, notice: S
         state = state,
         notice = notice,
         onRetry = { retry++ },
+        onAnonymous = { scope.launch { viewModel.continueWithoutAccount() } },
         onGoogle = {
             scope.launch { viewModel.signInWithGoogle(CredentialManagerGoogleSignIn(activity, googleWebClientId)) }
         },
