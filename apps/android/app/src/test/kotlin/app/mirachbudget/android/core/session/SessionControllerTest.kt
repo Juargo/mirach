@@ -3,7 +3,9 @@ package app.mirachbudget.android.core.session
 import app.mirachbudget.android.core.networking.ApiException
 import app.mirachbudget.android.core.networking.ApiKeyRejectedException
 import app.mirachbudget.android.core.networking.CurrentUser
+import app.mirachbudget.android.core.networking.MergeOriginInvalidException
 import app.mirachbudget.android.core.networking.SessionExpiredException
+import app.mirachbudget.android.core.session.SessionController.MergeState
 import app.mirachbudget.android.core.session.SessionController.Phase
 import app.mirachbudget.android.testing.FakeMirachApi
 import app.mirachbudget.android.testing.InMemorySessionStore
@@ -12,6 +14,7 @@ import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -248,5 +251,260 @@ class SessionControllerTest {
 
         assertEquals(Phase.SignedIn("u-1"), controller.phase.value)
         assertEquals("tok-2", store.load()?.token)
+    }
+
+    // --- anonymous account (ADR-013)
+
+    private val anonymous = Session("tok-anon", "u-anon", Instant.parse("2027-12-01T00:00:00Z"), isAnonymous = true)
+
+    @Test
+    fun aStoredAnonymousSessionIsKnownAsAnonymousAfterStart() = runTest {
+        api.onCurrentUser = { CurrentUser("u-anon", "") }
+        val controller = controller(InMemorySessionStore(anonymous))
+
+        controller.start()
+
+        assertEquals(Phase.SignedIn("u-anon"), controller.phase.value)
+        assertTrue(controller.isAnonymous.value)
+    }
+
+    @Test
+    fun signingInSetsTheAnonymousFlagAndSigningOutDropsIt() {
+        val controller = controller(InMemorySessionStore())
+
+        controller.signIn(anonymous)
+        assertTrue(controller.isAnonymous.value)
+
+        controller.signIn(session)
+        assertFalse(controller.isAnonymous.value)
+
+        controller.signIn(anonymous)
+        controller.signOut()
+        assertFalse(controller.isAnonymous.value)
+    }
+
+    @Test
+    fun aRejectedAnonymousSessionStillSignsOut() = runTest {
+        api.onCurrentUser = { throw SessionExpiredException() }
+        val store = InMemorySessionStore(anonymous)
+        val controller = controller(store)
+
+        controller.start()
+
+        assertEquals(Phase.SignedOut, controller.phase.value)
+        assertNull(store.load())
+        assertFalse(controller.isAnonymous.value)
+    }
+
+    // --- parked anonymous session (ADR-013, ADR-014)
+
+    @Test
+    fun parkingKeepsTheAnonymousSessionInTheBackupSlot() {
+        val store = InMemorySessionStore(anonymous)
+        val controller = controller(store)
+        controller.signIn(anonymous)
+        assertFalse(controller.hasParkedAnonymousSession.value)
+
+        controller.parkAnonymousSession()
+
+        assertEquals(anonymous, store.loadAnonymousBackup())
+        assertTrue(controller.hasParkedAnonymousSession.value)
+    }
+
+    @Test
+    fun parkingAnOrdinarySessionDoesNothing() {
+        val store = InMemorySessionStore(session)
+        val controller = controller(store)
+        controller.signIn(session)
+
+        controller.parkAnonymousSession()
+
+        assertNull(store.loadAnonymousBackup())
+        assertFalse(controller.hasParkedAnonymousSession.value)
+    }
+
+    @Test
+    fun aParkingTheStoreRefusesThrowsAndParksNothing() {
+        val store = InMemorySessionStore(anonymous).apply { failOnSaveBackup = true }
+        val controller = controller(store)
+        controller.signIn(anonymous)
+
+        assertThrows(IllegalStateException::class.java) { controller.parkAnonymousSession() }
+        assertFalse(controller.hasParkedAnonymousSession.value)
+    }
+
+    @Test
+    fun aParkedSessionFromAnEarlierLaunchIsKnownFromTheStart() {
+        val controller = controller(InMemorySessionStore(session, anonymousBackup = anonymous))
+
+        assertTrue(controller.hasParkedAnonymousSession.value)
+    }
+
+    @Test
+    fun signingOutAndAnExpiryKeepTheParkedSession() {
+        val store = InMemorySessionStore(session, anonymousBackup = anonymous)
+        val controller = controller(store)
+        controller.signIn(session)
+
+        controller.sessionExpired("tok-1")
+
+        assertEquals(Phase.SignedOut, controller.phase.value)
+        assertEquals(anonymous, store.loadAnonymousBackup())
+        assertTrue(controller.hasParkedAnonymousSession.value)
+    }
+
+    @Test
+    fun switchingAccountReplacesTheSessionAndEndsThePreviousOne() {
+        val store = InMemorySessionStore(anonymous)
+        val controller = controller(store)
+        controller.signIn(anonymous)
+        var ended = 0
+        controller.onSessionEnded = { ended++ }
+
+        controller.switchAccount(session)
+
+        assertEquals(Phase.SignedIn("u-1"), controller.phase.value)
+        assertEquals(session, store.load())
+        assertFalse(controller.isAnonymous.value)
+        assertEquals(1, ended)
+    }
+
+    @Test
+    fun aSwitchTheStoreRefusesThrowsAndKeepsThePreviousSession() {
+        val store = InMemorySessionStore(anonymous)
+        val controller = controller(store)
+        controller.signIn(anonymous)
+        var ended = 0
+        controller.onSessionEnded = { ended++ }
+        store.failOnSave = true
+
+        assertThrows(IllegalStateException::class.java) { controller.switchAccount(session) }
+
+        assertEquals(Phase.SignedIn("u-anon"), controller.phase.value)
+        assertTrue(controller.isAnonymous.value)
+        assertEquals(0, ended)
+    }
+
+    // --- merge (ADR-014)
+
+    private fun signedInWithParked(store: InMemorySessionStore = InMemorySessionStore(session, anonymousBackup = anonymous)) =
+        controller(store).also { it.signIn(session) }
+
+    @Test
+    fun mergingSendsTheParkedTokenClearsItAndBumpsTheRevision() = runTest {
+        api.onMerge = {}
+        val store = InMemorySessionStore(session, anonymousBackup = anonymous)
+        val controller = signedInWithParked(store)
+
+        controller.mergeParkedAnonymousSession()
+
+        assertEquals(listOf("tok-anon"), api.mergeCalls)
+        assertNull(store.loadAnonymousBackup())
+        assertFalse(controller.hasParkedAnonymousSession.value)
+        assertEquals(MergeState.Merged, controller.mergeState.value)
+        assertEquals(1, controller.mergeRevision.value)
+        assertEquals(session, store.load())
+    }
+
+    @Test
+    fun anOriginTheServerNoLongerKnowsClearsTheParkedSession() = runTest {
+        api.onMerge = { throw MergeOriginInvalidException() }
+        val store = InMemorySessionStore(session, anonymousBackup = anonymous)
+        val controller = signedInWithParked(store)
+
+        controller.mergeParkedAnonymousSession()
+
+        assertNull(store.loadAnonymousBackup())
+        assertFalse(controller.hasParkedAnonymousSession.value)
+        assertEquals(MergeState.Unavailable, controller.mergeState.value)
+        assertEquals(0, controller.mergeRevision.value)
+    }
+
+    @Test
+    fun aFailedMergeKeepsTheParkedSessionForAnotherTry() = runTest {
+        api.onMerge = { throw IOException("offline") }
+        val store = InMemorySessionStore(session, anonymousBackup = anonymous)
+        val controller = signedInWithParked(store)
+
+        controller.mergeParkedAnonymousSession()
+
+        assertEquals(anonymous, store.loadAnonymousBackup())
+        assertTrue(controller.hasParkedAnonymousSession.value)
+        assertEquals(MergeState.Failed, controller.mergeState.value)
+        assertEquals(0, controller.mergeRevision.value)
+    }
+
+    @Test
+    fun anExpiredSessionDuringTheMergeSaysNothingAndKeepsTheParkedSession() = runTest {
+        api.onMerge = { throw SessionExpiredException() }
+        val store = InMemorySessionStore(session, anonymousBackup = anonymous)
+        val controller = signedInWithParked(store)
+
+        controller.mergeParkedAnonymousSession()
+
+        assertEquals(anonymous, store.loadAnonymousBackup())
+        assertEquals(MergeState.Idle, controller.mergeState.value)
+    }
+
+    @Test
+    fun aCancelledMergeKeepsTheParkedSessionAndStaysCancelled() = runTest {
+        api.onMerge = { throw CancellationException("gone") }
+        val store = InMemorySessionStore(session, anonymousBackup = anonymous)
+        val controller = signedInWithParked(store)
+
+        var cancelled = false
+        try {
+            controller.mergeParkedAnonymousSession()
+        } catch (_: CancellationException) {
+            cancelled = true
+        }
+
+        assertTrue(cancelled)
+        assertEquals(anonymous, store.loadAnonymousBackup())
+        assertEquals(MergeState.Idle, controller.mergeState.value)
+    }
+
+    @Test
+    fun anAnonymousSessionNeverMerges() = runTest {
+        val store = InMemorySessionStore(anonymous, anonymousBackup = anonymous.copy(token = "tok-other"))
+        val controller = controller(store)
+        controller.signIn(anonymous)
+
+        controller.mergeParkedAnonymousSession()
+
+        assertEquals(emptyList<String>(), api.mergeCalls)
+        assertEquals(MergeState.Idle, controller.mergeState.value)
+    }
+
+    @Test
+    fun withoutAParkedSessionNothingIsSent() = runTest {
+        val controller = controller(InMemorySessionStore(session)).also { it.signIn(session) }
+
+        controller.mergeParkedAnonymousSession()
+
+        assertEquals(emptyList<String>(), api.mergeCalls)
+    }
+
+    @Test
+    fun aParkedSessionTheStoreCannotDeleteStaysOfferedAfterTheMerge() = runTest {
+        api.onMerge = {}
+        val store = InMemorySessionStore(session, anonymousBackup = anonymous).apply { failOnClearBackup = true }
+        val controller = signedInWithParked(store)
+
+        controller.mergeParkedAnonymousSession()
+
+        assertEquals(MergeState.Merged, controller.mergeState.value)
+        assertTrue(controller.hasParkedAnonymousSession.value)
+    }
+
+    @Test
+    fun signingOutForgetsTheLastMergeOutcome() = runTest {
+        api.onMerge = {}
+        val controller = signedInWithParked()
+        controller.mergeParkedAnonymousSession()
+
+        controller.signOut()
+
+        assertEquals(MergeState.Idle, controller.mergeState.value)
     }
 }

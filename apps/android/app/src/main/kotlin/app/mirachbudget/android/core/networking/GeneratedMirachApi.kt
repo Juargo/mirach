@@ -2,6 +2,7 @@ package app.mirachbudget.android.core.networking
 
 import app.mirachbudget.android.core.staging.CartolaFile
 import app.mirachbudget.android.core.api.generated.apis.DefaultApi
+import app.mirachbudget.android.core.api.generated.models.ApiAuthAnonimoPostRequest
 import app.mirachbudget.android.core.api.generated.models.ApiAuthGoogleTokenPostRequest
 import app.mirachbudget.android.core.api.generated.models.ApiAuthLoginPostRequest
 import app.mirachbudget.android.core.api.generated.models.ApiCategoriasIdPatchRequest
@@ -16,6 +17,8 @@ import app.mirachbudget.android.core.api.generated.models.ApiCategoriasPostReque
 import app.mirachbudget.android.core.api.generated.models.ApiConsentimientosGet200ResponseConsentimientosInner
 import app.mirachbudget.android.core.api.generated.models.ApiConsentimientosPostRequest
 import app.mirachbudget.android.core.api.generated.models.ApiCuentaDeleteRequest
+import app.mirachbudget.android.core.api.generated.models.ApiCuentaFusionarPostRequest
+import app.mirachbudget.android.core.api.generated.models.ApiCuentaVincularGooglePostRequest
 import app.mirachbudget.android.core.api.generated.models.ApiPerfilPatchRequest
 import app.mirachbudget.android.core.api.generated.models.AuthLoginResponse
 import app.mirachbudget.android.core.api.generated.models.PerfilPresupuestoPredefinido
@@ -82,6 +85,42 @@ class GeneratedMirachApi(
 
     override suspend fun signInWithPassword(email: String, password: String): Session =
         toSession(api.apiAuthLoginPost(ApiAuthLoginPostRequest(email = email, password = password)), providerSwitchedOff404 = false)
+
+    override suspend fun signInAnonymously(): Session {
+        val response = api.apiAuthAnonimoPost(
+            ApiAuthAnonimoPostRequest(versionPrivacidad = LegalDocuments.VERSION, versionTerminos = LegalDocuments.VERSION),
+        )
+        when (response.code()) {
+            // Public endpoint: its only 401 is the client key.
+            401 -> throw rejectedKey(response)
+            429 -> throw RateLimitedException()
+        }
+        return session(response.bodyOrThrow("POST /api/auth/anonimo"), isAnonymous = true)
+    }
+
+    override suspend fun linkWithGoogle(idToken: String): Session {
+        val sentToken = tokenProvider.token()
+        val response = api.apiCuentaVincularGooglePost(ApiCuentaVincularGooglePostRequest(idToken = idToken))
+        when (response.code()) {
+            401 -> throw rejection(response, sentToken)
+            404 -> throw SignInUnavailableException()
+            409 -> throw if (errorCode(response) == "CUENTA_YA_EXISTE") AccountAlreadyExistsException() else ApiException(409)
+            429 -> throw RateLimitedException()
+        }
+        // The server revoked the anonymous session: this one belongs to an ordinary account.
+        return session(response.bodyOrThrow("POST /api/cuenta/vincular/google"), isAnonymous = false)
+    }
+
+    override suspend fun mergeAnonymousAccount(originToken: String) {
+        // The destination's token: a 401 here is about the caller's own session, never the origin's.
+        val sentToken = tokenProvider.token()
+        val response = api.apiCuentaFusionarPost(ApiCuentaFusionarPostRequest(tokenOrigen = originToken))
+        when (response.code()) {
+            401 -> throw rejection(response, sentToken)
+            409 -> throw if (errorCode(response) == "ORIGEN_INVALIDO") MergeOriginInvalidException() else ApiException(409)
+        }
+        if (!response.isSuccessful) throw ApiException(response.code())
+    }
 
     override suspend fun currentUser(): CurrentUser {
         val sentToken = tokenProvider.token()
@@ -473,13 +512,16 @@ class GeneratedMirachApi(
             404 -> if (providerSwitchedOff404) throw SignInUnavailableException()
             429 -> throw RateLimitedException()
         }
-        val login = response.bodyOrThrow("sign-in")
+        return session(response.bodyOrThrow("sign-in"), isAnonymous = false)
+    }
+
+    private fun session(login: AuthLoginResponse, isAnonymous: Boolean): Session {
         val expiresAt = try {
             Instant.parse(login.expiresAt)
         } catch (e: DateTimeParseException) {
             throw SerializationException("expiresAt is not an ISO 8601 instant", e)
         }
-        return Session(token = login.token, userId = login.userId, expiresAt = expiresAt)
+        return Session(token = login.token, userId = login.userId, expiresAt = expiresAt, isAnonymous = isAnonymous)
     }
 
     private fun rejectedKey(response: Response<*>): Exception =

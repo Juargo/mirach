@@ -2,11 +2,13 @@ package app.mirachbudget.android.core.session
 
 import android.util.Log
 import app.mirachbudget.android.core.networking.ApiKeyRejectedException
+import app.mirachbudget.android.core.networking.MergeOriginInvalidException
 import app.mirachbudget.android.core.networking.MirachApi
 import app.mirachbudget.android.core.networking.SessionExpiredException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Owns "who is signed in" for the whole app. The root screen only draws [phase]. */
@@ -27,8 +29,44 @@ class SessionController(
         data object Misconfigured : Phase
     }
 
+    /** Outcome of the last merge of the parked anonymous data (ADR-014). */
+    enum class MergeState {
+        Idle,
+        Merging,
+        Merged,
+
+        /** The request failed; the parked session is kept so the person can try again. */
+        Failed,
+
+        /** The server no longer knows the parked account; the parked session was cleared. */
+        Unavailable,
+    }
+
     private val _phase = MutableStateFlow<Phase>(Phase.Validating)
     val phase: StateFlow<Phase> = _phase
+
+    private val _isAnonymous = MutableStateFlow(false)
+
+    /** The stored session belongs to an account with no Google identity yet (ADR-013). */
+    val isAnonymous: StateFlow<Boolean> = _isAnonymous
+
+    private val _hasParkedAnonymousSession = MutableStateFlow(store.loadAnonymousBackup() != null)
+
+    /** An anonymous session is parked in its own slot (ADR-013) and has not been merged. */
+    val hasParkedAnonymousSession: StateFlow<Boolean> = _hasParkedAnonymousSession
+
+    private val _mergeState = MutableStateFlow(MergeState.Idle)
+
+    /**
+     * Lives here, not in a screen: the account switch rebuilds the screens while the merge that
+     * follows it is still running.
+     */
+    val mergeState: StateFlow<MergeState> = _mergeState
+
+    private val _mergeRevision = MutableStateFlow(0)
+
+    /** Bumped after every merge that succeeded, so the data screens read again. */
+    val mergeRevision: StateFlow<Int> = _mergeRevision
 
     /** Why the person is on the sign-in screen when it is not their own doing. */
     enum class SignedOutNotice { AccountDeleted }
@@ -63,7 +101,9 @@ class SessionController(
     }
 
     private suspend fun validate() {
-        val validatedToken = store.load()?.token
+        val stored = store.load()
+        _isAnonymous.value = stored?.isAnonymous == true
+        val validatedToken = stored?.token
         if (validatedToken == null) {
             _phase.value = Phase.SignedOut
             return
@@ -88,8 +128,71 @@ class SessionController(
     /** Saves a fresh session and opens the signed-in area. Throws when the store refuses the write. */
     fun signIn(session: Session) {
         store.save(session)
+        _isAnonymous.value = session.isAnonymous
         _signedOutNotice.value = null
         _phase.value = Phase.SignedIn(session.userId)
+    }
+
+    /**
+     * Before entering an existing account: keeps the anonymous session in its own slot (not removed
+     * by sign-out or by a 401) so its data can be recovered later. A no-op for a session that is not
+     * anonymous. Throws when the store refuses the write, and then the caller must not sign in: the
+     * anonymous data would be unreachable.
+     */
+    fun parkAnonymousSession() {
+        val current = store.load()?.takeIf { it.isAnonymous } ?: return
+        store.saveAnonymousBackup(current)
+        _hasParkedAnonymousSession.value = true
+    }
+
+    /**
+     * Replaces the current session with one of ANOTHER account. Everything tied to the previous
+     * account (the staged statement) is dropped, as on any session end. Throws when the store
+     * refuses the write; the previous session then stays.
+     */
+    fun switchAccount(session: Session) {
+        signIn(session)
+        onSessionEnded()
+    }
+
+    /**
+     * «Unir a mi cuenta» and the end of «Entrar y unir datos»: sends the parked session's token to
+     * the merge. Only for an ordinary session, and only on the person's explicit action (ADR-014);
+     * a second call while one is out does nothing. On success, or when the server says the parked
+     * data is gone, the parked session is cleared; on any other failure it is kept. A 401 is left
+     * to the expiry relay and says nothing here.
+     */
+    suspend fun mergeParkedAnonymousSession() {
+        if (_isAnonymous.value) return
+        val parked = store.loadAnonymousBackup() ?: return
+        val previous = _mergeState.value
+        if (previous == MergeState.Merging || !_mergeState.compareAndSet(previous, MergeState.Merging)) return
+        try {
+            api.mergeAnonymousAccount(parked.token)
+            clearParkedAnonymousSession()
+            _mergeState.value = MergeState.Merged
+            _mergeRevision.update { it + 1 }
+        } catch (cancelled: CancellationException) {
+            _mergeState.value = MergeState.Idle
+            throw cancelled
+        } catch (_: MergeOriginInvalidException) {
+            clearParkedAnonymousSession()
+            _mergeState.value = MergeState.Unavailable
+        } catch (_: SessionExpiredException) {
+            _mergeState.value = MergeState.Idle
+        } catch (_: Exception) {
+            _mergeState.value = MergeState.Failed
+        }
+    }
+
+    private fun clearParkedAnonymousSession() {
+        try {
+            store.clearAnonymousBackup()
+            _hasParkedAnonymousSession.value = false
+        } catch (e: Exception) {
+            // The parked session stays: a second try answers ORIGEN_INVALIDO and clears it then.
+            Log.e(TAG, "Could not delete the parked anonymous session: ${e.javaClass.simpleName}")
+        }
     }
 
     /**
@@ -130,6 +233,8 @@ class SessionController(
             // Log the failure type only, never the token.
             Log.e(TAG, "Could not delete the saved session: ${e.javaClass.simpleName}")
         }
+        _isAnonymous.value = false
+        _mergeState.value = MergeState.Idle
         _phase.value = Phase.SignedOut
         onSessionEnded()
     }
