@@ -48,7 +48,7 @@ cd apps/api
 ALLOW_DESTRUCTIVE_DB=1 REVIEW_LOGIN_PASSWORD='mirach-local-dev-123' pnpm review:create-user
 ```
 
-En iOS también sirve «Continuar sin cuenta». Android todavía no tiene ese flujo.
+En iOS y en Android también sirve «Continuar sin cuenta». Vincular esa cuenta con Google no se puede probar en local, porque Google no está configurado.
 
 ## 4. Trabajar
 

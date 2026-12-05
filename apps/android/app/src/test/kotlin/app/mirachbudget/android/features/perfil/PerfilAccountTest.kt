@@ -91,6 +91,16 @@ class PerfilAccountTest {
         assertFalse(AccountSections.of(isAnonymous = true, hasParkedAnonymousSession = true, googleLinkAvailable = true).merge)
     }
 
+    @Test
+    fun anAccountWithoutAnEmailShowsNoEmailRow() = runTest {
+        api.onCurrentUser = { CurrentUser("u-anon", "Usuario", "") }
+
+        val vm = loaded()
+
+        assertEquals("Usuario", vm.state.value.nombre)
+        assertNull(vm.state.value.email)
+    }
+
     // --- which providers can link
 
     @Test

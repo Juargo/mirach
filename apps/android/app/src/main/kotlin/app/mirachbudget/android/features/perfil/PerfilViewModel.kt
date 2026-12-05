@@ -194,7 +194,7 @@ class PerfilViewModel(
             if (_state.value.save == SaveState.Saving) return
             _state.update {
                 if (isRefresh && it.hasNameChanges) {
-                    it.copy(savedNombre = user.nombre, email = user.email)
+                    it.copy(savedNombre = user.nombre, email = displayEmail(user.email))
                 } else {
                     it.apply(user).copy(load = LoadState.Loaded)
                 }
@@ -456,7 +456,10 @@ class PerfilViewModel(
 
     // --- internals
 
-    private fun State.apply(user: CurrentUser) = copy(nombre = user.nombre, savedNombre = user.nombre, email = user.email)
+    private fun State.apply(user: CurrentUser) = copy(nombre = user.nombre, savedNombre = user.nombre, email = displayEmail(user.email))
+
+    /** An anonymous account answers an empty email (ADR-013): no "Correo" row for it. */
+    private fun displayEmail(email: String?) = email?.takeIf { it.isNotBlank() }
 
     /** No answer (offline, timeout) or a 5xx: the server may have deleted everything anyway. */
     private fun outcomeUnknown(error: Exception) =
