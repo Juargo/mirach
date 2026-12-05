@@ -16,9 +16,11 @@ import app.mirachbudget.android.features.signin.GoogleSignInLauncher
 import app.mirachbudget.android.features.signin.GoogleSignInResult
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 
 /**
  * State of "Perfil": the name to edit, the email to show, the statement consent, the two session
@@ -319,7 +321,9 @@ class PerfilViewModel(
         when (result) {
             GoogleSignInResult.Cancelled -> _state.update { it.copy(link = LinkState.Idle) }
             GoogleSignInResult.Failed -> _state.update { it.copy(link = LinkState.Failed(LinkFailure.Generic)) }
-            is GoogleSignInResult.Success -> link(result.idToken)
+            // Once the token goes out the server may link and revoke the anonymous session: the
+            // answer must be stored even if the screen that asked goes away meanwhile.
+            is GoogleSignInResult.Success -> withContext(NonCancellable) { link(result.idToken) }
         }
     }
 

@@ -21,6 +21,9 @@ import app.mirachbudget.android.testing.FakeMirachApi
 import app.mirachbudget.android.testing.InMemorySessionStore
 import java.io.IOException
 import java.time.Instant
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -140,6 +143,26 @@ class PerfilAccountTest {
         assertEquals("Ana", vm.state.value.nombre)
         assertEquals("ana@example.com", vm.state.value.email)
         assertEquals(0, ended)
+    }
+
+    @Test
+    fun leavingTheScreenWhileTheServerLinksStillStoresTheSessionThatReplacesTheRevokedOne() = runTest {
+        val vm = loaded()
+        val answer = CompletableDeferred<Unit>()
+        api.onLinkGoogle = {
+            answer.await()
+            ordinary.copy(userId = "u-anon")
+        }
+        val attempt = launch { vm.linkWithGoogle(google) }
+        runCurrent()
+
+        attempt.cancel()
+        answer.complete(Unit)
+        attempt.join()
+
+        assertEquals(ordinary.copy(userId = "u-anon"), store.load())
+        assertFalse(session.isAnonymous.value)
+        assertEquals(LinkState.Linked, vm.state.value.link)
     }
 
     @Test
