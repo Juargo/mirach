@@ -1,8 +1,10 @@
 package app.mirachbudget.android.features.perfil
 
+import app.mirachbudget.android.core.session.SessionController.MergeState
 import app.mirachbudget.android.core.session.SessionController.SignedOutNotice
 import app.mirachbudget.android.features.perfil.PerfilViewModel.DeleteFailure
 import app.mirachbudget.android.features.perfil.PerfilViewModel.Failure
+import app.mirachbudget.android.features.perfil.PerfilViewModel.LinkFailure
 import app.mirachbudget.android.features.perfil.PerfilViewModel.SaveFailure
 
 /**
@@ -51,6 +53,35 @@ object PerfilMessages {
     fun revoke(failure: Failure): String = when (failure) {
         Failure.Connection -> CONNECTION
         Failure.Server -> "No pudimos revocar el consentimiento. Inténtalo de nuevo."
+    }
+
+    // --- back up the data (ADR-013)
+
+    const val LINK_TITLE = "Respalda tus datos"
+    const val LINK_TEXT = "Vincula tu cuenta para no perder tus datos si borras la app o cambias de teléfono."
+    const val LINK_GOOGLE = "Vincular con Google"
+    const val LINKED = "Cuenta vinculada"
+    const val EXISTING_ACCOUNT_TITLE = "Esa cuenta ya existe"
+    const val EXISTING_ACCOUNT_BODY = "Si entras a ella, uniremos los datos de este dispositivo con los de esa cuenta."
+    const val EXISTING_ACCOUNT_CONFIRM = "Entrar y unir datos"
+
+    fun link(failure: LinkFailure): String = when (failure) {
+        LinkFailure.Connection -> CONNECTION
+        LinkFailure.Generic -> "No pudimos vincular la cuenta. Inténtalo de nuevo."
+    }
+
+    // --- merge the parked anonymous data (ADR-014)
+
+    const val MERGE_TITLE = "Datos de este dispositivo"
+    const val MERGE_TEXT = "Tienes datos guardados de cuando usaste la app sin cuenta."
+    const val MERGE_ACTION = "Unir a mi cuenta"
+    const val MERGED = "Datos de este dispositivo unidos a tu cuenta"
+
+    /** `null` when the last merge left nothing to explain. */
+    fun mergeFailure(state: MergeState): String? = when (state) {
+        MergeState.Failed -> "No pudimos unir los datos de este dispositivo. Puedes intentarlo de nuevo desde Perfil."
+        MergeState.Unavailable -> "Esos datos ya no están disponibles."
+        MergeState.Idle, MergeState.Merging, MergeState.Merged -> null
     }
 
     fun notice(notice: SignedOutNotice): String = when (notice) {

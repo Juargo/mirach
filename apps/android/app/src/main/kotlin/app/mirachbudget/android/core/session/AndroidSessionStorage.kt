@@ -13,9 +13,15 @@ object AndroidSessionStorage {
     private const val KEY_ALIAS = "app.mirachbudget.android.session"
     private const val PREFS = "mirach_session"
 
+    private const val SESSION_KEY = "session"
+
+    /** The parked anonymous session (ADR-013): its own entry, so deleting the session leaves it. */
+    private const val ANONYMOUS_BACKUP_KEY = "anonymous-backup"
+
     fun create(context: Context): SessionStore = EncryptedSessionStore(
-        storage = PreferencesBlobStorage(context.applicationContext),
+        storage = PreferencesBlobStorage(context.applicationContext, SESSION_KEY, "session"),
         cipher = AesGcmCipher(::keystoreKey),
+        anonymousBackup = PreferencesBlobStorage(context.applicationContext, ANONYMOUS_BACKUP_KEY, "parked session"),
     )
 
     /** The AES key lives in the Keystore: the app never sees its bytes. Created on first use. */
@@ -31,22 +37,19 @@ object AndroidSessionStorage {
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, PROVIDER).apply { init(spec) }.generateKey()
     }
 
-    private class PreferencesBlobStorage(context: Context) : BlobStorage {
+    /** One entry of the preferences file; [what] only names it in the failure message. */
+    private class PreferencesBlobStorage(context: Context, private val key: String, private val what: String) : BlobStorage {
         private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-        override fun read(): String? = prefs.getString(KEY, null)
+        override fun read(): String? = prefs.getString(key, null)
 
         // commit() (not apply()) so a failed write is reported instead of lost.
         override fun write(value: String) {
-            check(prefs.edit().putString(KEY, value).commit()) { "Could not persist the session" }
+            check(prefs.edit().putString(key, value).commit()) { "Could not persist the $what" }
         }
 
         override fun remove() {
-            check(prefs.edit().remove(KEY).commit()) { "Could not delete the session" }
-        }
-
-        private companion object {
-            const val KEY = "session"
+            check(prefs.edit().remove(key).commit()) { "Could not delete the $what" }
         }
     }
 }

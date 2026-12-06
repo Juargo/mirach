@@ -22,7 +22,9 @@ class EncryptedSessionStoreTest {
 
     private val key: SecretKey = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
     private val storage = MapBlobStorage()
-    private val store = EncryptedSessionStore(storage, AesGcmCipher { key })
+    private val backupStorage = MapBlobStorage()
+    private val store = EncryptedSessionStore(storage, AesGcmCipher { key }, backupStorage)
+    private val anonymous = Session("tok-anon-456", "u-anon", Instant.parse("2027-12-01T00:00:00Z"), isAnonymous = true)
     private val session = Session("tok-secret-123", "u-1", Instant.parse("2026-12-01T00:00:00Z"))
 
     @Test
@@ -81,7 +83,7 @@ class EncryptedSessionStoreTest {
         store.save(session)
         val otherKey = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
 
-        assertNull(EncryptedSessionStore(storage, AesGcmCipher { otherKey }).load())
+        assertNull(EncryptedSessionStore(storage, AesGcmCipher { otherKey }, backupStorage).load())
     }
 
     @Test
@@ -91,6 +93,73 @@ class EncryptedSessionStoreTest {
 
         storage.value = java.util.Base64.getEncoder().encodeToString(AesGcmCipher { key }.encrypt("not json".toByteArray()))
         assertNull(store.load())
+    }
+
+    // --- anonymous account (ADR-013)
+
+    @Test
+    fun theAnonymousFlagRoundTrips() {
+        store.save(anonymous)
+
+        assertEquals(anonymous, store.load())
+        assertEquals(true, store.load()?.isAnonymous)
+    }
+
+    @Test
+    fun aSessionStoredByAnEarlierVersionLoadsAsNotAnonymous() {
+        val old = """{"token":"tok-old","userId":"u-1","expiresAt":"2026-12-01T00:00:00Z"}"""
+        storage.value = java.util.Base64.getEncoder().encodeToString(AesGcmCipher { key }.encrypt(old.toByteArray()))
+
+        assertEquals(Session("tok-old", "u-1", Instant.parse("2026-12-01T00:00:00Z"), isAnonymous = false), store.load())
+    }
+
+    @Test
+    fun withoutAParkedSessionTheBackupIsEmpty() {
+        store.save(session)
+
+        assertNull(store.loadAnonymousBackup())
+    }
+
+    @Test
+    fun theParkedSessionRoundTripsEncryptedInItsOwnSlot() {
+        store.saveAnonymousBackup(anonymous)
+
+        assertEquals(anonymous, store.loadAnonymousBackup())
+        assertNull(store.load())
+        assertNull(storage.value)
+        val stored = checkNotNull(backupStorage.value)
+        assertFalse(stored.contains("tok-anon-456"))
+        assertFalse(java.util.Base64.getDecoder().decode(stored).decodeToString().contains("tok-anon-456"))
+    }
+
+    @Test
+    fun clearNeverTouchesTheParkedSession() {
+        store.save(session)
+        store.saveAnonymousBackup(anonymous)
+
+        store.clear()
+
+        assertNull(store.load())
+        assertEquals(anonymous, store.loadAnonymousBackup())
+    }
+
+    @Test
+    fun clearingTheParkedSessionKeepsTheCurrentOne() {
+        store.save(session)
+        store.saveAnonymousBackup(anonymous)
+
+        store.clearAnonymousBackup()
+
+        assertNull(store.loadAnonymousBackup())
+        assertNull(backupStorage.value)
+        assertEquals(session, store.load())
+    }
+
+    @Test
+    fun anUnreadableParkedSessionLoadsAsNone() {
+        backupStorage.value = "%%% not base64 %%%"
+
+        assertNull(store.loadAnonymousBackup())
     }
 
     @Test

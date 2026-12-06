@@ -190,6 +190,152 @@ class AuthApiTest {
         assertNull(expired.firstOrNull())
     }
 
+    // --- anonymous account (ADR-013)
+
+    @Test
+    fun anonymousSignInPostsTheAcceptedVersionsAndMapsAnAnonymousSession() = runBlocking<Unit> {
+        json(200, loginBody)
+
+        assertEquals(expectedSession.copy(isAnonymous = true), api().signInAnonymously())
+        val r = request()
+        assertEquals("POST", r.method)
+        assertEquals("/api/auth/anonimo", r.url.encodedPath)
+        assertEquals(
+            """{"versionPrivacidad":"${LegalDocuments.VERSION}","versionTerminos":"${LegalDocuments.VERSION}"}""",
+            r.body?.utf8(),
+        )
+    }
+
+    @Test
+    fun anonymousSignInWithARejectedKeyIsApiKeyRejected() {
+        json(401, """{"code":"API_KEY_INVALIDA"}""")
+
+        assertThrows(ApiKeyRejectedException::class.java) { runBlocking { api().signInAnonymously() } }
+        assertEquals(emptyList<String>(), expired)
+    }
+
+    @Test
+    fun anonymousSignInTooManyTimesIsRateLimited() {
+        json(429, """{"error":"slow down"}""")
+
+        assertThrows(RateLimitedException::class.java) { runBlocking { api().signInAnonymously() } }
+    }
+
+    @Test
+    fun anonymousSignInRejectedByTheServerIsAPlainHttpError() {
+        json(400, """{"code":"TERMINOS_NO_ACEPTADOS"}""")
+
+        val error = assertThrows(ApiException::class.java) { runBlocking { api().signInAnonymously() } }
+        assertEquals(400, error.status)
+    }
+
+    // --- link (ADR-013)
+
+    @Test
+    fun linkWithGooglePostsTheIdTokenWithTheSessionAndMapsAnOrdinarySession() = runBlocking<Unit> {
+        json(200, loginBody)
+
+        assertEquals(expectedSession, api(token = "tok-anon").linkWithGoogle("id-token-1"))
+        val r = request()
+        assertEquals("POST", r.method)
+        assertEquals("/api/cuenta/vincular/google", r.url.encodedPath)
+        assertEquals("Bearer tok-anon", r.headers["Authorization"])
+        assertEquals("""{"idToken":"id-token-1"}""", r.body?.utf8())
+    }
+
+    @Test
+    fun linkingAnIdentityThatAlreadyHasAnAccountIsAccountAlreadyExists() {
+        json(409, """{"code":"CUENTA_YA_EXISTE","message":"x"}""")
+
+        assertThrows(AccountAlreadyExistsException::class.java) { runBlocking { api(token = "tok-anon").linkWithGoogle("x") } }
+    }
+
+    @Test
+    fun linkingFromAnAccountThatIsNotAnonymousIsAPlainConflict() {
+        json(409, """{"code":"CUENTA_NO_ANONIMA","message":"x"}""")
+
+        val error = assertThrows(ApiException::class.java) { runBlocking { api(token = "tok-1").linkWithGoogle("x") } }
+        assertEquals(409, error.status)
+    }
+
+    @Test
+    fun aTokenThatDoesNotVerifyIsABadRequestAndNeverASessionExpiry() {
+        json(400, """{"code":"IDENTIDAD_INVALIDA"}""")
+
+        val error = assertThrows(ApiException::class.java) { runBlocking { api(token = "tok-anon").linkWithGoogle("x") } }
+        assertEquals(400, error.status)
+        assertEquals(emptyList<String>(), expired)
+    }
+
+    @Test
+    fun linkingWithAnExpiredSessionFiresTheRelayWithTheTokenThatWasSent() {
+        json(401, """{"code":"SESION_INVALIDA"}""")
+
+        assertThrows(SessionExpiredException::class.java) { runBlocking { api(token = "tok-anon").linkWithGoogle("x") } }
+        assertEquals(listOf("tok-anon"), expired)
+    }
+
+    @Test
+    fun linkingWhileGoogleIsSwitchedOffIsUnavailable() {
+        json(404, """{"error":"not found"}""")
+
+        assertThrows(SignInUnavailableException::class.java) { runBlocking { api(token = "tok-anon").linkWithGoogle("x") } }
+    }
+
+    @Test
+    fun linkingTooManyTimesIsRateLimited() {
+        json(429, """{"error":"slow down"}""")
+
+        assertThrows(RateLimitedException::class.java) { runBlocking { api(token = "tok-anon").linkWithGoogle("x") } }
+    }
+
+    // --- merge (ADR-014)
+
+    @Test
+    fun mergePostsTheOriginTokenWithTheDestinationSession() = runBlocking<Unit> {
+        json(200, """{"categoriasMovidas":1,"cuentasMovidas":1,"cuentasUnidas":0,"duplicadosOmitidos":0,"movimientosMovidos":3,"patronesMovidos":0}""")
+
+        api(token = "tok-dest").mergeAnonymousAccount("tok-anon")
+
+        val r = request()
+        assertEquals("POST", r.method)
+        assertEquals("/api/cuenta/fusionar", r.url.encodedPath)
+        assertEquals("Bearer tok-dest", r.headers["Authorization"])
+        assertEquals("""{"tokenOrigen":"tok-anon"}""", r.body?.utf8())
+    }
+
+    @Test
+    fun mergingAnOriginTheServerNoLongerKnowsIsMergeOriginInvalid() {
+        json(409, """{"code":"ORIGEN_INVALIDO","message":"x"}""")
+
+        assertThrows(MergeOriginInvalidException::class.java) { runBlocking { api(token = "tok-dest").mergeAnonymousAccount("tok-anon") } }
+        assertEquals(emptyList<String>(), expired)
+    }
+
+    @Test
+    fun mergingIntoAnAnonymousAccountIsAPlainConflict() {
+        json(409, """{"code":"DESTINO_ANONIMO","message":"x"}""")
+
+        val error = assertThrows(ApiException::class.java) { runBlocking { api(token = "tok-dest").mergeAnonymousAccount("tok-anon") } }
+        assertEquals(409, error.status)
+    }
+
+    @Test
+    fun mergingWithAnExpiredDestinationSessionFiresTheRelayWithTheDestinationToken() {
+        json(401, """{"code":"SESION_INVALIDA"}""")
+
+        assertThrows(SessionExpiredException::class.java) { runBlocking { api(token = "tok-dest").mergeAnonymousAccount("tok-anon") } }
+        assertEquals(listOf("tok-dest"), expired)
+    }
+
+    @Test
+    fun aFailedMergeIsAPlainHttpError() {
+        json(503, """{"error":"busy"}""")
+
+        val error = assertThrows(ApiException::class.java) { runBlocking { api(token = "tok-dest").mergeAnonymousAccount("tok-anon") } }
+        assertEquals(503, error.status)
+    }
+
     // --- T2 advisory: base URL without trailing slash
 
     @Test

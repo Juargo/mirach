@@ -331,4 +331,118 @@ class SignInViewModelTest {
 
         assertNull(vm.state.value.errorMessage)
     }
+
+    // --- continue without an account (ADR-013)
+
+    private val anonymous = Session("tok-anon", "u-anon", Instant.parse("2027-12-01T00:00:00Z"), isAnonymous = true)
+
+    @Test
+    fun continuingWithoutAnAccountStoresAnAnonymousSessionAndOpensTheSignedInArea() = runTest {
+        val vm = loaded()
+        api.onAnonymous = { anonymous }
+
+        vm.continueWithoutAccount()
+
+        assertEquals(1, api.anonymousCalls)
+        assertEquals(Phase.SignedIn("u-anon"), controller.phase.value)
+        assertEquals(anonymous, store.load())
+        assertTrue(controller.isAnonymous.value)
+        assertNull(vm.state.value.errorMessage)
+    }
+
+    @Test
+    fun continuingWithoutAnAccountNeedsNoProvider() = runTest {
+        val vm = loaded(google = false, password = false)
+        assertEquals(SignInViewModel.Phase.NoProviders, vm.state.value.phase)
+        api.onAnonymous = { anonymous }
+
+        vm.continueWithoutAccount()
+
+        assertEquals(Phase.SignedIn("u-anon"), controller.phase.value)
+    }
+
+    @Test
+    fun continuingWithoutAnAccountIsIgnoredWhileTheProvidersAreUnknown() = runTest {
+        val loading = viewModel()
+        loading.continueWithoutAccount()
+
+        api.onCapabilities = { throw IOException("offline") }
+        val failed = viewModel().also { it.loadProviders() }
+        failed.continueWithoutAccount()
+
+        assertEquals(0, api.anonymousCalls)
+    }
+
+    @Test
+    fun aConnectionFailureCreatingTheAccountShowsTheConnectionMessageAndStaysSignedOut() = runTest {
+        val vm = loaded()
+        api.onAnonymous = { throw IOException("offline") }
+
+        vm.continueWithoutAccount()
+
+        assertEquals(Message.CONNECTION, vm.state.value.errorMessage)
+        assertNull(vm.state.value.errorDetail)
+        assertEquals(SignInViewModel.Phase.Ready, vm.state.value.phase)
+        assertNull(store.load())
+    }
+
+    @Test
+    fun aFailureWithNoProvidersKeepsTheNoProvidersScreen() = runTest {
+        val vm = loaded(google = false, password = false)
+        api.onAnonymous = { throw ApiException(503) }
+
+        vm.continueWithoutAccount()
+
+        assertEquals(Message.ANONYMOUS_FAILED, vm.state.value.errorMessage)
+        assertEquals(SignInViewModel.Phase.NoProviders, vm.state.value.phase)
+    }
+
+    @Test
+    fun rateLimitAndRejectedKeyHaveTheirOwnMessagesWhenCreatingTheAccount() = runTest {
+        val vm = loaded()
+
+        api.onAnonymous = { throw RateLimitedException() }
+        vm.continueWithoutAccount()
+        assertEquals(Message.RATE_LIMITED, vm.state.value.errorMessage)
+
+        api.onAnonymous = { throw ApiKeyRejectedException() }
+        vm.continueWithoutAccount()
+        assertEquals(Message.MISCONFIGURED, vm.state.value.errorMessage)
+    }
+
+    @Test
+    fun anAnonymousSessionThatCannotBeSavedShowsTheSaveMessage() = runTest {
+        val vm = loaded()
+        api.onAnonymous = { anonymous }
+        store.failOnSave = true
+
+        vm.continueWithoutAccount()
+
+        assertEquals(Message.SAVE_FAILED, vm.state.value.errorMessage)
+        assertEquals(SignInViewModel.Phase.Ready, vm.state.value.phase)
+        assertEquals(Phase.Validating, controller.phase.value)
+    }
+
+    @Test
+    fun continuingWithoutAnAccountClearsThePreviousError() = runTest {
+        val vm = loaded()
+        api.onAnonymous = { throw IOException("offline") }
+        vm.continueWithoutAccount()
+        api.onAnonymous = { anonymous }
+
+        vm.continueWithoutAccount()
+
+        assertNull(vm.state.value.errorMessage)
+    }
+
+    @Test
+    fun theOrdinarySignInsStillStoreASessionThatIsNotAnonymous() = runTest {
+        val vm = loaded()
+        api.onGoogle = { session }
+
+        vm.signInWithGoogle(FakeLauncher(GoogleSignInResult.Success("id-1")))
+
+        assertFalse(controller.isAnonymous.value)
+        assertEquals(session, store.load())
+    }
 }

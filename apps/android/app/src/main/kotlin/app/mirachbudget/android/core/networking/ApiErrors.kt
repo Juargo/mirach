@@ -9,7 +9,7 @@ class ApiKeyRejectedException : Exception("API key rejected")
 /** 401 `CREDENCIALES_INVALIDAS` on a sign-in endpoint (the server never says why). */
 class InvalidCredentialsException : Exception("Invalid credentials")
 
-/** 404 on the Google token endpoint: Google sign-in is switched off on the server. */
+/** 404 on a Google token endpoint (sign-in or link): Google sign-in is switched off on the server. */
 class SignInUnavailableException : Exception("Sign-in provider unavailable")
 
 /** 429: too many attempts. */
@@ -20,3 +20,15 @@ class InvalidNameException : Exception("Invalid name")
 
 /** 400 `CONFIRMACION_INVALIDA` on `DELETE /api/cuenta`: the server took the word as wrong; nothing was deleted. */
 class ConfirmationRejectedException : Exception("Confirmation rejected")
+
+/**
+ * 409 `CUENTA_YA_EXISTE` on a link endpoint: the identity already owns another account. Nothing was
+ * written; the person can enter that account instead (ADR-013).
+ */
+class AccountAlreadyExistsException : Exception("Account already exists")
+
+/**
+ * 409 `ORIGEN_INVALIDO` on `POST /api/cuenta/fusionar`: the server no longer knows the parked
+ * anonymous account (merged already, expired or deleted). One code for every cause (ADR-014).
+ */
+class MergeOriginInvalidException : Exception("Merge origin invalid")

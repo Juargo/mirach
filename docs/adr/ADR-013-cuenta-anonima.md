@@ -91,10 +91,11 @@ para después.
   en el Keychain, accesible solo en ese dispositivo.
 - Quedarán cuentas anónimas abandonadas con cartolas cifradas hasta que la purga las
   elimine; la política de privacidad debe mencionar el plazo.
-- Android sigue exigiendo inicio de sesión hasta que adopte el mismo flujo.
+- Android exigió inicio de sesión hasta el 2026-12-05, cuando adoptó el mismo flujo: cuenta
+  anónima, vinculación con Google (sin Apple, ADR-006) y fusión.
 - Mientras no existía la fusión, quien vinculaba a una identidad que ya tenía cuenta debía
   elegir entre seguir anónimo o entrar a la cuenta existente sin los datos del dispositivo.
-  La fusión existe desde ADR-014, en el API y en iOS.
+  La fusión existe desde ADR-014, en el API, en iOS y en Android.
 
 ## Referencias
 

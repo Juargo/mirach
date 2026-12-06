@@ -28,6 +28,29 @@ interface MirachApi {
     suspend fun signInWithPassword(email: String, password: String): Session
 
     /**
+     * `POST /api/auth/anonimo` with the accepted legal versions: creates an account with no identity
+     * (ADR-013) and answers its session, marked anonymous. Throws [ApiKeyRejectedException],
+     * [RateLimitedException] or [ApiException].
+     */
+    suspend fun signInAnonymously(): Session
+
+    /**
+     * `POST /api/cuenta/vincular/google`: attaches a Google identity to the caller's anonymous
+     * account and answers the ordinary session that replaces the anonymous one. Throws
+     * [AccountAlreadyExistsException] (409 `CUENTA_YA_EXISTE`), [SignInUnavailableException] (404),
+     * [RateLimitedException], [SessionExpiredException] on 401 `SESION_INVALIDA`, and [ApiException]
+     * otherwise: a token that did not verify is a 400, never a 401.
+     */
+    suspend fun linkWithGoogle(idToken: String): Session
+
+    /**
+     * `POST /api/cuenta/fusionar`: merges the anonymous account that owns [originToken] into the
+     * caller's account (ADR-014). Throws [MergeOriginInvalidException] (409 `ORIGEN_INVALIDO`),
+     * [SessionExpiredException] when the caller's own session is rejected, and [ApiException] otherwise.
+     */
+    suspend fun mergeAnonymousAccount(originToken: String)
+
+    /**
      * `GET /api/auth/me`. Throws [SessionExpiredException] on 401 `SESION_INVALIDA` (also reported
      * once through the [SessionExpiryRelay]) and [ApiKeyRejectedException] on `API_KEY_INVALIDA`.
      */

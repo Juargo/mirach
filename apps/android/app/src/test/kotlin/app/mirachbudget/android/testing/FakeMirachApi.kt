@@ -35,6 +35,9 @@ class FakeMirachApi : MirachApi {
     var onGoogle: suspend (String) -> Session = { error("signInWithGoogle() not scripted") }
     var onPassword: suspend (String, String) -> Session = { _, _ -> error("signInWithPassword() not scripted") }
     var onCurrentUser: suspend () -> CurrentUser = { error("currentUser() not scripted") }
+    var onAnonymous: suspend () -> Session = { error("signInAnonymously() not scripted") }
+    var onLinkGoogle: suspend (String) -> Session = { error("linkWithGoogle() not scripted") }
+    var onMerge: suspend (String) -> Unit = { error("mergeAnonymousAccount() not scripted") }
 
     var onResumen: suspend (Periodo?) -> ResumenMes = { error("resumen() not scripted") }
     var onPeriodos: suspend () -> List<Periodo> = { error("periodos() not scripted") }
@@ -70,6 +73,12 @@ class FakeMirachApi : MirachApi {
     val googleTokens = mutableListOf<String>()
     val passwordAttempts = mutableListOf<Pair<String, String>>()
     var currentUserCalls = 0
+    var capabilitiesCalls = 0
+    var anonymousCalls = 0
+    val linkGoogleTokens = mutableListOf<String>()
+
+    /** The origin token of every merge, as sent. */
+    val mergeCalls = mutableListOf<String>()
     val resumenCalls = mutableListOf<Periodo?>()
     var periodosCalls = 0
     val updateNombreCalls = mutableListOf<String>()
@@ -101,7 +110,26 @@ class FakeMirachApi : MirachApi {
     val eliminarPatronCalls = mutableListOf<String>()
 
     override suspend fun version() = onVersion()
-    override suspend fun capabilities() = onCapabilities()
+    override suspend fun capabilities(): AuthCapabilities {
+        capabilitiesCalls++
+        return onCapabilities()
+    }
+
+    override suspend fun signInAnonymously(): Session {
+        anonymousCalls++
+        return onAnonymous()
+    }
+
+    override suspend fun linkWithGoogle(idToken: String): Session {
+        linkGoogleTokens += idToken
+        return onLinkGoogle(idToken)
+    }
+
+    override suspend fun mergeAnonymousAccount(originToken: String) {
+        mergeCalls += originToken
+        onMerge(originToken)
+    }
+
     override suspend fun signInWithGoogle(idToken: String): Session {
         googleTokens += idToken
         return onGoogle(idToken)
