@@ -1,6 +1,6 @@
 # Subir una cartola
 
-Importar una cartola (`.xlsx` o `.pdf`) de Banco de Chile, BancoEstado, BCI o Santander en dos pasos: vista previa sin guardar, revisión opcional fila por fila, y confirmación (IMP-19). Nada se guarda hasta confirmar.
+Importar una cartola (`.xlsx` o `.pdf`) de Banco de Chile, BancoEstado, BCI, Santander o Itaú (Itaú solo `.pdf`) en dos pasos: vista previa sin guardar, revisión opcional fila por fila, y confirmación (IMP-19). Nada se guarda hasta confirmar.
 
 ## Pantallas
 

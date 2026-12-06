@@ -38,7 +38,7 @@ export const FAQ_ITEMS: FAQItem[] = [
   },
   {
     q: '¿Qué bancos son compatibles?',
-    a: 'Actualmente trabajamos con BancoEstado, Banco de Chile, BCI y Santander. Si tu banco no está en la lista, escríbenos y lo agregaremos.',
+    a: 'Actualmente trabajamos con BancoEstado, Banco de Chile, BCI, Santander e Itaú (Itaú solo en PDF). Si tu banco no está en la lista, escríbenos y lo agregaremos.',
   },
   {
     q: '¿La regla 50/30/20 se adapta a mi realidad?',
