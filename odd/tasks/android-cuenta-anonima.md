@@ -1,7 +1,7 @@
 # android-cuenta-anonima
 
 Objective: bring the Android app's sign-in flow to parity with iOS by adopting the anonymous account (ADR-013) and its merge (ADR-014). The API is unchanged.
-Branch: `feat/android-cuenta-anonima`. Delivery strategy: `ask-on-risk` (forecast about 1,400 authored lines, over the 400 heuristic; decided when the user asks to publish).
+Branch: `feat/android-cuenta-anonima`. Delivery strategy: `single-pr` (about 1,800 authored lines, over the 400 heuristic; the user chose one PR with the branch as it is).
 Test runner: `./gradlew testDebugUnitTest` from `apps/android/` (JVM unit tests; there is no `androidTest`).
 
 ## Specs
@@ -45,3 +45,4 @@ Route evidence: the units are not independent (T2 and T3 build on T1's session m
 - **L7** (2026-12-05) Not covered: no Compose UI tests exist, so the screens (`SignInScreen`, `PerfilRoute`, `RootRoute`) are checked only by compilation and lint; the flow was not run on an emulator against the API. Pending: one independent verifier over the whole feature (T1 and T3 name item 2).
 - **L8** (2026-12-05) Independent verifier over the whole feature: S1 to S6 PASS on unit tests and reading (811 tests, lint clean), no blockers; Compose screens and the real API not run. One advisory fixed: the link request and the session it returns now complete even if the screen goes away (RED then GREEN with `leavingTheScreenWhileTheServerLinksStillStoresTheSessionThatReplacesTheRevokedOne`). Advisories left as they are because iOS behaves the same and changing them is a product decision: a later park overwrites an earlier parked session that was never merged; after a failed «Entrar y unir datos», linking a different Google account leaves a stale parked session that answers «Esos datos ya no están disponibles.»
 - **L9** (2026-12-05) User asked to try the flow on the emulator. Run on `emulator-5554` with the Debug build against the local API (0.15.0): the welcome screen shows «Continuar sin cuenta» and its warning; tapping it opens Resumen (`POST /api/auth/anonimo`); after a force-stop and relaunch the app opens signed in; Perfil shows «Eliminar cuenta» and no «Cerrar sesión». Found and fixed there: Perfil drew an empty «Correo» row because an anonymous account answers an empty email (RED then GREEN with `anAccountWithoutAnEmailShowsNoEmailRow`; iOS already hides it). Not run: linking, the existing-account dialog and the merge, because Google sign-in is not configured against the local API. `docs/entorno-local.md` updated.
+- **L10** (2026-12-05) User decision, verbatim: «si, abre el PR», answering «¿Abro el PR con la rama tal como está?». One pull request holds every commit of the branch, `e3be9a1c` to this one. Before publishing: `./gradlew testDebugUnitTest assembleDebug lint` exits 0.
