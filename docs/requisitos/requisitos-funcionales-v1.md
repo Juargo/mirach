@@ -95,7 +95,7 @@ El usuario sube la cartola de su banco y ve sus movimientos sin duplicados. Es e
 | IMP-14 | Validar que la estructura del archivo coincida con la esperada para el banco detectado | Debe | Si no coincide, no se importa nada y se explica qué falta |
 | IMP-15 | Reportar en una sola pasada todos los problemas del archivo | Debería | El usuario no corrige un error para encontrarse con el siguiente |
 | IMP-16 | Aceptar los formatos de fecha DD/MM/AAAA, AAAA-MM-DD y DD-MM-AAAA | Debe | Las tres formas se interpretan bien; una fecha ambigua no se adivina, se informa |
-| IMP-17 | Reprocesar una importación | Podría | Permite releer un archivo con un lector corregido. Exige conservar el archivo, lo que choca con IMP-07 |
+| IMP-17 | ~~Reprocesar una importación~~ Descartado en la v1 (ADR-004): corregir los datos de una cartola es borrar la ingesta y volver a subirla (IMP-22) | Podría | Permite releer un archivo con un lector corregido. Exige conservar el archivo, lo que choca con IMP-07 |
 | IMP-18 | Un error de importación no afecta lo ya importado | Debe | Ante un banco o formato no reconocido, los movimientos anteriores quedan intactos |
 | IMP-19 | Confirmar la ingesta en dos pasos: revisar y después confirmar | Debe | Nada se guarda hasta que el usuario confirma. En la revisión puede elegir la categoría de cada fila editable |
 | IMP-20 | Las filas duplicadas se excluyen y se informan | Debe | No se guardan ni se pueden clasificar; la app muestra cuántas se omitieron |
@@ -370,7 +370,7 @@ Quedan tres decisiones abiertas de producto (1, 6 y 8); las de la sección anter
 | 3 | ~~¿Cómo se trata el pago de tarjeta cuando solo se sube la cuenta corriente?~~ Resuelta el 23-10-2026: en la v1 no se leen estados de cuenta de tarjeta y el pago cuenta como Pago de deudas (regla 3) | Evita duplicar gastos |
 | 4 | ~~¿Iniciar sesión con Apple también en Android?~~ Resuelta: no en la v1 (ADR-006) | Cambia el trabajo del login en Android |
 | 5 | ~~Límites exactos del plan gratis~~ Resuelta el 23-10-2026: ver PLA-01 | Define cuánto se puede probar antes de pagar |
-| 6 | Plazo de borrado del archivo y de la cuenta | Debe coincidir con la política de privacidad |
+| 6 | ~~Plazo de borrado del archivo y de la cuenta~~ Resuelta: el archivo no se conserva, se lee en memoria y se descarta al terminar la petición (ADR-004, sección 9); la cuenta se elimina al momento desde la aplicación y en un máximo de 30 días corridos cuando se pide por correo (página «Eliminar cuenta»). Queda por declarar en la política de privacidad el plazo en que rotan las copias de respaldo (ADR-004, sección 9), que depende del plan de Supabase (#152) y de la revisión legal (#190) | Debe coincidir con la política de privacidad |
 | 7 | ~~¿Mes financiero configurable en la v1?~~ Resuelta el 23-10-2026: sí, con día del 1 al 28 y tolerancia de 3 días (PER-08) | Afecta cómo se calculan todos los totales |
 | 8 | Si la app es solo móvil, ¿cómo sube la cartola quien la descarga en el computador? | Muchos bancos entregan la cartola desde su sitio web |
 | 9 | ~~¿Se lanza en las dos tiendas a la vez o primero en una?~~ Resuelta: a la vez; el lunes 23-11-2026 se solicita producción en Google Play y se envía a Apple (milestone Sprint 5) | La revisión de Apple puede demorar |
