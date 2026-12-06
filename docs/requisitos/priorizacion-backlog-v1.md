@@ -66,7 +66,7 @@ Por módulo:
 |---|---|---|
 | 1 | IMP-24 (límite de bancos del plan gratis) y PLA-07 (conservar datos al vencer el plan) son "Debe", pero los planes (PLA-01 a 06) son "Debería" | Que IMP-24 y PLA-07 sigan la suerte de PLA: si los planes no entran en v1.0, tampoco ellos. Resuelta con la decisión B (25-10-2026): pasan a v1.1 |
 | 2 | CLA-05 y CLA-07 (Debería) se solapan con CLA-09 (Debe): los tres hablan de crear y editar categorías y reglas | Fusionarlos en CLA-09 y dejar CLA-07 solo como "ver por qué un movimiento quedó en un bloque" |
-| 3 | IMP-17 (reprocesar) exige guardar el archivo, lo que choca con IMP-07 y RNF-PRV-005 | Descartar IMP-17 del v1 |
+| 3 | IMP-17 (reprocesar) exige guardar el archivo, lo que choca con IMP-07 y RNF-PRV-005 | Descartar IMP-17 del v1. Resuelta: descartado en ADR-004 (sección de alternativas) |
 | 4 | IMP-22 (eliminar una ingesta) y PRI-05 (borrar una importación) son el mismo requisito | Dejar uno y referenciar el otro |
 | 5 | RNF-LOC-002 se solapa con CLA-06 (catálogo de comercios chilenos) | Ya estaba anotado en el RNF; dejarlo en CLA-06 |
 | 6 | Falta MOV-08 en la numeración | Confirmar si se eliminó a propósito |
@@ -171,7 +171,7 @@ Objetivo: **dejar listo todo lo que bloquea el Incremento 1 y empezar a medir in
 |---|---|---|---|
 | A | ¿Qué plataforma va primero? (pendiente 9) | Android primero / iPhone primero / ambas a la vez | **Android primero:** Google Play no exige cuenta pagada de Apple, la pista cerrada es simple y Android tiene la mayoría del mercado en Chile. Con dos apps nativas, hacer ambas a la vez duplica cada sprint. **Superada:** iPhone fue primero (pasó por App Review) y Android le siguió; las dos se lanzan a la vez (milestone Sprint 5) |
 | B | ¿Los planes entran en v1.0 o en v1.1? | v1.0 con cobro / v1.0 todo gratis y cobro en v1.1 | **v1.1**, con "Plus gratis durante el lanzamiento". Permite medir retención antes de cobrar y saca IMP-24 y PLA-07 del camino crítico. Riesgo: los primeros usuarios pueden molestarse cuando empiece el cobro, así que conviene avisarlo desde el inicio. **Decidido el 25-10-2026: v1.1, con Plus gratis durante el lanzamiento** |
-| C | ¿Se aceptan las fusiones de la sección 3 (CLA-05/07 con CLA-09, IMP-22 con PRI-05, descartar IMP-17)? | Sí / No | Sí |
+| C | ¿Se aceptan las fusiones de la sección 3 (CLA-05/07 con CLA-09, IMP-22 con PRI-05, descartar IMP-17)? | Sí / No | Sí. **Resuelta en parte:** IMP-17 quedó descartado en ADR-004; las dos fusiones siguen sin decisión |
 | D | Duración del sprint | 1 semana / 2 semanas | **2 semanas**, por trabajar en paralelo con el magíster. **Superada:** los milestones usan sprints de 1 semana (26-10 al 29-11-2026) |
 
 ## 9. Definiciones de Listo y de Terminado
