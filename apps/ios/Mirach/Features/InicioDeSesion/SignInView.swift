@@ -39,7 +39,7 @@ struct SignInView: View {
                     Text("Mirach")
                         .mirachText(.numeroGrande)
                         .foregroundStyle(Color.Mirach.Base.foreground)
-                    Text("¿Estoy gastando bien? Te lo mostramos en un vistazo: necesidades, gustos y ahorro.")
+                    Text("Ordena tus gastos y mira en qué se va tu plata.")
                         .mirachText(.cuerpo)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(Color.Mirach.Base.mutedForeground)
