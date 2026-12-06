@@ -134,8 +134,8 @@ overrides:
   # quedó en rojo en todos los PR. El piso es 7.1.2 y no 7.1.0: 7.1.1 cierra
   # la segunda advisory y 7.1.2 corrige una regresión de 7.1.0 con los batch
   # files encontrados en PATH. Acotado a 7.x: 8.0.0 es ESM-only y exige Node
-  # 22.13. 7.1.2 se publicó el 2026-11-29, DENTRO de la cuarentena: lleva
-  # dispensa en `minimumReleaseAgeExclude` (abajo) hasta el 2026-12-06.
+  # 22.13. 7.1.2 se publicó el 2026-11-29, dentro de la cuarentena, y salió
+  # de ella el 2026-12-06: ya no necesita dispensa en `minimumReleaseAgeExclude`.
   cross-spawn: '>=7.1.2 <8.0.0'
 
 # ADR-006 — defensas de instalación. Viven ACÁ, no en `.npmrc`: pnpm 11 lee sus
@@ -154,10 +154,10 @@ blockExoticSubdeps: true
 # Excepción a la cuarentena de 7 días (minimumReleaseAge, arriba) SOLO para
 # parches de seguridad aún dentro de la ventana.
 #
-# Una dispensa vigente: cross-spawn, hasta el 2026-12-06 (al final de este
-# bloque). Las de nanoid y js-yaml se
-# retiraron el 2026-09-04; las de zod, p-limit y electron-to-chromium el
-# 2026-09-08, en la fecha exacta que la nota anterior tenía agendada. Los
+# No hay ninguna dispensa vigente. La de cross-spawn se retiró el 2026-12-06,
+# al cumplir 7 días la 7.1.2; las de nanoid y js-yaml se retiraron el
+# 2026-09-04; las de zod, p-limit y electron-to-chromium el 2026-09-08, en la
+# fecha exacta que la nota anterior tenía agendada. Los
 # pisos de `overrides` siguen vigentes — lo que se retira es la dispensa de
 # cuarentena, no el piso de versión.
 #
@@ -178,15 +178,6 @@ blockExoticSubdeps: true
 # Al agregar una entrada nueva: la exención es por NOMBRE de paquete, no por
 # versión — mientras esté acá, CUALQUIER versión de ese paquete saltea la
 # cuarentena. Por eso va siempre con fecha de retiro explícita.
-#
-# cross-spawn — dispensa decidida por el dueño el 2026-12-02 para destrabar
-# los merges: `main` exige `CI success` desde ese día y el gate `pnpm audit`
-# falla por GHSA-ghv9-86vm-4v8m. El lockfile queda en 7.1.2, publicada el
-# 2026-11-29T03:57Z por el mantenedor de siempre del paquete.
-# RETIRAR el 2026-12-06, cuando 7.1.2 cumple los 7 días: se borra esta clave
-# entera y el piso de `overrides` se queda.
-minimumReleaseAgeExclude:
-  - cross-spawn
 
 # ADR-021 — baseline de vulnerabilidades high preexistentes.
 # El gate `pnpm audit --audit-level=high` en CI bloquea vulns high/critical
