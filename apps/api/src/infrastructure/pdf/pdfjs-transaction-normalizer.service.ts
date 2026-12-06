@@ -9,6 +9,7 @@ import { evaluarEstructura } from './pdf-structure-extraction';
 import { normalizarTransaccionesPdf } from './pdf-normalization';
 import { EstructuraPdfBanco } from './strategies/estructura-pdf-banco';
 import { SantanderPdfStrategy } from './strategies/santander.strategy';
+import { ItauPdfStrategy } from './strategies/itau.strategy';
 import { BancoEstadoPdfStrategy } from './strategies/banco-estado.strategy';
 import { BancoChilePdfStrategy } from './strategies/banco-chile.strategy';
 import { BciPdfStrategy } from './strategies/bci.strategy';
@@ -40,6 +41,7 @@ export class PdfjsTransactionNormalizerService implements IPdfTransactionNormali
       new BancoEstadoPdfStrategy(),
       new BancoChilePdfStrategy(),
       new SantanderPdfStrategy(),
+      new ItauPdfStrategy(),
       new BciPdfStrategy(),
     ];
     this.estructurasPorBanco = new Map(

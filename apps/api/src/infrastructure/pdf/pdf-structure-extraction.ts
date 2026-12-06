@@ -1,3 +1,4 @@
+import { MESES_ES } from './meses-es';
 import { Result } from '../../shared/result';
 import { PagedTokens } from './pdf-text-extractor';
 import { coincideAnclaEnToken } from './anchor-matching';
@@ -55,13 +56,17 @@ export function extraerPeriodo(
 }
 
 /**
- * Convierte una fecha cruda del período (`DD/MM/YYYY` o `DD-MM-YYYY` — los
- * únicos dos separadores que usan los 4 bancos para el período, distinto del
- * `formatoFecha` de las filas) a ISO `YYYY-MM-DD`.
+ * Convierte una fecha cruda del período a ISO `YYYY-MM-DD`. Acepta
+ * `DD/MM/YYYY` y `DD-MM-YYYY` (distinto del `formatoFecha` de las filas), y
+ * `DD-Mmm-YYYY` con mes abreviado en español ("01-Nov-2026", Itaú). Un mes
+ * que no es una abreviatura conocida pasa tal cual.
  */
 export function periodoAIso(fechaCruda: string): string {
   const [dia, mes, anio] = fechaCruda.split(/[/-]/);
-  return `${anio}-${mes}-${dia}`;
+  const numeroMes = MESES_ES[mes.toLowerCase()];
+  const mesIso =
+    numeroMes === undefined ? mes : String(numeroMes).padStart(2, '0');
+  return `${anio}-${mesIso}-${dia}`;
 }
 
 /**

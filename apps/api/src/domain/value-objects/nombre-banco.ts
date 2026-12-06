@@ -10,6 +10,7 @@ export enum BancoConocido {
   BancoEstado = 'BancoEstado',
   BCI = 'BCI',
   Santander = 'Santander',
+  Itau = 'Itaú',
 }
 
 export class NombreBanco {

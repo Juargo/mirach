@@ -2,6 +2,7 @@ import { BancoChilePdfStrategy } from './banco-chile.strategy';
 import { BancoEstadoPdfStrategy } from './banco-estado.strategy';
 import { BciPdfStrategy } from './bci.strategy';
 import { SantanderPdfStrategy } from './santander.strategy';
+import { ItauPdfStrategy } from './itau.strategy';
 import { RangoX } from './estructura-pdf-banco';
 
 /**
@@ -37,6 +38,7 @@ const RANGOS_POR_BANCO: ReadonlyArray<
   ['Banco de Chile', new BancoChilePdfStrategy().getEstructura().rangosX],
   ['Santander', new SantanderPdfStrategy().getEstructura().rangosX],
   ['BCI', new BciPdfStrategy().getEstructura().rangosX],
+  ['Itaú', new ItauPdfStrategy().getEstructura().rangosX],
 ];
 
 /** [xMin,xMax) semiabierto — mismo criterio que `repartirEnColumnas` (token-grouping.ts). */
