@@ -1118,7 +1118,9 @@ final class MirachUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["categoria.save"].isEnabled, "nothing changed yet")
         replaceText(field, with: "Mis mascotas")
-        XCTAssertTrue(app.buttons["categoria.save"].isEnabled)
+        // On a slow runner the button follows the typed text with a delay, so wait for it.
+        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: app.buttons["categoria.save"])
+        waitForExpectations(timeout: 5)
         app.buttons["categoria.save"].tap()
         XCTAssertEqual(detailMessage(app), "Categoría guardada")
         XCTAssertTrue(app.navigationBars["Mis mascotas"].waitForExistence(timeout: 5), "the title follows the saved name")
@@ -1133,7 +1135,9 @@ final class MirachUITests: XCTestCase {
         waitForExpectations(timeout: 5)
 
         reveal(app, "categoria.delete").tap()
-        app.alerts.buttons["Eliminar"].tap()
+        let confirmDeletion = app.alerts.buttons["Eliminar"]
+        XCTAssertTrue(confirmDeletion.waitForExistence(timeout: 5), "the confirmation shows again")
+        confirmDeletion.tap()
 
         let deleted = element(app, "categorias.announcement")
         // Poll and then assert, so a failure prints the label actually on screen.
