@@ -2,7 +2,7 @@
 
 ## ¿Qué es este proyecto?
 
-Mirach es una app de finanzas personales que importa cartolas de bancos chilenos (Banco de Chile, BancoEstado, BCI, Santander) desde archivos `.xlsx` y `.pdf`, clasifica los movimientos y muestra un presupuesto **50/30/20** con un semáforo por bucket (Necesidades, Gustos y Ahorro; el API todavía nombra `Deseos` al bucket de Gustos). Es la continuación como producto de MoneyDiary: de allí heredó el API, la landing y el historial de decisiones (la serie anterior de ADRs se retiró en el commit `0f33729`; ver `docs/adr/README.md`).
+Mirach es una app de finanzas personales que importa cartolas de bancos chilenos (Banco de Chile, BancoEstado, BCI, Santander, Itaú) desde archivos `.xlsx` y `.pdf` (Itaú solo `.pdf`), clasifica los movimientos y muestra un presupuesto **50/30/20** con un semáforo por bucket (Necesidades, Gustos y Ahorro; el API todavía nombra `Deseos` al bucket de Gustos). Es la continuación como producto de MoneyDiary: de allí heredó el API, la landing y el historial de decisiones (la serie anterior de ADRs se retiró en el commit `0f33729`; ver `docs/adr/README.md`).
 
 **Repositorio:** `Juargo/mirach`
 **Stack:** Express + TypeScript strict en `apps/api` (ADR-007) · Prisma + PostgreSQL · Astro en `apps/landing`. Las versiones exactas están en cada `package.json`.

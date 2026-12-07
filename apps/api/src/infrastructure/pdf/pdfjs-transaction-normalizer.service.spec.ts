@@ -708,6 +708,52 @@ describe('PdfjsTransactionNormalizerService', () => {
     });
   });
 
+  describe('Itaú (fixture sintético — geometría de una cartola real, 2026-12-06)', () => {
+    it('normaliza los 11 movimientos de las 2 páginas, con año 2026 inferido del período', async () => {
+      const buffer = await readFile(join(fixturesDir, 'itau-cartola-test.pdf'));
+
+      const result = await service.normalize(buffer, BancoConocido.Itau);
+
+      expect(result.isOk()).toBe(true);
+      const transacciones = result.getValue();
+      expect(transacciones).toHaveLength(11);
+      for (const t of transacciones) {
+        expect(t.fecha.getUTCFullYear()).toBe(2026);
+        expect(t.fecha.getUTCMonth()).toBe(10); // noviembre, 0-indexed
+      }
+      expect(transacciones[0]).toEqual(
+        Transaccion.crear({
+          fecha: new Date(Date.UTC(2026, 10, 2)),
+          descripcion: 'Supermercado Ficticio Ciudad C',
+          cargo: 45990n,
+          abono: 0n,
+        }).getValue(),
+      );
+      expect(transacciones[4]).toEqual(
+        Transaccion.crear({
+          fecha: new Date(Date.UTC(2026, 10, 6)),
+          descripcion: 'Reembolso Ficticio N 100001',
+          cargo: 0n,
+          abono: 4210n,
+        }).getValue(),
+      );
+    });
+
+    it('la suma de cargos y abonos cierra con los saldos del fixture: 1.500.000 − cargos + abonos = 3.097.641', async () => {
+      const buffer = await readFile(join(fixturesDir, 'itau-cartola-test.pdf'));
+
+      const result = await service.normalize(buffer, BancoConocido.Itau);
+
+      const transacciones = result.getValue();
+      const totalCargos = transacciones.reduce((acc, t) => acc + t.cargo, 0n);
+      const totalAbonos = transacciones.reduce((acc, t) => acc + t.abono, 0n);
+
+      expect(totalCargos).toBe(11602247n);
+      expect(totalAbonos).toBe(13199888n);
+      expect(1500000n - totalCargos + totalAbonos).toBe(3097641n);
+    });
+  });
+
   it('retorna Fail(EstructuraPdfInvalidaError) para un buffer corrupto, sin colgar el proceso', async () => {
     const buffer = Buffer.from('esto no es un pdf');
 

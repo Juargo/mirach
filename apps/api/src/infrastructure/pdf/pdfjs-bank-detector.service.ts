@@ -11,17 +11,19 @@ import { PdfTextExtractor } from './pdf-text-extractor';
 import { BancoEstadoPdfStrategy } from './strategies/banco-estado.strategy';
 import { BancoChilePdfStrategy } from './strategies/banco-chile.strategy';
 import { SantanderPdfStrategy } from './strategies/santander.strategy';
+import { ItauPdfStrategy } from './strategies/itau.strategy';
 import { BciPdfStrategy } from './strategies/bci.strategy';
 
 /**
  * PdfjsBankDetectorService — implementación de IPdfBankDetector.
  *
  * Extrae los tokens de texto vía PdfTextExtractor (único punto de contacto
- * con pdfjs-dist, design.md decisión #2) y ejecuta las 4 estrategias en el
- * MISMO orden que ExcelBankDetectorService — más específico primero
- * (design.md decisión #6): BancoEstado → Banco de Chile → Santander → BCI.
+ * con pdfjs-dist, design.md decisión #2) y ejecuta las estrategias de más
+ * específica a más genérica (design.md decisión #6): BancoEstado → Banco de
+ * Chile → Santander → Itaú → BCI. Los cuatro primeros siguen el orden de
+ * ExcelBankDetectorService; Itaú solo existe en PDF.
  *
- * Solo se evalúan los anclas de la página 1 — los 4 bancos ponen su
+ * Solo se evalúan los anclas de la página 1 — todos los bancos ponen su
  * encabezado ahí.
  */
 export class PdfjsBankDetectorService implements IPdfBankDetector {
@@ -30,6 +32,7 @@ export class PdfjsBankDetectorService implements IPdfBankDetector {
     new BancoEstadoPdfStrategy(), // Primero: patrón más específico
     new BancoChilePdfStrategy(),
     new SantanderPdfStrategy(),
+    new ItauPdfStrategy(),
     new BciPdfStrategy(), // Último: patrón más genérico
   ];
 

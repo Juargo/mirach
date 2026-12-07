@@ -45,6 +45,8 @@ describe('PdfjsStructureValidatorService', () => {
       '2026-06-01',
       '2026-06-30',
     ],
+    // Itaú imprime el período con mes abreviado ("01-Nov-2026 - 30-Nov-2026").
+    ['itau-cartola-test.pdf', BancoConocido.Itau, '2026-11-01', '2026-11-30'],
   ])(
     '%s valida a Result.ok con el período esperado %s–%s (PDF-02 escenario "cada fixture valida a su período esperado")',
     async (archivo, banco, desde, hasta) => {

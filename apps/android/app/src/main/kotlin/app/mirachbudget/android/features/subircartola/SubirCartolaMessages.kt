@@ -43,7 +43,7 @@ object SubirCartolaMessages {
     // --- initial screen
 
     const val INITIAL_TITLE = "Sube tu cartola"
-    const val INITIAL_FORMATS = "Archivos .xlsx o .pdf de Banco de Chile, BancoEstado, BCI y Santander, de hasta 10 MB."
+    const val INITIAL_FORMATS = "Archivos .xlsx o .pdf de Banco de Chile, BancoEstado, BCI y Santander, o .pdf de Itaú, de hasta 10 MB."
     const val INITIAL_PREVIEW_FIRST = "Primero verás una vista previa. Nada se guarda hasta que confirmes."
 
     /** PRI-03 (S3, assumption on the wording): no bank passwords, the file is deleted after reading it. */

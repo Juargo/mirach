@@ -1,6 +1,6 @@
 # Mirach
 
-Aplicación de finanzas personales que importa cartolas de bancos chilenos (Banco de Chile, BancoEstado, BCI y Santander) desde archivos `.xlsx` y `.pdf`, clasifica los movimientos y muestra un presupuesto **50/30/20** con un semáforo por bucket (Necesidades 50 %, Gustos 30 %, Ahorro 20 %). El API todavía nombra `Deseos` al bucket de Gustos.
+Aplicación de finanzas personales que importa cartolas de bancos chilenos (Banco de Chile, BancoEstado, BCI, Santander e Itaú) desde archivos `.xlsx` y `.pdf` (Itaú solo `.pdf`), clasifica los movimientos y muestra un presupuesto **50/30/20** con un semáforo por bucket (Necesidades 50 %, Gustos 30 %, Ahorro 20 %). El API todavía nombra `Deseos` al bucket de Gustos.
 
 Mirach continúa MoneyDiary como producto. Este repositorio contiene el API y la landing, con su historial, y las apps nativas para iPhone (Swift/SwiftUI) y Android (Kotlin/Compose). Las apps son clientes delgados: sus modelos y llamadas se generan desde el contrato OpenAPI. Las decisiones de arquitectura están en [`docs/adr/`](docs/adr/README.md).
 
