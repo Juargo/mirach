@@ -125,7 +125,7 @@ Borrador (es-419):
 - **Descripción breve (≤ 80):** `Ordena tus cartolas y mira tu presupuesto 50/30/20 en un solo lugar.` (68 caracteres)
 - **Descripción completa:**
 
-  > Mirach te ayuda a entender en qué se va tu plata. Importa tus cartolas de Banco de Chile, BancoEstado, BCI y Santander, clasifica tus movimientos y te muestra cómo va tu mes frente a la regla 50/30/20: Necesidades, Deseos y Ahorro.
+  > Mirach te ayuda a entender en qué se va tu plata. Importa tus cartolas de Banco de Chile, BancoEstado, BCI, Santander e Itaú, clasifica tus movimientos y te muestra cómo va tu mes frente a la regla 50/30/20: Necesidades, Deseos y Ahorro.
   >
   > • Mira el resumen de cada mes y navega entre meses.
   > • Compara lo que gastas en cada grupo con su meta.
