@@ -10,13 +10,14 @@ export interface Bank {
   size: string;
 }
 
-// Official wordmarks, from Wikimedia Commons (public domain as simple text
+// Official logos, from Wikimedia Commons (public domain as simple text
 // logos; they remain trademarks of each bank).
 const banks: Bank[] = [
   { name: 'BancoEstado', svg: '/images/banks/bancoestado.svg', width: 512, height: 100, size: 'h-8' },
   { name: 'Banco de Chile', svg: '/images/banks/chile.svg', width: 1000, height: 199, size: 'h-7' },
   { name: 'Bci', svg: '/images/banks/bci.svg', width: 65, height: 30, size: 'h-10' },
   { name: 'Santander', svg: '/images/banks/santander.svg', width: 238, height: 42, size: 'h-7' },
+  { name: 'Itaú', svg: '/images/banks/itau.svg', width: 500, height: 500, size: 'h-12' },
 ];
 ---
 
@@ -34,9 +35,9 @@ const banks: Bank[] = [
     Escríbenos y lo agregamos.
   </p>
 
-  <ul class="mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-4 md:grid-cols-4">
+  <ul class="mx-auto mt-10 grid max-w-5xl grid-cols-2 gap-4 md:grid-cols-5">
     {banks.map((bank) => (
-      <li class="flex h-24 items-center justify-center rounded border border-outline-variant/60 bg-surface-container-lowest px-5">
+      <li class="flex h-24 items-center justify-center rounded last:col-span-2 md:last:col-span-1 border border-outline-variant/60 bg-surface-container-lowest px-5">
         <img
           src={bank.svg}
           alt={bank.name}
