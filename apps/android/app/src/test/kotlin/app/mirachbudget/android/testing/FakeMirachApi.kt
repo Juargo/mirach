@@ -45,6 +45,7 @@ class FakeMirachApi : MirachApi {
     var onUpdateNombre: suspend (String) -> CurrentUser = { error("updateNombre() not scripted") }
     var onPerfilPresupuesto: suspend () -> PerfilPredefinido? = { error("perfilPresupuesto() not scripted") }
     var onCambiarPerfilPresupuesto: suspend (PerfilPredefinido) -> PerfilPredefinido? = { error("cambiarPerfilPresupuesto() not scripted") }
+    var onIngresoDeclarado: suspend () -> Long? = { error("ingresoDeclarado() not scripted") }
     var onPlan: suspend () -> PlanCuenta = { error("plan() not scripted") }
     var onLogout: suspend () -> Unit = {}
     var onDeleteAccount: suspend (String) -> Unit = {}
@@ -84,6 +85,9 @@ class FakeMirachApi : MirachApi {
     val updateNombreCalls = mutableListOf<String>()
     var perfilPresupuestoCalls = 0
     val cambiarPerfilPresupuestoCalls = mutableListOf<PerfilPredefinido>()
+    var ingresoDeclaradoCalls = 0
+    /** Saves that carried an income: the profile and the pesos. They answer through [onCambiarPerfilPresupuesto]. */
+    val cambiarConIngresoCalls = mutableListOf<Pair<PerfilPredefinido, Long>>()
     var planCalls = 0
     var logoutCalls = 0
     val deleteCalls = mutableListOf<String>()
@@ -158,6 +162,16 @@ class FakeMirachApi : MirachApi {
     override suspend fun plan(): PlanCuenta {
         planCalls++
         return onPlan()
+    }
+
+    override suspend fun ingresoDeclarado(): Long? {
+        ingresoDeclaradoCalls++
+        return onIngresoDeclarado()
+    }
+
+    override suspend fun cambiarPerfilPresupuesto(perfil: PerfilPredefinido, ingresoDeclarado: Long): PerfilPredefinido? {
+        cambiarConIngresoCalls += perfil to ingresoDeclarado
+        return onCambiarPerfilPresupuesto(perfil)
     }
 
     override suspend fun cambiarPerfilPresupuesto(perfil: PerfilPredefinido): PerfilPredefinido? {

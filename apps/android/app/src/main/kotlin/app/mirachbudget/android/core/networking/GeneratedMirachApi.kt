@@ -156,9 +156,24 @@ class GeneratedMirachApi(
         return response.bodyOrThrow("GET /api/plan").toPlanCuenta()
     }
 
-    override suspend fun cambiarPerfilPresupuesto(perfil: PerfilPredefinido): PerfilPredefinido? {
+    override suspend fun cambiarPerfilPresupuesto(perfil: PerfilPredefinido): PerfilPredefinido? =
+        guardarPresupuesto(PerfilPresupuestoPredefinido(perfil = perfil.toWire()))
+
+    override suspend fun ingresoDeclarado(): Long? {
         val sentToken = tokenProvider.token()
-        val response = presupuesto.apiPerfilPresupuestoPut(PerfilPresupuestoPredefinido(perfil = perfil.toWire()))
+        val response = api.apiPerfilPresupuestoGet()
+        if (response.code() == 401) throw rejection(response, sentToken)
+        val text = response.bodyOrThrow("GET /api/perfil/presupuesto").ingresoDeclarado ?: return null
+        return Money.pesos(text) ?: throw IngestaMapper.malformed("amount $text")
+    }
+
+    // Money goes as a decimal string, like it comes; `diaCorte` stays as the server has it.
+    override suspend fun cambiarPerfilPresupuesto(perfil: PerfilPredefinido, ingresoDeclarado: Long): PerfilPredefinido? =
+        guardarPresupuesto(PerfilPresupuestoPredefinido(perfil = perfil.toWire(), ingresoDeclarado = ingresoDeclarado.toString()))
+
+    private suspend fun guardarPresupuesto(body: PerfilPresupuestoPredefinido): PerfilPredefinido? {
+        val sentToken = tokenProvider.token()
+        val response = presupuesto.apiPerfilPresupuestoPut(body)
         if (response.code() == 401) throw rejection(response, sentToken)
         return response.bodyOrThrow("PUT /api/perfil/presupuesto").perfil.toPredefinido()
     }
