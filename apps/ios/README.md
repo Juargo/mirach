@@ -122,6 +122,15 @@ Si el servidor rechaza la clave (401 `API_KEY_INVALIDA`) se muestra la misma pan
 - **iPhone físico:** firma automática con el equipo `SUX4J95Z5F`; funciona con tu Apple ID del dispositivo. Para repetir la primera autorización (con nombre) revoca la app en Ajustes > tu nombre > Contraseña y seguridad > Inicia sesión con Apple.
 - **Sin red ni Apple ID:** las pruebas de interfaz usan los argumentos `-uiTestStubbedClient`, `-uiTestSavedSession` (arranca con sesión guardada) y `-uiTestMissingAPIKey` (simula la clave vacía) y `-uiTestPasswordLogin` (enciende el formulario de correo; el stub acepta `revisor@example.com` / `correcta`).
 
+### Onboarding de primer uso (PER-01, #133)
+
+- **Qué es:** tres pasos antes de las pestañas: ingreso mensual («Prefiero que lo calcule la app» lo salta), perfil de porcentajes (las mismas tarjetas de Perfil, con el perfil de la cuenta seleccionado) y la invitación a subir la primera cartola («Subir cartola» abre la pestaña Subir; «Ahora no» deja en el Resumen). Código en `Mirach/Features/Onboarding/`.
+- **Cuándo aparece:** lo decide `OnboardingGate`. Una cuenta creada con «Continuar sin cuenta» siempre (`SignInViewModel` avisa con `onAccountCreated`). Cualquier otra, si está vacía (`ingresoDeclarado()` es `nil` y `periodos()` está vacío) y no se vio en este teléfono. Mientras lee, `SignedInView` muestra un progreso. Una cuenta con datos se marca como vista; una lectura fallida muestra la app y no marca nada.
+- **Un solo `PUT`:** el contrato exige `perfil` en `PUT /api/perfil/presupuesto`, así que el ingreso se envía junto con el perfil al continuar desde el paso 2 (`guardarPerfilPresupuesto(_:ingresoDeclarado:)`). Si se saltó el ingreso y el perfil no cambió, no se envía nada.
+- **«Visto»:** `FileOnboardingSeenStore` guarda los ids de usuario en `Application Support/onboarding-seen.json`. No usa `UserDefaults` porque es una API con motivo requerido y `PrivacyInfo.xcprivacy` no declara ninguna (`PrivacyManifestTests`).
+- **Campo de monto:** el `TextField` es invisible y un `Text` encima muestra el monto con puntos de miles. Reescribir el texto de un `TextField` mientras se escribe pierde el cursor y dígitos.
+- **Cliente de prueba:** con `-uiTestStubbedClient`, «Continuar sin cuenta» crea la cuenta `stub-anon` y muestra el onboarding; la cuenta de `-uiTestSavedSession` tiene ingreso y movimientos, así que no lo muestra.
+
 ### Planes y compras (PLA-03, PLA-05, PLA-10)
 
 - **Quién decide el plan:** el API. La app nunca lee el plan del SDK de la tienda: pregunta `GET /api/plan` y solo usa la tienda para vender y restaurar.

@@ -102,7 +102,7 @@ enum Format {
         return (amount > 0 ? positiveSign : negativeSign) + "$" + grouped(amount.magnitude)
     }
 
-    private static func grouped(_ value: UInt) -> String {
+    static func grouped(_ value: UInt) -> String {
         var digits = Array(String(value))
         var index = digits.count - 3
         while index > 0 {

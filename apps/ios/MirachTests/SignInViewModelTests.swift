@@ -108,6 +108,33 @@ struct SignInViewModelTests {
         #expect(h.viewModel.state == .ready)
     }
 
+    @MainActor private final class CreatedAccounts {
+        var userIds: [String] = []
+    }
+
+    @Test func onlyAnAccountCreatedWithoutSignInIsReportedAsNew() async {
+        let api = FakeMirachAPI()
+        let created = CreatedAccounts()
+        let viewModel = SignInViewModel(
+            api: api, session: SessionController(api: api, store: InMemorySessionStore()),
+            onAccountCreated: { created.userIds.append($0) }
+        )
+        await viewModel.loadProviders()
+
+        api.setAnonymousSignInResult(.failure(APIError.badStatus(500)))
+        await viewModel.continueWithoutAccount()
+        #expect(created.userIds.isEmpty, "a failed creation is not an account")
+
+        await viewModel.completeAppleSignIn(.success(credential))
+        #expect(created.userIds.isEmpty, "signing in with a provider is not a creation the app knows about")
+
+        api.setAnonymousSignInResult(
+            .success(Session(token: "tok-anon", userId: "u-anon", expiresAt: Date(timeIntervalSince1970: 1_800_000_000), isAnonymous: true))
+        )
+        await viewModel.continueWithoutAccount()
+        #expect(created.userIds == ["u-anon"])
+    }
+
     @Test func continuingWithoutAnAccountWorksWhenEveryProviderIsOff() async {
         let h = await anonymousHarness(capabilities: AuthCapabilities(appleLoginEnabled: false))
         #expect(h.viewModel.state == .noProviders)

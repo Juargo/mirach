@@ -35,6 +35,8 @@ enum AppEnvironment {
         /// The upload flow, built once here so SwiftUI re-creating views never rebuilds it
         /// (a rebuilt one would lose the file and password of a flow in progress).
         let subir: SubirCartolaViewModel
+        /// Whether the signed-in account starts with the first-use onboarding.
+        let onboarding: OnboardingGate
         /// Non-nil when the build cannot work; the root view then shows an error screen.
         let configurationProblem: ConfigurationCheck.Problem?
         /// Google's sheet; `nil` hides "Continuar con Google" (no client ID in this build, or UI tests).
@@ -52,7 +54,8 @@ enum AppEnvironment {
         store: (any SessionStore)? = nil,
         transport: (any ClientTransport)? = nil,
         staging: (any CartolaStaging)? = nil,
-        purchases: (any PlusPurchases)? = nil
+        purchases: (any PlusPurchases)? = nil,
+        onboardingStore: (any OnboardingSeenStore)? = nil
     ) -> Dependencies {
         let relay = SessionExpiryRelay()
         let staging = staging ?? TemporaryCartolaStaging()
@@ -78,6 +81,8 @@ enum AppEnvironment {
                 expiryRelay: relay,
                 staging: staging,
                 subir: subir,
+                // Forgotten with the process: each UI test starts with nothing seen.
+                onboarding: OnboardingGate(api: api, store: InMemoryOnboardingSeenStore()),
                 configurationProblem: arguments.contains(missingAPIKeyArgument) ? .missingAPIKey : nil,
                 purchases: StubPlusPurchases()
             )
@@ -111,6 +116,7 @@ enum AppEnvironment {
         return Dependencies(
             api: api, store: store, session: session, expiryRelay: relay,
             staging: staging, subir: subir,
+            onboarding: OnboardingGate(api: api, store: onboardingStore ?? FileOnboardingSeenStore()),
             configurationProblem: problem,
             googleSignIn: GoogleSDKSignIn.fromBundle(),
             purchases: purchases

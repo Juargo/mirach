@@ -92,6 +92,9 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
     private var currentUserResult: Result<CurrentUser, any Error>
     private var resumenResult: Result<ResumenMes, any Error>
     private var periodosResult: Result<[Periodo], any Error>
+    private var ingresoDeclaradoResult: Result<Int?, any Error> = .success(nil)
+    private var _ingresoDeclaradoCalls = 0
+    private var _guardarConIngresoCalls: [GuardarConIngresoCall] = []
     private var _resumenCalls: [Periodo?] = []
     private var _periodosCalls = 0
     private var previewResults: [Result<CartolaPreview, any Error>] = [.success(SampleData.preview)]
@@ -247,6 +250,10 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
 
     func setPeriodosResult(_ result: Result<[Periodo], any Error>) {
         lock.withLock { periodosResult = result }
+    }
+
+    func setIngresoDeclaradoResult(_ result: Result<Int?, any Error>) {
+        lock.withLock { ingresoDeclaradoResult = result }
     }
 
     var previewCalls: [UploadCall] { lock.withLock { _previewCalls } }
@@ -538,6 +545,33 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
     func guardarPerfilPresupuesto(_ perfil: PerfilPredefinido) async throws -> PerfilPresupuesto {
         let (result, gate) = lock.withLock {
             _guardarPerfilPresupuestoCalls.append(perfil)
+            let next: Result<PerfilPresupuesto, any Error> = guardarPerfilPresupuestoResults.count > 1
+                ? guardarPerfilPresupuestoResults.removeFirst()
+                : guardarPerfilPresupuestoResults.first ?? .success(.predefinido(perfil))
+            return (next, _perfilPresupuestoGate)
+        }
+        await gate?.wait()
+        return try result.get()
+    }
+
+    struct GuardarConIngresoCall: Equatable {
+        let perfil: PerfilPredefinido
+        let ingresoDeclarado: Int
+    }
+
+    var ingresoDeclaradoCalls: Int { lock.withLock { _ingresoDeclaradoCalls } }
+    var guardarConIngresoCalls: [GuardarConIngresoCall] { lock.withLock { _guardarConIngresoCalls } }
+
+    func ingresoDeclarado() async throws -> Int? {
+        try lock.withLock { _ingresoDeclaradoCalls += 1; return ingresoDeclaradoResult }.get()
+    }
+
+    /// Shares the scripted results and the gate of the save without an income.
+    func guardarPerfilPresupuesto(
+        _ perfil: PerfilPredefinido, ingresoDeclarado: Int
+    ) async throws -> PerfilPresupuesto {
+        let (result, gate) = lock.withLock {
+            _guardarConIngresoCalls.append(.init(perfil: perfil, ingresoDeclarado: ingresoDeclarado))
             let next: Result<PerfilPresupuesto, any Error> = guardarPerfilPresupuestoResults.count > 1
                 ? guardarPerfilPresupuestoResults.removeFirst()
                 : guardarPerfilPresupuestoResults.first ?? .success(.predefinido(perfil))

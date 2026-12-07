@@ -117,6 +117,14 @@ protocol MirachAPI: Sendable {
     func perfilPresupuesto() async throws -> PerfilPresupuesto
     /// `PUT /api/perfil/presupuesto` with only `{"perfil": id}`; answers the stored profile.
     func guardarPerfilPresupuesto(_ perfil: PerfilPredefinido) async throws -> PerfilPresupuesto
+    /// `GET /api/perfil/presupuesto`: the declared monthly income in whole pesos, `nil` when the
+    /// person never declared one (PER-02).
+    func ingresoDeclarado() async throws -> Int?
+    /// `PUT /api/perfil/presupuesto` with `{"perfil": id, "ingresoDeclarado": "<pesos>"}`: the
+    /// contract requires `perfil`, so the income of the onboarding travels with it.
+    func guardarPerfilPresupuesto(
+        _ perfil: PerfilPredefinido, ingresoDeclarado: Int
+    ) async throws -> PerfilPresupuesto
     /// `GET /api/plan`: the plan of the account, decided by the API.
     func plan() async throws -> PlanCuenta
 }
@@ -169,6 +177,16 @@ extension MirachAPI {
     }
 
     func guardarPerfilPresupuesto(_ perfil: PerfilPredefinido) async throws -> PerfilPresupuesto {
+        throw APIError.badStatus(501)
+    }
+
+    func ingresoDeclarado() async throws -> Int? {
+        throw APIError.badStatus(501)
+    }
+
+    func guardarPerfilPresupuesto(
+        _ perfil: PerfilPredefinido, ingresoDeclarado: Int
+    ) async throws -> PerfilPresupuesto {
         throw APIError.badStatus(501)
     }
 
