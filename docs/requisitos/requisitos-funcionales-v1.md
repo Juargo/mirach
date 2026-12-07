@@ -2,7 +2,7 @@
 
 Oct 20, 2026 · @Jorge
 
-La primera versión permite que una persona inicie sesión con Apple o Google, suba cartolas de cuatro bancos y vea su mes dividido en necesidades, gustos y ahorro. Los requisitos de este documento son propuestas para revisar, no decisiones cerradas, salvo las que figuran como tomadas.
+La primera versión permite que una persona inicie sesión con Apple o Google, suba cartolas de cinco bancos y vea su mes dividido en necesidades, gustos y ahorro. Los requisitos de este documento son propuestas para revisar, no decisiones cerradas, salvo las que figuran como tomadas.
 
 ## Alcance y decisiones tomadas
 
@@ -11,7 +11,7 @@ La primera versión permite que una persona inicie sesión con Apple o Google, s
 | País | Solo Chile, en pesos chilenos | Tomada |
 | Plataformas | App móvil para iPhone y Android, publicada en App Store y Google Play; en web solo una landing page | Tomada |
 | Cuenta | Con inicio de sesión mediante Apple ID y Google | Tomada |
-| Bancos | Banco de Chile, Santander, BCI y BancoEstado, con cartolas en Excel o PDF | Tomada |
+| Bancos | Banco de Chile, Santander, BCI y BancoEstado, con cartolas en Excel o PDF; Itaú, solo con cartolas en PDF (agregado el 06-12-2026) | Tomada |
 | Hogares compartidos | No entra en la v1 | Tomada |
 | Conexión bancaria directa | No entra en la v1; se evalúa después | Tomada |
 | Track de precios de productos | No entra en la v1 | Tomada |
@@ -27,7 +27,7 @@ Son once módulos, con los requisitos del proyecto anterior ya incorporados. La 
 | --- | --- | --- | --- |
 | Cuenta e inicio de sesión | AUTH | Debe | Entrar con Apple o Google y borrar la cuenta |
 | Perfil y onboarding | PER | Debe | Elegir ingreso y porcentajes, y llegar rápido al primer resultado |
-| Importación de cartolas | IMP | Debe | Subir Excel o PDF de los cuatro bancos sin duplicar movimientos |
+| Importación de cartolas | IMP | Debe | Subir Excel o PDF de los cinco bancos (Itaú solo PDF) sin duplicar movimientos |
 | Movimientos | MOV | Debe | Ver, agregar, editar e ignorar movimientos |
 | Clasificación 50/30/20 | CLA | Debe | Asignar cada movimiento a un bloque según reglas claras |
 | Visualización del mes | VIS | Debe | Mostrar los tres bloques contra la meta de un vistazo |
@@ -80,18 +80,18 @@ El usuario sube la cartola de su banco y ve sus movimientos sin duplicados. Es e
 | ID | Requisito | Prioridad | Criterio de aceptación |
 | --- | --- | --- | --- |
 | IMP-01 | Subir un archivo Excel o PDF desde el celular, incluso comparténdolo desde la app del banco o el correo | Debe | Acepta .xlsx y .pdf hasta 10 MB. El .xls antiguo se rechaza explicando el motivo |
-| IMP-02 | Detectar el banco y el tipo de producto: cuenta corriente o cuenta vista | Debe | Reconoce los cuatro bancos; si falla, pide elegir el banco y el producto. En la v1 no se leen estados de cuenta de tarjeta de crédito: si se sube uno, se rechaza explicando el motivo y no se guarda nada (pantalla 37). Decidido el 23-10-2026 |
+| IMP-02 | Detectar el banco y el tipo de producto: cuenta corriente o cuenta vista | Debe | Reconoce los cinco bancos; si falla, pide elegir el banco y el producto. En la v1 no se leen estados de cuenta de tarjeta de crédito: si se sube uno, se rechaza explicando el motivo y no se guarda nada (pantalla 37). Decidido el 23-10-2026 |
 | IMP-03 | Extraer por movimiento fecha, descripción, cargo, abono y saldo (si el archivo lo trae) | Debe | La suma de cargos y abonos extraídos coincide con los totales del archivo cuando este los muestra |
 | IMP-04 | Mostrar una vista previa antes de confirmar | Debe | Muestra cantidad de movimientos, rango de fechas y totales de cargos y abonos; no se guarda nada hasta confirmar |
 | IMP-05 | Evitar duplicados entre cartolas que se solapan | Debe | Subir dos veces el mismo archivo, o dos cartolas con fechas en común, no duplica movimientos |
 | IMP-06 | Explicar los errores con lenguaje simple | Debe | Distingue archivo con contraseña, formato no reconocido y PDF escaneado como imagen, y dice qué hacer en cada caso |
 | IMP-07 | Borrar el archivo original después de procesarlo | Debe | Solo quedan los movimientos; si el procesamiento falla, el archivo se elimina en un plazo corto (propuesta: 24 horas). Choca con reprocesar una importación (IMP-17) |
-| IMP-08 | Guía paso a paso por banco para descargar la cartola | Debe | Cada uno de los cuatro bancos tiene una guía con pasos cortos, pensada para usuarios de nivel tecnológico bajo |
+| IMP-08 | Guía paso a paso por banco para descargar la cartola | Debe | Cada uno de los cinco bancos tiene una guía con pasos cortos, pensada para usuarios de nivel tecnológico bajo |
 | IMP-09 | Historial de importaciones, con opción de deshacer una | Debería | Muestra fecha, banco, cantidad de movimientos y estado; al deshacer se borran solo los movimientos de esa importación |
 | IMP-10 | Procesar en segundo plano si demora | Debería | Si tarda más de unos segundos, la app avisa cuando termina |
 | IMP-11 | Pedir la contraseña de un PDF protegido | Podría | La contraseña se usa solo para abrir ese archivo y no se guarda |
 | IMP-12 | Enviar a soporte una cartola que no se pudo leer | Podría | Solo con consentimiento expreso del usuario |
-| IMP-13 | Consolidar en una sola vista los movimientos de varios bancos | Debe | El mes muestra juntos los movimientos de los cuatro bancos, con los mismos campos y el banco identificado en cada uno |
+| IMP-13 | Consolidar en una sola vista los movimientos de varios bancos | Debe | El mes muestra juntos los movimientos de los cinco bancos, con los mismos campos y el banco identificado en cada uno |
 | IMP-14 | Validar que la estructura del archivo coincida con la esperada para el banco detectado | Debe | Si no coincide, no se importa nada y se explica qué falta |
 | IMP-15 | Reportar en una sola pasada todos los problemas del archivo | Debería | El usuario no corrige un error para encontrarse con el siguiente |
 | IMP-16 | Aceptar los formatos de fecha DD/MM/AAAA, AAAA-MM-DD y DD-MM-AAAA | Debe | Las tres formas se interpretan bien; una fecha ambigua no se adivina, se informa |
@@ -106,7 +106,7 @@ El usuario sube la cartola de su banco y ve sus movimientos sin duplicados. Es e
 
 Regla propuesta para IMP-05: un movimiento se considera repetido si coincide en banco, cuenta, fecha, descripción, monto y saldo. Si dos movimientos idénticos ocurren el mismo día, se distinguen por su orden en el archivo.
 
-Formatos conocidos: Banco de Chile entrega Excel, TXT y PDF; BancoEstado entrega PDF. No verifiqué el formato para personas de BCI ni de Santander. Antes de construir los lectores hay que reunir cartolas reales de cada banco y producto, sin estados de cuenta de tarjeta, que no entran en la v1. Actualización (25-10-2026): los lectores PDF de BCI y Santander ya se prueban con una cartola real cada uno (`apps/api/test/fixtures/pdf`); falta cubrir cuenta corriente y cuenta vista en cada formato.
+Formatos conocidos: Banco de Chile entrega Excel, TXT y PDF; BancoEstado entrega PDF. No verifiqué el formato para personas de BCI ni de Santander. Antes de construir los lectores hay que reunir cartolas reales de cada banco y producto, sin estados de cuenta de tarjeta, que no entran en la v1. Actualización (25-10-2026): los lectores PDF de BCI y Santander ya se prueban con una cartola real cada uno (`apps/api/test/fixtures/pdf`); falta cubrir cuenta corriente y cuenta vista en cada formato. Actualización (06-12-2026): Itaú se agregó con lector PDF, calibrado con una cartola real de cuenta corriente; no tiene lector Excel.
 
 ## Movimientos (MOV)
 
@@ -210,7 +210,7 @@ La app usa una suscripción con plan gratis limitado y prueba de 30 días del pl
 
 | ID | Requisito | Prioridad | Criterio de aceptación |
 | --- | --- | --- | --- |
-| PLA-01 | Plan gratis y plan pago | Debería | Decidido el 23-10-2026. Gratis: mes actual, 2 bancos con todas sus cartolas (cuenta corriente y cuenta vista; cambiado de 1 a 2 bancos el 23-10-2026), registro a mano, reclasificar (incluido "aplicar a parecidos", CLA-03), perfiles predefinidos y exportar sus datos. Plus: los 4 bancos a la vez, historial de meses, perfiles propios, y crear categorías y patrones desde Ajustes (CLA-09) |
+| PLA-01 | Plan gratis y plan pago | Debería | Decidido el 23-10-2026. Gratis: mes actual, 2 bancos con todas sus cartolas (cuenta corriente y cuenta vista; cambiado de 1 a 2 bancos el 23-10-2026), registro a mano, reclasificar (incluido "aplicar a parecidos", CLA-03), perfiles predefinidos y exportar sus datos. Plus: los 5 bancos a la vez (eran 4 hasta el 06-12-2026, cuando se agregó Itaú), historial de meses, perfiles propios, y crear categorías y patrones desde Ajustes (CLA-09) |
 | PLA-02 | Prueba gratis de 30 días del plan pago al registrarse | Debería | La concede el API, sin pedir medio de pago ni pasar por las tiendas (ADR-015; decidido el 26-11-2026). Al terminar, el usuario pasa al plan gratis sin perder sus datos |
 | PLA-03 | Suscripción mensual y anual dentro de la app | Debería | Se cobra mediante las compras dentro de la app de Apple y de Google; precio de $1.990 al mes o $14.990 al año (decidido el 26-11-2026; reemplaza el rango de $3.490 a $3.990 al mes y de $29.990 a $34.990 al año) |
 | PLA-04 | Mostrar el estado del plan | Debería | La app muestra plan, fecha de renovación y cómo cancelar desde la tienda |
@@ -252,7 +252,7 @@ El producto es una app móvil nativa que se descarga desde App Store y Google Pl
 
 | ID | Requisito | Prioridad | Criterio de aceptación |
 | --- | --- | --- | --- |
-| LAN-01 | Página única que explica el problema, el 50/30/20 y los cuatro bancos | Debe | Se entiende en menos de un minuto y se ve bien en celular |
+| LAN-01 | Página única que explica el problema, el 50/30/20 y los cinco bancos | Debe | Se entiende en menos de un minuto y se ve bien en celular |
 | LAN-02 | Botones de descarga a App Store y Google Play | Debe | Antes del lanzamiento muestran "Próximamente" y la lista de espera |
 | LAN-03 | Lista de espera por correo | Debe | Guarda el correo con consentimiento; sirve para medir interés en la validación (umbral propuesto: 5% de las visitas) |
 | LAN-04 | ~~Botón de pago de puerta falsa con tres precios~~ Descartado el 26-11-2026: nunca se implementó y el precio ya está decidido (PLA-03) | Debería | Muestra $2.990, $3.990 o $4.990 a visitantes distintos y registra quién lo toca; avisa que aún no está disponible |
@@ -365,7 +365,7 @@ Quedan tres decisiones abiertas de producto (1, 6 y 8); las de la sección anter
 
 | N° | Decisión | Por qué importa |
 | --- | --- | --- |
-| 1 | Reunir cartolas reales de los cuatro bancos, en cuenta corriente y cuenta vista | Sin muestras no se pueden diseñar los lectores. BCI y Santander ya tienen lector PDF probado con una cartola real cada uno (`apps/api/test/fixtures/pdf`); falta cubrir cada producto y formato |
+| 1 | Reunir cartolas reales de los cinco bancos, en cuenta corriente y cuenta vista | Sin muestras no se pueden diseñar los lectores. BCI y Santander ya tienen lector PDF probado con una cartola real cada uno (`apps/api/test/fixtures/pdf`); falta cubrir cada producto y formato. Itaú tiene lector PDF calibrado con una cartola real de cuenta corriente |
 | 2 | ~~¿Qué perfil se sugiere a un usuario con deuda alta?~~ Resuelta el 23-10-2026: el 80/10/10, presentado como "Salir de deudas" (PER-04) | Con la deuda dentro de necesidades, el 50% es inalcanzable para muchos; el perfil deja de ser un extra |
 | 3 | ~~¿Cómo se trata el pago de tarjeta cuando solo se sube la cuenta corriente?~~ Resuelta el 23-10-2026: en la v1 no se leen estados de cuenta de tarjeta y el pago cuenta como Pago de deudas (regla 3) | Evita duplicar gastos |
 | 4 | ~~¿Iniciar sesión con Apple también en Android?~~ Resuelta: no en la v1 (ADR-006) | Cambia el trabajo del login en Android |
