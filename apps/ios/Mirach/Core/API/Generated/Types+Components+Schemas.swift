@@ -1710,6 +1710,100 @@ extension Components {
                 ])
             }
         }
+        /// - Remark: Generated from `#/components/schemas/FraseMes`.
+        internal struct FraseMes: Codable, Hashable, Sendable {
+            /// Bucket name (Bucket domain enum value, as in `buckets[].bucket` of GET /api/resumen) of the block the phrase is about: the one that defines `estadoMes` of GET /api/resumen. Among several tied at the worst state it is the one furthest from its goal in pesos, then the order Necesidades, Deseos, Ahorro. null when the month is bien.
+            ///
+            /// - Remark: Generated from `#/components/schemas/FraseMes/bloque`.
+            internal var bloque: Swift.String?
+            /// The deviation of `bloque` from its goal in basis points of the income base (800 = 8 points). null when `bloque` is null.
+            ///
+            /// - Remark: Generated from `#/components/schemas/FraseMes/desvioBp`.
+            internal var desvioBp: Swift.Int?
+            /// Part of `desvioBp` that comes from "Desconocido", never above it. null whenever `montoDesconocido` is null.
+            ///
+            /// - Remark: Generated from `#/components/schemas/FraseMes/desvioDesconocidoBp`.
+            internal var desvioDesconocidoBp: Swift.Int?
+            /// How far `bloque` is from its goal, in pesos: spent above the goal for Necesidades and Deseos, saved below it for Ahorro. Always at least 1. null when `bloque` is null.
+            ///
+            /// - Remark: Generated from `#/components/schemas/FraseMes/monto`.
+            internal var monto: Swift.String?
+            /// Part of `monto` that sits in "Desconocido" (VIS-17), never above `monto`. null unless `bloque` is Deseos and the period has spend in its "Desconocido".
+            ///
+            /// - Remark: Generated from `#/components/schemas/FraseMes/montoDesconocido`.
+            internal var montoDesconocido: Swift.String?
+            /// The phrase of the month, worded by the API in Spanish and in money, ready to show. Examples: "Vas dentro de lo que te propusiste en todo.", "Gastaste $80.000 más de lo que te propusiste en gustos. $50.000 son movimientos sin clasificar.", "Ahorraste $60.000 menos de lo que te propusiste.".
+            ///
+            /// - Remark: Generated from `#/components/schemas/FraseMes/texto`.
+            internal var texto: Swift.String
+            /// Creates a new `FraseMes`.
+            ///
+            /// - Parameters:
+            ///   - bloque: Bucket name (Bucket domain enum value, as in `buckets[].bucket` of GET /api/resumen) of the block the phrase is about: the one that defines `estadoMes` of GET /api/resumen. Among several tied at the worst state it is the one furthest from its goal in pesos, then the order Necesidades, Deseos, Ahorro. null when the month is bien.
+            ///   - desvioBp: The deviation of `bloque` from its goal in basis points of the income base (800 = 8 points). null when `bloque` is null.
+            ///   - desvioDesconocidoBp: Part of `desvioBp` that comes from "Desconocido", never above it. null whenever `montoDesconocido` is null.
+            ///   - monto: How far `bloque` is from its goal, in pesos: spent above the goal for Necesidades and Deseos, saved below it for Ahorro. Always at least 1. null when `bloque` is null.
+            ///   - montoDesconocido: Part of `monto` that sits in "Desconocido" (VIS-17), never above `monto`. null unless `bloque` is Deseos and the period has spend in its "Desconocido".
+            ///   - texto: The phrase of the month, worded by the API in Spanish and in money, ready to show. Examples: "Vas dentro de lo que te propusiste en todo.", "Gastaste $80.000 más de lo que te propusiste en gustos. $50.000 son movimientos sin clasificar.", "Ahorraste $60.000 menos de lo que te propusiste.".
+            internal init(
+                bloque: Swift.String? = nil,
+                desvioBp: Swift.Int? = nil,
+                desvioDesconocidoBp: Swift.Int? = nil,
+                monto: Swift.String? = nil,
+                montoDesconocido: Swift.String? = nil,
+                texto: Swift.String
+            ) {
+                self.bloque = bloque
+                self.desvioBp = desvioBp
+                self.desvioDesconocidoBp = desvioDesconocidoBp
+                self.monto = monto
+                self.montoDesconocido = montoDesconocido
+                self.texto = texto
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case bloque
+                case desvioBp
+                case desvioDesconocidoBp
+                case monto
+                case montoDesconocido
+                case texto
+            }
+            internal init(from decoder: any Swift.Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                self.bloque = try container.decodeIfPresent(
+                    Swift.String.self,
+                    forKey: .bloque
+                )
+                self.desvioBp = try container.decodeIfPresent(
+                    Swift.Int.self,
+                    forKey: .desvioBp
+                )
+                self.desvioDesconocidoBp = try container.decodeIfPresent(
+                    Swift.Int.self,
+                    forKey: .desvioDesconocidoBp
+                )
+                self.monto = try container.decodeIfPresent(
+                    Swift.String.self,
+                    forKey: .monto
+                )
+                self.montoDesconocido = try container.decodeIfPresent(
+                    Swift.String.self,
+                    forKey: .montoDesconocido
+                )
+                self.texto = try container.decode(
+                    Swift.String.self,
+                    forKey: .texto
+                )
+                try decoder.ensureNoAdditionalProperties(knownKeys: [
+                    "bloque",
+                    "desvioBp",
+                    "desvioDesconocidoBp",
+                    "monto",
+                    "montoDesconocido",
+                    "texto"
+                ])
+            }
+        }
         /// 409 body of POST /api/cuenta/fusionar. Nothing was written.
         ///
         /// - Remark: Generated from `#/components/schemas/FusionRechazadaResponse`.
@@ -2241,6 +2335,135 @@ extension Components {
                     "fechaInicio",
                     "total",
                     "transacciones"
+                ])
+            }
+        }
+        /// GET /api/resumen/lectura — what the home screen says about a month (issue #326).
+        ///
+        /// - Remark: Generated from `#/components/schemas/LecturaMesResponse`.
+        internal struct LecturaMesResponse: Codable, Hashable, Sendable {
+            /// Movements of the period in "Desconocido", whatever their block (MOV-05).
+            ///
+            /// - Remark: Generated from `#/components/schemas/LecturaMesResponse/cantidadDesconocido`.
+            internal var cantidadDesconocido: Swift.Int
+            /// Date of the last movement between `fechaInicio` and `fechaFin`, YYYY-MM-DD (VIS-04). null when the period has no movements.
+            ///
+            /// - Remark: Generated from `#/components/schemas/LecturaMesResponse/datosHasta`.
+            internal var datosHasta: Swift.String?
+            /// Last day of the financial month, YYYY-MM-DD, inclusive: the day before the next period starts (cut-off 25: 2026-10 ends on 2026-11-24).
+            ///
+            /// - Remark: Generated from `#/components/schemas/LecturaMesResponse/fechaFin`.
+            internal var fechaFin: Swift.String
+            /// First day of the financial month, YYYY-MM-DD, inclusive. It is the user's cut-off day of the month named by `periodo` (cut-off 25: 2026-10 starts on 2026-10-25); with cut-off 1 it is the first day of the calendar month.
+            ///
+            /// - Remark: Generated from `#/components/schemas/LecturaMesResponse/fechaInicio`.
+            internal var fechaInicio: Swift.String
+            /// null when the month has no income base.
+            ///
+            /// - Remark: Generated from `#/components/schemas/LecturaMesResponse/frase`.
+            internal struct frasePayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/LecturaMesResponse/frase/value1`.
+                internal var value1: Components.Schemas.FraseMes
+                /// Creates a new `frasePayload`.
+                ///
+                /// - Parameters:
+                ///   - value1:
+                internal init(value1: Components.Schemas.FraseMes) {
+                    self.value1 = value1
+                }
+                internal init(from decoder: any Swift.Decoder) throws {
+                    self.value1 = try .init(from: decoder)
+                }
+                internal func encode(to encoder: any Swift.Encoder) throws {
+                    try self.value1.encode(to: encoder)
+                }
+            }
+            /// null when the month has no income base.
+            ///
+            /// - Remark: Generated from `#/components/schemas/LecturaMesResponse/frase`.
+            internal var frase: Components.Schemas.LecturaMesResponse.frasePayload?
+            /// Resolved period, format YYYY-MM.
+            ///
+            /// - Remark: Generated from `#/components/schemas/LecturaMesResponse/periodo`.
+            internal var periodo: Swift.String
+            /// Income base (`totalIngreso` of GET /api/resumen) minus the sum of the three blocks; "0" when they add up to more than the income. null when the month has no income base.
+            ///
+            /// - Remark: Generated from `#/components/schemas/LecturaMesResponse/sinGastar`.
+            internal var sinGastar: Swift.String?
+            /// Creates a new `LecturaMesResponse`.
+            ///
+            /// - Parameters:
+            ///   - cantidadDesconocido: Movements of the period in "Desconocido", whatever their block (MOV-05).
+            ///   - datosHasta: Date of the last movement between `fechaInicio` and `fechaFin`, YYYY-MM-DD (VIS-04). null when the period has no movements.
+            ///   - fechaFin: Last day of the financial month, YYYY-MM-DD, inclusive: the day before the next period starts (cut-off 25: 2026-10 ends on 2026-11-24).
+            ///   - fechaInicio: First day of the financial month, YYYY-MM-DD, inclusive. It is the user's cut-off day of the month named by `periodo` (cut-off 25: 2026-10 starts on 2026-10-25); with cut-off 1 it is the first day of the calendar month.
+            ///   - frase: null when the month has no income base.
+            ///   - periodo: Resolved period, format YYYY-MM.
+            ///   - sinGastar: Income base (`totalIngreso` of GET /api/resumen) minus the sum of the three blocks; "0" when they add up to more than the income. null when the month has no income base.
+            internal init(
+                cantidadDesconocido: Swift.Int,
+                datosHasta: Swift.String? = nil,
+                fechaFin: Swift.String,
+                fechaInicio: Swift.String,
+                frase: Components.Schemas.LecturaMesResponse.frasePayload? = nil,
+                periodo: Swift.String,
+                sinGastar: Swift.String? = nil
+            ) {
+                self.cantidadDesconocido = cantidadDesconocido
+                self.datosHasta = datosHasta
+                self.fechaFin = fechaFin
+                self.fechaInicio = fechaInicio
+                self.frase = frase
+                self.periodo = periodo
+                self.sinGastar = sinGastar
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case cantidadDesconocido
+                case datosHasta
+                case fechaFin
+                case fechaInicio
+                case frase
+                case periodo
+                case sinGastar
+            }
+            internal init(from decoder: any Swift.Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                self.cantidadDesconocido = try container.decode(
+                    Swift.Int.self,
+                    forKey: .cantidadDesconocido
+                )
+                self.datosHasta = try container.decodeIfPresent(
+                    Swift.String.self,
+                    forKey: .datosHasta
+                )
+                self.fechaFin = try container.decode(
+                    Swift.String.self,
+                    forKey: .fechaFin
+                )
+                self.fechaInicio = try container.decode(
+                    Swift.String.self,
+                    forKey: .fechaInicio
+                )
+                self.frase = try container.decodeIfPresent(
+                    Components.Schemas.LecturaMesResponse.frasePayload.self,
+                    forKey: .frase
+                )
+                self.periodo = try container.decode(
+                    Swift.String.self,
+                    forKey: .periodo
+                )
+                self.sinGastar = try container.decodeIfPresent(
+                    Swift.String.self,
+                    forKey: .sinGastar
+                )
+                try decoder.ensureNoAdditionalProperties(knownKeys: [
+                    "cantidadDesconocido",
+                    "datosHasta",
+                    "fechaFin",
+                    "fechaInicio",
+                    "frase",
+                    "periodo",
+                    "sinGastar"
                 ])
             }
         }

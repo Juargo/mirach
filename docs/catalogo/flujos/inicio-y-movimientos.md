@@ -63,7 +63,7 @@ Reglas de contrato:
 
 - **Inicio vacío** (`sinIngreso: true`): pantalla 11 del [primer uso](primer-uso.md), con «Subir cartola»; el selector de mes sigue disponible.
 - **Cargando un mes**: no se muestran datos del mes anterior.
-- **Mes con datos** (pantalla 05): el veredicto del mes va como titular y sale de `estadoMes`: «Dentro de la meta» (`bien`), «Cerca del límite» (`cerca`) o «Fuera de la meta» (`sobre`); sin `estadoMes` no se muestra. Cada bloque muestra su estado con marca y palabra (VIS-02): «Bien», «Cerca» o «Fuera». El texto no indica dirección porque `sobre` cubre tanto gastar de más como ahorrar de menos. En la media dona, el anillo de afuera reparte el medio círculo según la parte del ingreso de cada bloque y deja vacío lo no gastado; si el gasto supera el ingreso, se reparte según el total gastado. Mientras la brecha 15 siga abierta, las apps no muestran «Datos hasta el …», la frase del mes, «Sin gastar» ni los avisos del Inicio.
+- **Mes con datos** (pantalla 05): el veredicto del mes va como titular y sale de `estadoMes`: «Dentro de la meta» (`bien`), «Cerca del límite» (`cerca`) o «Fuera de la meta» (`sobre`); sin `estadoMes` no se muestra. Cada bloque muestra su estado con marca y palabra (VIS-02): «Bien», «Cerca» o «Fuera». El texto no indica dirección porque `sobre` cubre tanto gastar de más como ahorrar de menos. En la media dona, el anillo de afuera reparte el medio círculo según la parte del ingreso de cada bloque y deja vacío lo no gastado; si el gasto supera el ingreso, se reparte según el total gastado. Las apps todavía no muestran «Datos hasta el …», la frase del mes, «Sin gastar» ni los avisos del Inicio (#136); los datos ya están en `GET /api/resumen/lectura`.
 - **Texto grande** (tamaños de accesibilidad en iPhone, escala de fuente 1,3 o más en Android): las barras ocupan todo el ancho y la media dona con su leyenda no se muestra; las barras llevan los mismos datos. El lector de pantalla no lee la dona.
 - **Detalle vacío** (`grupos` vacío): «Sin movimientos en {mes}».
 - **Movimientos, bloque vacío**: el recuadro conserva su encabezado y, al abrirlo, muestra «Sin movimientos».
@@ -79,10 +79,13 @@ Reglas de contrato:
 - Entrada: pestaña Inicio (y arranque con sesión válida); pestaña Movimientos; desde [Subir una cartola](subir-cartola.md) al terminar.
 - Salida: detalle de bloque (10), ingresos del mes, detalle de un movimiento manual (44), «Cómo ordenar tu mes» (05c), [Subir una cartola](subir-cartola.md) desde el estado vacío.
 
+## Pendiente en las apps
+
+- #136: mostrar «Datos hasta el …» (`datosHasta`), la frase del mes (`frase.texto`, redactada por el API en plata), «sin gastar» (`sinGastar`) y la cantidad en Desconocido (`cantidadDesconocido`), con una llamada a `GET /api/resumen/lectura` usando el mismo `periodo` que `GET /api/resumen`. Es un endpoint aparte porque las versiones de iOS instaladas rechazan campos nuevos en `/api/resumen` (#238).
+
 ## Pendiente en el API
 
 - Brecha 14 (#142): sobregiros marcados y fuera del cálculo (pantalla 47).
-- Brecha 15 (#136): «Datos hasta el …», frase del mes, «sin gastar» y cantidad en Desconocido.
 - Brecha 22 (#158): marcar un movimiento como ignorado (MOV-04).
 
 ## Notas por plataforma

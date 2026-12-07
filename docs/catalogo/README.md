@@ -118,7 +118,6 @@ Lo que las pantallas necesitan y el contrato o el servidor aún no ofrecen. Ning
 | 9 | Orden de las listas sin documentar: `GET /api/ingestas` entrega la más reciente primero y `GET /api/categorias` ordena por nombre. | Importaciones, Categorías | — |
 | 13 | Rechazo de estados de cuenta de tarjeta con código propio. | Subir cartola | #176 |
 | 14 | Confirmación de traspasos propios, devoluciones y sobregiros. | Subir cartola, Movimientos | #142 |
-| 15 | Datos del Inicio sin campo en el contrato: «Datos hasta el …» (VIS-04), frase del mes (VIS-03, VIS-17), lo que queda «sin gastar» y la cantidad de movimientos en Desconocido (MOV-05). | Inicio | #136 (por desglosar en el API) |
 | 17 | Exportar los datos en Excel o CSV (PRI-04). | Cuenta | #144 |
 | 18 | Cerrar sesión en todos los dispositivos (AUTH-06). | Cuenta | #146 |
 | 20 | Coincidencia de patrones sin distinguir tildes y desempate por largo (CLA-12, CLA-14). | Categorías, Subir cartola | #129 |
