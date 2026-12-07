@@ -957,12 +957,12 @@ jobs:
           unzip -q xcodegen.zip
           echo "${RUNNER_TEMP}/xcodegen/bin" >> "$GITHUB_PATH"
 
-      # xcodebuild boots the simulator only when the tests start, after about 7
-      # minutes of build. The first launch then lands on a simulator that is
-      # still starting up: the first test of a shard takes two to three times
-      # longer than the rest and sometimes fails to launch the app on both
-      # attempts. Booting here and waiting until the boot completes gives the
-      # simulator the whole build to settle.
+      # The first test of a shard sometimes fails to launch the app on both
+      # attempts (#332). On the hosted runner the simulator takes 2 to 4 minutes
+      # to boot, so this step boots it before the build instead of leaving it to
+      # the start of the tests. It is a mitigation under test, not a confirmed
+      # fix: in the first run with this step the first test was still slower
+      # than the rest in two of the three shards.
       - name: Boot the simulator
         timeout-minutes: 10
         run: |
