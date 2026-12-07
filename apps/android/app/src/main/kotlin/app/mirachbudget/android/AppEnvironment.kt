@@ -13,6 +13,9 @@ import app.mirachbudget.android.core.session.AndroidSessionStorage
 import app.mirachbudget.android.core.session.SessionController
 import app.mirachbudget.android.core.session.SessionStore
 import app.mirachbudget.android.core.share.SharedCartolaInbox
+import app.mirachbudget.android.features.onboarding.OnboardingGate
+import app.mirachbudget.android.features.onboarding.OnboardingSeenStore
+import app.mirachbudget.android.features.onboarding.PreferencesOnboardingSeenStore
 
 /** Composition root: decides which concrete dependencies the app uses. */
 object AppEnvironment {
@@ -29,6 +32,8 @@ object AppEnvironment {
         val staging: CartolaStaging,
         /** A statement shared from another app, waiting for sign-in or the upload flow (S2). */
         val sharedCartola: SharedCartolaInbox = SharedCartolaInbox(),
+        /** Whether the signed-in account starts with the first-use onboarding. */
+        val onboarding: OnboardingGate,
     )
 
     fun make(
@@ -38,6 +43,9 @@ object AppEnvironment {
         googleWebClientId: String = AppConfiguration.googleWebClientId,
         debug: Boolean = BuildConfig.DEBUG,
         store: SessionStore = AndroidSessionStorage.create(context),
+        onboardingStore: OnboardingSeenStore = PreferencesOnboardingSeenStore(
+            context.getSharedPreferences(PreferencesOnboardingSeenStore.FILE, Context.MODE_PRIVATE),
+        ),
     ): Dependencies {
         val problem = ConfigurationCheck.problem(apiKey)
         // Debug builds say what to fix; Release shows only the generic error screen.
@@ -60,6 +68,6 @@ object AppEnvironment {
         relay.connect(session::sessionExpired)
         // A copy left by a previous run (process killed mid-upload) is never reused.
         val staging = CartolaStaging(File(context.cacheDir, "cartolas")).also { it.purgeAll() }
-        return Dependencies(api, session, googleWebClientId, problem, staging)
+        return Dependencies(api, session, googleWebClientId, problem, staging, onboarding = OnboardingGate(api, onboardingStore))
     }
 }
