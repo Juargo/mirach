@@ -71,4 +71,4 @@ Decidido el 07-12-2026 (#133). El API no guarda «onboarding completado»; eso q
 
 - iPhone: «Iniciar sesión con Apple» usa `AuthenticationServices`. Apple entrega el nombre solo la primera vez: hay que enviarlo en ese primer `POST`; si ese intento falla antes de llegar al API, el nombre se pierde y la persona lo corrige después. El correo puede ser un reenvío privado de Apple. El `nonce` se genera por intento. «Continuar con Google» usa Google Sign-In con el cliente OAuth iOS (`GIDClientID` en `project.yml`, el mismo valor que `GOOGLE_CLIENT_ID_IOS` en el API); la app cierra la sesión de Google apenas obtiene el `idToken`. Los botones de Apple y Google tienen igual jerarquía visual.
 - iPhone: «visto» se guarda en un archivo de Application Support, no en `UserDefaults`, porque el manifiesto de privacidad no declara APIs con motivo requerido.
-- Android: Google con Credential Manager; no se ofrece Apple (ADR-006). El onboarding todavía no está implementado (#133).
+- Android: Google con Credential Manager; no se ofrece Apple (ADR-006). «Visto» se guarda en las preferencias `onboarding`. El progreso del onboarding va en la barra superior, con la flecha de volver.

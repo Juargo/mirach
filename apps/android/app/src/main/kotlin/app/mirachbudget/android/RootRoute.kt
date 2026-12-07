@@ -37,6 +37,9 @@ import app.mirachbudget.android.features.resumen.ResumenRoute
 import app.mirachbudget.android.features.resumen.ResumenViewModel
 import app.mirachbudget.android.features.shell.ShellTab
 import app.mirachbudget.android.features.shell.SignedInShell
+import app.mirachbudget.android.features.onboarding.OnboardingCheckingScreen
+import app.mirachbudget.android.features.onboarding.OnboardingGate
+import app.mirachbudget.android.features.onboarding.OnboardingRoute
 import app.mirachbudget.android.features.signin.SignInRoute
 import app.mirachbudget.android.features.signin.SignInViewModel
 import app.mirachbudget.android.features.version.ApiVersionState
@@ -74,7 +77,11 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
             val viewModel = viewModel<SignInViewModel>(
                 factory = viewModelFactory {
                     initializer {
-                        SignInViewModel(dependencies.api, session, googleConfigured = dependencies.googleWebClientId.isNotBlank())
+                        SignInViewModel(
+                            dependencies.api, session,
+                            googleConfigured = dependencies.googleWebClientId.isNotBlank(),
+                            onAccountCreated = dependencies.onboarding::accountCreatedHere,
+                        )
                     }
                 },
             )
@@ -188,67 +195,83 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
                     }
                 }
             }
-            SignedInShell(
-                tabs = listOf(
-                    ShellTab("resumen", "Resumen") {
-                        val categoria = resumenCategoria
-                        if (categoria != null) {
-                            DetalleCategoriaRoute(
-                                api = dependencies.api,
-                                categoriaId = categoria,
-                                onBack = { resumenCategoria = null },
-                                onChange = { catalogRevision++; categoriasRevision++ },
-                            )
-                        } else {
-                            // Keeps the open bucket detail while a category detail covers it.
-                            resumenStates.SaveableStateProvider("resumen") {
-                                ResumenRoute(
-                                    viewModel = resumenViewModel,
-                                    version = (version as? ApiVersionState.Loaded)?.info,
-                                    onUploadStatement = { selectedTab = "subir" },
-                                    detalleBucketViewModel = { bucket, periodo, onReclassified ->
-                                        DetalleBucketViewModel(dependencies.api, bucket, periodo) {
-                                            onReclassified()
-                                            categoriasRevision++
-                                        }
-                                    },
-                                    onOpenCategory = { resumenCategoria = it },
-                                    catalogRevision = catalogRevision,
+            // The first-use onboarding (PER-01) comes before the tabs for an account that needs it.
+            val onboarding = dependencies.onboarding
+            val onboardingPhase by remember(userId) { onboarding.phase(userId) }
+                .collectAsStateWithLifecycle(onboarding.currentPhase(userId))
+            LaunchedEffect(userId) { onboarding.evaluate(userId) }
+            when (onboardingPhase) {
+                OnboardingGate.Phase.Checking -> OnboardingCheckingScreen()
+                OnboardingGate.Phase.Needed -> OnboardingRoute(
+                    api = dependencies.api,
+                    userId = userId,
+                    onFinish = { uploadStatement ->
+                        if (uploadStatement) selectedTab = "subir"
+                        onboarding.finish(userId)
+                    },
+                )
+                OnboardingGate.Phase.NotNeeded -> SignedInShell(
+                    tabs = listOf(
+                        ShellTab("resumen", "Resumen") {
+                            val categoria = resumenCategoria
+                            if (categoria != null) {
+                                DetalleCategoriaRoute(
+                                    api = dependencies.api,
+                                    categoriaId = categoria,
+                                    onBack = { resumenCategoria = null },
+                                    onChange = { catalogRevision++; categoriasRevision++ },
                                 )
+                            } else {
+                                // Keeps the open bucket detail while a category detail covers it.
+                                resumenStates.SaveableStateProvider("resumen") {
+                                    ResumenRoute(
+                                        viewModel = resumenViewModel,
+                                        version = (version as? ApiVersionState.Loaded)?.info,
+                                        onUploadStatement = { selectedTab = "subir" },
+                                        detalleBucketViewModel = { bucket, periodo, onReclassified ->
+                                            DetalleBucketViewModel(dependencies.api, bucket, periodo) {
+                                                onReclassified()
+                                                categoriasRevision++
+                                            }
+                                        },
+                                        onOpenCategory = { resumenCategoria = it },
+                                        catalogRevision = catalogRevision,
+                                    )
+                                }
                             }
-                        }
-                    },
-                    ShellTab("movimientos", MovimientosMessages.TITLE) {
-                        MovimientosRoute(movimientosViewModel)
-                    },
-                    ShellTab("subir", "Subir") {
-                        SubirCartolaRoute(
-                            subirViewModel,
-                            onShowResumen = { selectedTab = "resumen" },
-                            cartolasSubidasViewModel = { onChange -> CartolasSubidasViewModel(dependencies.api, onChange) },
-                            onCartolaDeleted = { cartolasDeleted++ },
-                        )
-                    },
-                    ShellTab("categorias", "Categorías") {
-                        CategoriasRoute(
-                            api = dependencies.api,
-                            userId = userId,
-                            onChange = { catalogRevision++; categoriasRevision++ },
-                            catalogRevision = categoriasRevision,
-                        )
-                    },
-                    ShellTab("perfil", "Perfil") {
-                        PerfilRoute(
-                            perfilViewModel,
-                            api = dependencies.api,
-                            googleWebClientId = dependencies.googleWebClientId,
-                            onPresupuestoChanged = { perfilRevision++ },
-                        )
-                    },
-                ),
-                selectedId = selectedTab,
-                onSelect = { selectedTab = it },
-            )
+                        },
+                        ShellTab("movimientos", MovimientosMessages.TITLE) {
+                            MovimientosRoute(movimientosViewModel)
+                        },
+                        ShellTab("subir", "Subir") {
+                            SubirCartolaRoute(
+                                subirViewModel,
+                                onShowResumen = { selectedTab = "resumen" },
+                                cartolasSubidasViewModel = { onChange -> CartolasSubidasViewModel(dependencies.api, onChange) },
+                                onCartolaDeleted = { cartolasDeleted++ },
+                            )
+                        },
+                        ShellTab("categorias", "Categorías") {
+                            CategoriasRoute(
+                                api = dependencies.api,
+                                userId = userId,
+                                onChange = { catalogRevision++; categoriasRevision++ },
+                                catalogRevision = categoriasRevision,
+                            )
+                        },
+                        ShellTab("perfil", "Perfil") {
+                            PerfilRoute(
+                                perfilViewModel,
+                                api = dependencies.api,
+                                googleWebClientId = dependencies.googleWebClientId,
+                                onPresupuestoChanged = { perfilRevision++ },
+                            )
+                        },
+                    ),
+                    selectedId = selectedTab,
+                    onSelect = { selectedTab = it },
+                )
+            }
         }
         Phase.ConnectionFailed -> ConnectionFailedScreen(onRetry = { retry++ })
         Phase.Misconfigured -> ConfigurationErrorScreen()
