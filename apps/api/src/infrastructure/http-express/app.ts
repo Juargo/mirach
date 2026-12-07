@@ -9,6 +9,7 @@ import { createRequestLoggerMiddleware } from './middleware/request-logger.middl
 import { sessionMiddleware } from './middleware/session.middleware';
 import { createPinoLogger } from '../logging/pino-logger';
 import { registrarResumen } from './routes/resumen.routes';
+import { registrarLecturaMes } from './routes/lectura-mes.routes';
 import {
   registrarBuckets,
   registrarBucketDetalleMes,
@@ -241,6 +242,7 @@ export function createApp(container: Container, env: Env): Express {
   protectedApi.get(
     [
       '/resumen',
+      '/resumen/lectura',
       '/resumen/semaforo',
       '/buckets/:bucket',
       '/buckets/:bucket/detalle',
@@ -261,6 +263,7 @@ export function createApp(container: Container, env: Env): Express {
     container.calcularResumenAnual,
     container.obtenerSemaforoDetalle,
   );
+  registrarLecturaMes(protectedApi, container.obtenerLecturaMes);
   registrarBuckets(protectedApi, container.obtenerDetalleBucket);
   registrarBucketDetalleMes(protectedApi, container.obtenerDetalleBucketMes);
   registrarIngresosMes(protectedApi, container.obtenerIngresosMes);
