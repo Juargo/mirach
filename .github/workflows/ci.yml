@@ -957,6 +957,23 @@ jobs:
           unzip -q xcodegen.zip
           echo "${RUNNER_TEMP}/xcodegen/bin" >> "$GITHUB_PATH"
 
+      # The first test of a shard sometimes fails to launch the app on both
+      # attempts (#332). On the hosted runner the simulator takes 2 to 4 minutes
+      # to boot, so this step boots it before the build instead of leaving it to
+      # the start of the tests. It is a mitigation under test, not a confirmed
+      # fix: in the first run with this step the first test was still slower
+      # than the rest in two of the three shards.
+      - name: Boot the simulator
+        timeout-minutes: 10
+        run: |
+          # Pick the first available iPhone simulator instead of hardcoding a
+          # device name that changes with every image.
+          udid="$(xcrun simctl list devices available iPhone -j \
+            | jq -r '[.devices[][] | select(.isAvailable)][0].udid')"
+          test -n "$udid" && test "$udid" != null
+          xcrun simctl bootstatus "$udid" -b
+          echo "SIMULATOR_UDID=${udid}" >> "$GITHUB_ENV"
+
       - name: Generate the Xcode project
         run: |
           cp Config/Secrets.example.xcconfig Config/Secrets.xcconfig
@@ -972,11 +989,9 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           set -o pipefail
-          # Pick the first available iPhone simulator instead of hardcoding a
-          # device name that changes with every image.
-          udid="$(xcrun simctl list devices available iPhone -j \
-            | jq -r '[.devices[][] | select(.isAvailable)][0].udid')"
-          test -n "$udid" && test "$udid" != null
+          # The simulator booted in the step above.
+          udid="${SIMULATOR_UDID}"
+          test -n "$udid"
           only=()
           while IFS= read -r arg; do only+=("$arg"); done \
             < <(node scripts/ui-test-shard.mjs "$SHARD" 3)
