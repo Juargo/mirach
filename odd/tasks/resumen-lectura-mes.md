@@ -47,4 +47,5 @@ Objective: expose the month home data the summary lacks (VIS-03, VIS-04, VIS-17,
 - **L7** (2026-12-07) Checks on 877202bc: `pnpm api test` 350 files, 4036 tests pass; `lint:ci` 0 errors; `tsc` clean; `openapi:check`, `env:example:check` and `build` pass. Integration and e2e not run.
 - **L8** (2026-12-07) RDD is off (global), so no native review. `review assess` failed as unassessable (untracked file); no tier recorded.
 - **L9** (2026-12-07) Independent verifier (item 2): guard PASS, no blockers. S1-S9 PASS, S10 and S11 not verified by it (integration test not run; doc wording not read). Its note: `cantidadDesconocido` and `datosHasta` are covered only by the integration spec.
-- **Next step**: run `pnpm api test:integration -- lectura-mes` with the user's permission; then push and PR are the user's call. The app side is #136.
+- **L10** (2026-12-07) The local integration run was blocked by the auto mode classifier (destructive DB action), not by the SSH session. User: "Avancemos sin ese test local". CI runs `pnpm api test:integration` against an ephemeral Postgres (`.github/workflows/ci.yml:382`), so S10 is verified by the PR's CI.
+- **Next step**: push and PR are the user's call; S10 closes when the PR's integration job passes. The app side is #136.
