@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The signed-in area: the tab bar of the catalog (Resumen, Movimientos, Subir, Categorías, Perfil).
+/// The signed-in area: the first-use onboarding for an account that needs it, then the tab bar of
+/// the catalog (Resumen, Movimientos, Subir, Categorías, Perfil).
 struct SignedInView: View {
     enum Tab: Hashable { case resumen, movimientos, subir, categorias, perfil }
 
@@ -25,6 +26,26 @@ struct SignedInView: View {
     }
 
     var body: some View {
+        Group {
+            switch environment.onboarding.phase(for: userId) {
+            case .checking:
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.Mirach.Base.background.ignoresSafeArea(.all))
+                    .accessibilityIdentifier("signedin.checking")
+            case .needed:
+                OnboardingView(api: environment.api) { exit in
+                    if exit == .uploadStatement { selection = .subir }
+                    environment.onboarding.finish(userId: userId)
+                }
+            case .notNeeded:
+                tabs
+            }
+        }
+        .task { await environment.onboarding.evaluate(userId: userId) }
+    }
+
+    private var tabs: some View {
         TabView(selection: $selection) {
             ResumenView(
                 api: environment.api,

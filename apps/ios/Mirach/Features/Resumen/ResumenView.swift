@@ -123,10 +123,19 @@ struct ResumenView: View {
                 select: { periodo in Task { await viewModel.select(periodo) } },
                 titleFont: .mirach(.cuerpoDestacado)
             )
+            let reading = ResumenPresentation.reading(for: mes, lectura: viewModel.lectura)
+            if let datosHasta = reading.datosHasta {
+                Text(datosHasta)
+                    .mirachText(.etiqueta)
+                    .foregroundStyle(Color.Mirach.Base.mutedForeground)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("resumen.datosHasta")
+            }
             if mes.sinIngreso {
                 EmptyMonth(onUpload: onUploadStatement)
             } else {
-                ResumenContent(mes: mes)
+                ResumenContent(mes: mes, reading: reading)
             }
         }
     }

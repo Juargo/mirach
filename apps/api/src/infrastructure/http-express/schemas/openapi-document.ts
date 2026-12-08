@@ -10,6 +10,7 @@ import {
 
 import { versionResponseSchema } from './version.schema';
 import { resumenQuerySchema, resumenResponseSchema } from './resumen.schema';
+import { lecturaMesResponseSchema } from './lectura-mes.schema';
 import {
   semaforoDetalleQuerySchema,
   semaforoDetalleResponseSchema,
@@ -204,6 +205,33 @@ const resumenOperation: ZodOpenApiOperationObject = {
       description: 'Monthly resumen for the resolved period.',
       content: {
         'application/json': { schema: resumenResponseSchema },
+      },
+    },
+    '400': {
+      description:
+        'Invalid periodo — either a transport-shape mismatch or a malformed YYYY-MM value (domain-level, PeriodoMes VO).',
+    },
+  },
+};
+
+const lecturaMesOperation: ZodOpenApiOperationObject = {
+  summary: 'Month reading for the home screen',
+  description:
+    'Authenticated endpoint with what the home screen says about a month beyond its 50/30/20 figures (issue #326): ' +
+    'the date of the last movement (VIS-04), what is left unspent, how many movements sit in "Desconocido" (MOV-05) ' +
+    'and the phrase of the month, worded by the API in money (VIS-03, VIS-17). ' +
+    'It resolves `periodo` exactly as `GET /api/resumen`, so both describe the same month for the same request. ' +
+    'Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).',
+  requestParams: {
+    query: resumenQuerySchema,
+  },
+  responses: {
+    '403': respuesta403MesOculto,
+    '401': respuesta401Protegida,
+    '200': {
+      description: 'Month reading for the resolved period.',
+      content: {
+        'application/json': { schema: lecturaMesResponseSchema },
       },
     },
     '400': {
@@ -2232,6 +2260,7 @@ const paths: ZodOpenApiPathsObject = {
   '/version': { get: versionOperation },
   '/api/resumen': { get: resumenOperation },
   '/api/resumen/anual': { get: resumenAnualOperation },
+  '/api/resumen/lectura': { get: lecturaMesOperation },
   '/api/movimientos': {
     get: movimientosOperation,
     post: registrarMovimientoManualOperation,
@@ -2324,18 +2353,31 @@ export function listNullInNullableEnums<T>(node: T): T {
 
 export function buildOpenApiDocument() {
   return listNullInNullableEnums(
-    createDocument({
-      // 3.0.x on purpose: Apple's swift-openapi-generator (apps/ios) drops properties
-      // written as 3.1 `anyOf: [T, {type: "null"}]`, while 3.0 renders them as
-      // `nullable: true`, which it supports. See apps/ios/README.md.
-      openapi: '3.0.3',
-      info: {
-        title: 'MoneyDiary API',
-        version: pkg.version,
-        description:
-          'HTTP contract for the MoneyDiary Express API, sourced from Zod schemas (ADR-011 amend).',
+    createDocument(
+      {
+        // 3.0.x on purpose: Apple's swift-openapi-generator (apps/ios) drops properties
+        // written as 3.1 `anyOf: [T, {type: "null"}]`, while 3.0 renders them as
+        // `nullable: true`, which it supports. See apps/ios/README.md.
+        openapi: '3.0.3',
+        info: {
+          title: 'MoneyDiary API',
+          version: pkg.version,
+          description:
+            'HTTP contract for the MoneyDiary Express API, sourced from Zod schemas (ADR-011 amend).',
+        },
+        paths,
       },
-      paths,
-    }),
+      {
+        // zod-openapi closes every response object with `additionalProperties: false`,
+        // and the Swift generator turns that into a guard that rejects any key the
+        // installed build does not know. Responses stay open so a new field is additive
+        // (ADR-005, #238); request bodies keep the closure only where `.strict()` asks for it.
+        override: ({ jsonSchema, io }) => {
+          if (io === 'output' && jsonSchema.additionalProperties === false) {
+            delete jsonSchema.additionalProperties;
+          }
+        },
+      },
+    ),
   );
 }

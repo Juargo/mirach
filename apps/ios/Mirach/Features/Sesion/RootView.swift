@@ -28,7 +28,8 @@ struct RootView: View {
                 SignInView(
                     viewModel: SignInViewModel(
                         api: environment.api, session: environment.session,
-                        googleSignIn: environment.googleSignIn
+                        googleSignIn: environment.googleSignIn,
+                        onAccountCreated: { environment.onboarding.accountCreatedHere(userId: $0) }
                     ),
                     notice: environment.session.signedOutNotice
                 )

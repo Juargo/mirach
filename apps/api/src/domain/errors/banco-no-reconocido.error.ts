@@ -9,7 +9,7 @@ export class BancoNoReconocidoError extends Error {
   constructor(nombreArchivo: string) {
     super(
       `No se pudo identificar el banco emisor del archivo "${nombreArchivo}". ` +
-        `Bancos soportados: Banco de Chile, BancoEstado, BCI, Santander.`,
+        `Bancos soportados: Banco de Chile, BancoEstado, BCI, Santander, Itaú.`,
     );
     this.name = 'BancoNoReconocidoError';
   }

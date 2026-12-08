@@ -8,6 +8,7 @@ import app.mirachbudget.android.core.networking.Bucket
 import app.mirachbudget.android.core.networking.BucketResumen
 import app.mirachbudget.android.core.networking.EstadoSemaforo
 import app.mirachbudget.android.core.networking.FuenteIngreso
+import app.mirachbudget.android.core.networking.LecturaMes
 import app.mirachbudget.android.core.networking.ResumenMes
 
 /** Labels come from the design tokens, never hand-typed, so the 30% bucket cannot drift from its official name. */
@@ -58,3 +59,18 @@ fun ResumenMes.incomeRowText(): String = "${Format.money(totalIngreso)} · ${fue
 
 /** What TalkBack reads for the income row; a negative amount is money going out, never "income". */
 fun ResumenMes.incomeRowDescription(): String = "$INCOME_LABEL. ${Format.spokenIncome(totalIngreso)}, ${fuenteIngreso.word}"
+
+/** The month reading to show: never for an empty month (it keeps only its empty state). */
+fun readingToShow(mes: ResumenMes, lectura: LecturaMes?): LecturaMes? = lectura.takeUnless { mes.sinIngreso }
+
+/** «Datos hasta el 18 de octubre»; null (hidden) without a date. */
+fun LecturaMes.datosHastaText(): String? = datosHasta?.let { "Datos hasta el ${Format.dayMonth(it)}" }
+
+const val SIN_GASTAR_LABEL = "Sin gastar"
+
+/** The «Sin gastar» row: [description] is what TalkBack reads, the same words as the screen. */
+data class SinGastarRow(val label: String, val value: String) {
+    val description: String get() = "$label $value"
+}
+
+fun LecturaMes.sinGastarRow(): SinGastarRow? = sinGastar?.let { SinGastarRow(SIN_GASTAR_LABEL, Format.money(it)) }

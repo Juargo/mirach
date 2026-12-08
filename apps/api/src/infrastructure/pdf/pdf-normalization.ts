@@ -5,6 +5,7 @@ import {
   FormatoFechaPdf,
 } from './strategies/estructura-pdf-banco';
 import { parsearMontoPdf } from './parse-monto';
+import { MESES_ES } from './meses-es';
 import { inferirAnios } from '../../application/services/inferir-anio';
 import { Transaccion } from '../../domain/value-objects/transaccion';
 import { Result } from '../../shared/result';
@@ -19,22 +20,6 @@ interface FechaFilaParseada {
   /** Presente solo si el formato trae el año explícito por fila (BCI, 'DD/MM/YYYY'). */
   readonly anio: number | undefined;
 }
-
-/** Meses abreviados en español (BancoEstado, formato 'DD/Mmm' — ej. "02/Abr"). */
-const MESES_ES: Readonly<Record<string, number>> = {
-  ene: 1,
-  feb: 2,
-  mar: 3,
-  abr: 4,
-  may: 5,
-  jun: 6,
-  jul: 7,
-  ago: 8,
-  sep: 9,
-  oct: 10,
-  nov: 11,
-  dic: 12,
-};
 
 /**
  * Token "con forma de monto" que cayó fuera de `rangosX` (columna Saldo,

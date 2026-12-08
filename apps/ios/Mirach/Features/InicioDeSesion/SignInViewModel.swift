@@ -55,6 +55,9 @@ final class SignInViewModel {
     private let session: SessionController
     private let makeNonce: @Sendable () -> String
     private let googleSignIn: (any GoogleSignInLauncher)?
+    /// Told the user id of an account this screen just created with "Continuar sin cuenta", so
+    /// the first-use onboarding knows it is new without asking the server.
+    private let onAccountCreated: @MainActor (String) -> Void
     /// The raw nonce of the attempt in progress. Single-use: cleared when the attempt ends.
     private var pendingNonce: String?
 
@@ -62,12 +65,14 @@ final class SignInViewModel {
         api: any MirachAPI,
         session: SessionController,
         makeNonce: @escaping @Sendable () -> String = AppleNonce.random,
-        googleSignIn: (any GoogleSignInLauncher)? = nil
+        googleSignIn: (any GoogleSignInLauncher)? = nil,
+        onAccountCreated: @escaping @MainActor (String) -> Void = { _ in }
     ) {
         self.api = api
         self.session = session
         self.makeNonce = makeNonce
         self.googleSignIn = googleSignIn
+        self.onAccountCreated = onAccountCreated
     }
 
     func loadProviders() async {
@@ -190,6 +195,8 @@ final class SignInViewModel {
             }
             return
         }
+        // Before the session is stored: the signed-in area reads it as soon as it appears.
+        onAccountCreated(newSession.userId)
         store(newSession)
         if state == .ready, previous == .noProviders { state = .noProviders }
     }

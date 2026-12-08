@@ -123,9 +123,9 @@ private fun PerfilPresupuestoScreen(viewModel: PerfilPresupuestoViewModel, onBac
     }
 }
 
-/** One selectable card: a single element for a screen reader, with a decorative bar. */
+/** One selectable card: a single element for a screen reader, with a decorative bar. Shared with the onboarding. */
 @Composable
-private fun ProfileCard(card: PerfilCard, selected: Boolean, onSelect: () -> Unit) {
+internal fun ProfileCard(card: PerfilCard, selected: Boolean, onSelect: () -> Unit) {
     val colors = MirachTheme.colors
     val stroke = if (selected) BorderStroke(2.dp, colors.base.primary) else BorderStroke(1.dp, colors.base.border)
     Column(

@@ -53,6 +53,9 @@ overrides:
 
   # GHSA-ph9p-34f9-6g65 — path traversal vía symlink (high). Transitivo.
   tmp: '>=0.2.6 <0.3.0'
+  # GHSA-2756-j7rr-9464 — Zip Slip: escritura de archivos fuera del destino
+  # al extraer (high). Transitivo de exceljs > unzipper.
+  unzipper: '>=0.12.4 <0.13.0'
   # GHSA-hmw2-7cc7-3qxx — CRLF injection en el nombre de campo (high).
   form-data: '>=4.0.6 <5.0.0'
   # GHSA-88fw-hqm2-52qc — CORS refleja cualquier Origin con credenciales (high).

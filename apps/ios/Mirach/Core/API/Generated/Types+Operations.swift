@@ -4500,31 +4500,6 @@ internal enum Operations {
                                 case tipo
                                 case version
                             }
-                            internal init(from decoder: any Swift.Decoder) throws {
-                                let container = try decoder.container(keyedBy: CodingKeys.self)
-                                self.aceptadoEn = try container.decode(
-                                    Swift.String.self,
-                                    forKey: .aceptadoEn
-                                )
-                                self.revocadoEn = try container.decodeIfPresent(
-                                    Swift.String.self,
-                                    forKey: .revocadoEn
-                                )
-                                self.tipo = try container.decode(
-                                    Operations.get_sol_api_sol_consentimientos.Output.Ok.Body.jsonPayload.consentimientosPayloadPayload.tipoPayload.self,
-                                    forKey: .tipo
-                                )
-                                self.version = try container.decode(
-                                    Swift.String.self,
-                                    forKey: .version
-                                )
-                                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                                    "aceptadoEn",
-                                    "revocadoEn",
-                                    "tipo",
-                                    "version"
-                                ])
-                            }
                         }
                         /// Every consent of the session user, newest first. Revoked ones stay as history.
                         ///
@@ -4543,16 +4518,6 @@ internal enum Operations {
                         }
                         internal enum CodingKeys: String, CodingKey {
                             case consentimientos
-                        }
-                        internal init(from decoder: any Swift.Decoder) throws {
-                            let container = try decoder.container(keyedBy: CodingKeys.self)
-                            self.consentimientos = try container.decode(
-                                Operations.get_sol_api_sol_consentimientos.Output.Ok.Body.jsonPayload.consentimientosPayload.self,
-                                forKey: .consentimientos
-                            )
-                            try decoder.ensureNoAdditionalProperties(knownKeys: [
-                                "consentimientos"
-                            ])
                         }
                     }
                     /// - Remark: Generated from `#/paths/api/consentimientos/GET/responses/200/content/application\/json`.
@@ -4822,31 +4787,6 @@ internal enum Operations {
                             case revocadoEn
                             case tipo
                             case version
-                        }
-                        internal init(from decoder: any Swift.Decoder) throws {
-                            let container = try decoder.container(keyedBy: CodingKeys.self)
-                            self.aceptadoEn = try container.decode(
-                                Swift.String.self,
-                                forKey: .aceptadoEn
-                            )
-                            self.revocadoEn = try container.decodeIfPresent(
-                                Swift.String.self,
-                                forKey: .revocadoEn
-                            )
-                            self.tipo = try container.decode(
-                                Operations.post_sol_api_sol_consentimientos.Output.Created.Body.jsonPayload.tipoPayload.self,
-                                forKey: .tipo
-                            )
-                            self.version = try container.decode(
-                                Swift.String.self,
-                                forKey: .version
-                            )
-                            try decoder.ensureNoAdditionalProperties(knownKeys: [
-                                "aceptadoEn",
-                                "revocadoEn",
-                                "tipo",
-                                "version"
-                            ])
                         }
                     }
                     /// - Remark: Generated from `#/paths/api/consentimientos/POST/responses/201/content/application\/json`.
@@ -13501,6 +13441,275 @@ internal enum Operations {
             /// - Throws: An error if `self` is not `.forbidden`.
             /// - SeeAlso: `.forbidden`.
             internal var forbidden: Operations.get_sol_api_sol_resumen_sol_anual.Output.Forbidden {
+                get throws {
+                    switch self {
+                    case let .forbidden(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "forbidden",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        internal enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            internal init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            internal var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            internal static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
+    /// Month reading for the home screen
+    ///
+    /// Authenticated endpoint with what the home screen says about a month beyond its 50/30/20 figures (issue #326): the date of the last movement (VIS-04), what is left unspent, how many movements sit in "Desconocido" (MOV-05) and the phrase of the month, worded by the API in money (VIS-03, VIS-17). It resolves `periodo` exactly as `GET /api/resumen`, so both describe the same month for the same request. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `GET /api/resumen/lectura`.
+    /// - Remark: Generated from `#/paths//api/resumen/lectura/get`.
+    internal enum get_sol_api_sol_resumen_sol_lectura {
+        internal static let id: Swift.String = "get/api/resumen/lectura"
+        internal struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/api/resumen/lectura/GET/query`.
+            internal struct Query: Sendable, Hashable {
+                /// Month period, format YYYY-MM (e.g. 2026-07). Absent defaults to the latest month with at least one transaction for this user, falling back to the current month when the user has none (issue #747). Format is validated by the domain, not this schema.
+                ///
+                /// - Remark: Generated from `#/paths/api/resumen/lectura/GET/query/periodo`.
+                internal var periodo: Swift.String?
+                /// Creates a new `Query`.
+                ///
+                /// - Parameters:
+                ///   - periodo: Month period, format YYYY-MM (e.g. 2026-07). Absent defaults to the latest month with at least one transaction for this user, falling back to the current month when the user has none (issue #747). Format is validated by the domain, not this schema.
+                internal init(periodo: Swift.String? = nil) {
+                    self.periodo = periodo
+                }
+            }
+            internal var query: Operations.get_sol_api_sol_resumen_sol_lectura.Input.Query
+            /// - Remark: Generated from `#/paths/api/resumen/lectura/GET/header`.
+            internal struct Headers: Sendable, Hashable {
+                internal var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.get_sol_api_sol_resumen_sol_lectura.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                internal init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.get_sol_api_sol_resumen_sol_lectura.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            internal var headers: Operations.get_sol_api_sol_resumen_sol_lectura.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - query:
+            ///   - headers:
+            internal init(
+                query: Operations.get_sol_api_sol_resumen_sol_lectura.Input.Query = .init(),
+                headers: Operations.get_sol_api_sol_resumen_sol_lectura.Input.Headers = .init()
+            ) {
+                self.query = query
+                self.headers = headers
+            }
+        }
+        internal enum Output: Sendable, Hashable {
+            internal struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/resumen/lectura/GET/responses/200/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/resumen/lectura/GET/responses/200/content/application\/json`.
+                    case json(Components.Schemas.LecturaMesResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.LecturaMesResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.get_sol_api_sol_resumen_sol_lectura.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.get_sol_api_sol_resumen_sol_lectura.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// Month reading for the resolved period.
+            ///
+            /// - Remark: Generated from `#/paths//api/resumen/lectura/get/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.get_sol_api_sol_resumen_sol_lectura.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            internal var ok: Operations.get_sol_api_sol_resumen_sol_lectura.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            internal struct BadRequest: Sendable, Hashable {
+                /// Creates a new `BadRequest`.
+                internal init() {}
+            }
+            /// Invalid periodo — either a transport-shape mismatch or a malformed YYYY-MM value (domain-level, PeriodoMes VO).
+            ///
+            /// - Remark: Generated from `#/paths//api/resumen/lectura/get/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Operations.get_sol_api_sol_resumen_sol_lectura.Output.BadRequest)
+            /// Invalid periodo — either a transport-shape mismatch or a malformed YYYY-MM value (domain-level, PeriodoMes VO).
+            ///
+            /// - Remark: Generated from `#/paths//api/resumen/lectura/get/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            internal static var badRequest: Self {
+                .badRequest(.init())
+            }
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            internal var badRequest: Operations.get_sol_api_sol_resumen_sol_lectura.Output.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            internal struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/resumen/lectura/GET/responses/401/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/resumen/lectura/GET/responses/401/content/application\/json`.
+                    case json(Components.Schemas.UnauthorizedResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.UnauthorizedResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.get_sol_api_sol_resumen_sol_lectura.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.get_sol_api_sol_resumen_sol_lectura.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+            ///
+            /// - Remark: Generated from `#/paths//api/resumen/lectura/get/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.get_sol_api_sol_resumen_sol_lectura.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            internal var unauthorized: Operations.get_sol_api_sol_resumen_sol_lectura.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            internal struct Forbidden: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/resumen/lectura/GET/responses/403/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/resumen/lectura/GET/responses/403/content/application\/json`.
+                    case json(Components.Schemas.PlanPlusRequeridoErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.PlanPlusRequeridoErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.get_sol_api_sol_resumen_sol_lectura.Output.Forbidden.Body
+                /// Creates a new `Forbidden`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.get_sol_api_sol_resumen_sol_lectura.Output.Forbidden.Body) {
+                    self.body = body
+                }
+            }
+            /// The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
+            ///
+            /// - Remark: Generated from `#/paths//api/resumen/lectura/get/responses/403`.
+            ///
+            /// HTTP response code: `403 forbidden`.
+            case forbidden(Operations.get_sol_api_sol_resumen_sol_lectura.Output.Forbidden)
+            /// The associated value of the enum case if `self` is `.forbidden`.
+            ///
+            /// - Throws: An error if `self` is not `.forbidden`.
+            /// - SeeAlso: `.forbidden`.
+            internal var forbidden: Operations.get_sol_api_sol_resumen_sol_lectura.Output.Forbidden {
                 get throws {
                     switch self {
                     case let .forbidden(response):

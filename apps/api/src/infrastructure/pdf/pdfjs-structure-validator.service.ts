@@ -12,6 +12,7 @@ import { EstructuraPdfBanco } from './strategies/estructura-pdf-banco';
 import { BancoEstadoPdfStrategy } from './strategies/banco-estado.strategy';
 import { BancoChilePdfStrategy } from './strategies/banco-chile.strategy';
 import { SantanderPdfStrategy } from './strategies/santander.strategy';
+import { ItauPdfStrategy } from './strategies/itau.strategy';
 import { BciPdfStrategy } from './strategies/bci.strategy';
 
 /**
@@ -32,6 +33,7 @@ export class PdfjsStructureValidatorService implements IPdfStructureValidator {
       new BancoEstadoPdfStrategy(),
       new BancoChilePdfStrategy(),
       new SantanderPdfStrategy(),
+      new ItauPdfStrategy(),
       new BciPdfStrategy(),
     ];
     this.estructurasPorBanco = new Map(

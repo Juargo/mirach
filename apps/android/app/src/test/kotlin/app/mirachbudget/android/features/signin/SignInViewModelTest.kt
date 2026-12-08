@@ -351,6 +351,36 @@ class SignInViewModelTest {
     }
 
     @Test
+    fun onlyAnAccountCreatedWithoutSignInIsReportedAsNew() = runTest {
+        val created = mutableListOf<String>()
+        api.onCapabilities = { AuthCapabilities(googleLoginEnabled = true, passwordLoginEnabled = false) }
+        val vm = SignInViewModel(api, controller, googleConfigured = true, onAccountCreated = { created += it })
+        vm.loadProviders()
+
+        api.onAnonymous = { throw ApiException(500) }
+        vm.continueWithoutAccount()
+        assertTrue("a failed creation is not an account", created.isEmpty())
+
+        api.onAnonymous = { anonymous }
+        vm.continueWithoutAccount()
+        assertEquals(listOf("u-anon"), created)
+    }
+
+    @Test
+    fun signingInWithGoogleIsNotReportedAsANewAccount() = runTest {
+        val created = mutableListOf<String>()
+        api.onCapabilities = { AuthCapabilities(googleLoginEnabled = true, passwordLoginEnabled = false) }
+        val vm = SignInViewModel(api, controller, googleConfigured = true, onAccountCreated = { created += it })
+        vm.loadProviders()
+        api.onGoogle = { session }
+
+        vm.signInWithGoogle(FakeLauncher(GoogleSignInResult.Success("id-1")))
+
+        assertEquals(Phase.SignedIn("u-1"), controller.phase.value)
+        assertTrue(created.isEmpty())
+    }
+
+    @Test
     fun continuingWithoutAnAccountNeedsNoProvider() = runTest {
         val vm = loaded(google = false, password = false)
         assertEquals(SignInViewModel.Phase.NoProviders, vm.state.value.phase)

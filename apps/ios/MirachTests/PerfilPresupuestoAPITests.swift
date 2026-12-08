@@ -83,6 +83,47 @@ struct PerfilPresupuestoAPITests {
         #expect(expiry.tokens == ["tok-sent"])
     }
 
+    // MARK: declared income (onboarding, PER-02)
+
+    private func body(ingreso: String) -> String {
+        #"{"perfil":"50_30_20","metas":{"Necesidades":5000,"Deseos":3000,"Ahorro":2000},"diaCorte":1,"ingresoDeclarado":\#(ingreso)}"#
+    }
+
+    @Test func ingresoDeclaradoReadsTheAmountInWholePesosAndNilWhenNotDeclared() async throws {
+        let declared = FakeTransport.json(body(ingreso: #""1200000""#))
+        #expect(try await makeAPI(declared).ingresoDeclarado() == 1_200_000)
+        #expect(declared.requests.first?.method == .get)
+        #expect(declared.requests.first?.path == "/api/perfil/presupuesto")
+
+        let missing = FakeTransport.json(body(ingreso: "null"))
+        #expect(try await makeAPI(missing).ingresoDeclarado() == nil)
+    }
+
+    @Test func ingresoDeclaradoRefusesAMalformedAmountAndMapsA401() async {
+        let malformed = FakeTransport.json(body(ingreso: #""12.5""#))
+        await #expect(throws: DecodingError.self) { _ = try await makeAPI(malformed).ingresoDeclarado() }
+
+        let expiry = Expiry()
+        let unauthorized = FakeTransport.json(#"{"message":"x","code":"SESION_INVALIDA"}"#, status: .unauthorized)
+        await #expect(throws: APIError.sessionExpired) {
+            _ = try await makeAPI(unauthorized, expiry: expiry).ingresoDeclarado()
+        }
+        #expect(expiry.tokens == ["tok-sent"])
+    }
+
+    @Test func putWithAnIncomeSendsItAsADecimalStringNextToThePerfil() async throws {
+        let transport = FakeTransport.json(body(perfil: "65_20_15"))
+
+        let result = try await makeAPI(transport).guardarPerfilPresupuesto(.p65_20_15, ingresoDeclarado: 1_200_000)
+
+        #expect(result == .predefinido(.p65_20_15))
+        #expect(transport.requests.first?.method == .put)
+        #expect(transport.requests.first?.path == "/api/perfil/presupuesto")
+        let sent = try #require(transport.bodies.first)
+        let json = try #require(try JSONSerialization.jsonObject(with: Data(sent.utf8)) as? [String: String])
+        #expect(json == ["perfil": "65_20_15", "ingresoDeclarado": "1200000"])
+    }
+
     // MARK: existing behaviour that shares the touched code
 
     @Test func existingCallsKeepWorkingThroughTheStubAndTheDefaults() async throws {

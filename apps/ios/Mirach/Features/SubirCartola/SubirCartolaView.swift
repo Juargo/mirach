@@ -162,7 +162,7 @@ struct SubirCartolaView: View {
                     .mirachText(.titulo)
                     .foregroundStyle(Color.Mirach.Base.foreground)
                     .accessibilityAddTraits(.isHeader)
-                Text("Archivos .xlsx o .pdf de Banco de Chile, BancoEstado, BCI y Santander, de hasta 10 MB.")
+                Text("Archivos .xlsx o .pdf de Banco de Chile, BancoEstado, BCI y Santander, o .pdf de Itaú, de hasta 10 MB.")
                     .mirachText(.cuerpo)
                 Text("Primero verás una vista previa. Nada se guarda hasta que confirmes.")
                     .mirachText(.cuerpo)

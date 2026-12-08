@@ -27,6 +27,7 @@ describe('PdfjsBankDetectorService', () => {
     // el primer layout — sin este caso una regresión en `matches()` para la
     // variante pasaría la suite en verde (hueco señalado por sdd-verify).
     ['bci-cartola-variante-test.pdf', BancoConocido.BCI],
+    ['itau-cartola-test.pdf', BancoConocido.Itau],
   ])(
     'detecta %s como %s (PDF-01 escenario "cada fixture detectado como su banco")',
     async (archivo, bancoEsperado) => {

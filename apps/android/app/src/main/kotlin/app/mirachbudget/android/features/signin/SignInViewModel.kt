@@ -34,6 +34,11 @@ class SignInViewModel(
     private val api: MirachApi,
     private val session: SessionController,
     private val googleConfigured: Boolean,
+    /**
+     * Told the user id of an account this screen just created with "Continuar sin cuenta", so the
+     * first-use onboarding knows it is new without asking the server.
+     */
+    private val onAccountCreated: (String) -> Unit = {},
 ) : ViewModel() {
     sealed interface Phase {
         data object LoadingProviders : Phase
@@ -127,6 +132,8 @@ class SignInViewModel(
             _state.update { it.copy(phase = previous, errorMessage = message) }
             return
         }
+        // Before the session is stored: the signed-in area reads it as soon as it appears.
+        onAccountCreated(newSession.userId)
         store(newSession, backTo = previous)
     }
 

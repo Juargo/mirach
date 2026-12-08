@@ -60,7 +60,7 @@ estado: borrador para revisión
 
 | ID | Requisito | Criterio | Prioridad |
 |---|---|---|---|
-| RNF-FIA-001 | Leer las cartolas de los cuatro bancos tiene que ser confiable. | Cada formato que falla es un usuario perdido; se prueba con cartolas reales de cada banco y producto. | Must |
+| RNF-FIA-001 | Leer las cartolas de los cinco bancos tiene que ser confiable. | Cada formato que falla es un usuario perdido; se prueba con cartolas reales de cada banco y producto. | Must |
 | RNF-FIA-002 | Un error en una cartola no corrompe lo ya guardado. | La importación se puede deshacer y lo anterior queda intacto. | Must |
 | RNF-FIA-003 | El camino crítico de ingesta está cubierto por pruebas. | Pruebas con archivos reales, no solo inventados. | Must |
 
@@ -107,7 +107,7 @@ banco para agregar uno nuevo.
 
 | Tema | Antes | Ahora |
 |---|---|---|
-| Bancos | Cinco | Cuatro: Banco de Chile, Santander, BCI y BancoEstado |
+| Bancos | Cinco | Cuatro: Banco de Chile, Santander, BCI y BancoEstado. Desde el 06-12-2026 son cinco, con Itaú (solo PDF) |
 | Aislamiento entre usuarios | Post-MVP, porque el MVP era de un solo usuario | Desde el día uno: hay cuenta con inicio de sesión |
 | Normativa | "Ley vigente", sin fecha | Ley 21.719, con fecha de entrada en vigencia |
 | Base común iOS y Android | Era un requisito | Se elimina: son dos apps nativas separadas |

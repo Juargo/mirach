@@ -22,6 +22,7 @@ import { PrismaPlanReader } from '../infrastructure/persistence/prisma-plan.read
 import { SystemReloj } from '../infrastructure/http/auth/system-reloj';
 import { VersionApp } from '../domain/value-objects/version-app';
 import { CalcularResumenMesUseCase } from '../application/use-cases/calcular-resumen-mes.use-case';
+import { ObtenerLecturaMesUseCase } from '../application/use-cases/obtener-lectura-mes.use-case';
 import { CalcularResumenAnualUseCase } from '../application/use-cases/calcular-resumen-anual.use-case';
 import { ObtenerSemaforoDetalleUseCase } from '../application/use-cases/obtener-semaforo-detalle.use-case';
 import { ObtenerDetalleBucketUseCase } from '../application/use-cases/obtener-detalle-bucket.use-case';
@@ -72,6 +73,7 @@ import { PreviewIngestaUseCase } from '../application/use-cases/preview-ingesta.
 import { CommitIngestaUseCase } from '../application/use-cases/commit-ingesta.use-case';
 import { RegistrarMovimientoManualUseCase } from '../application/use-cases/registrar-movimiento-manual.use-case';
 import { PrismaResumenMesRepository } from '../infrastructure/persistence/prisma-resumen-mes.repository';
+import { PrismaLecturaMesRepository } from '../infrastructure/persistence/prisma-lectura-mes.repository';
 import { PrismaResumenAnualRepository } from '../infrastructure/persistence/prisma-resumen-anual.repository';
 import { PrismaDetalleBucketRepository } from '../infrastructure/persistence/prisma-detalle-bucket.repository';
 import { PrismaPeriodosConDatosReader } from '../infrastructure/persistence/prisma-periodos-con-datos.repository';
@@ -121,6 +123,7 @@ export interface Container {
   readonly validarSesion: ValidarSesionUseCase;
   /** 50/30/20 mensual — GET /api/resumen. */
   readonly calcularResumenMes: CalcularResumenMesUseCase;
+  readonly obtenerLecturaMes: ObtenerLecturaMesUseCase;
   /** 50/30/20 anual — GET /api/resumen/anual. */
   readonly calcularResumenAnual: CalcularResumenAnualUseCase;
   /** Detalle de semáforo (US-049) — GET /api/resumen/semaforo. */
@@ -352,6 +355,11 @@ export function createContainer(
     logger,
     perfilPresupuesto,
   );
+  // #326: the month reading builds on the monthly summary.
+  const obtenerLecturaMes = new ObtenerLecturaMesUseCase(
+    calcularResumenMes,
+    new PrismaLecturaMesRepository(prisma),
+  );
   const calcularResumenAnual = new CalcularResumenAnualUseCase(
     new PrismaResumenAnualRepository(prisma),
     logger,
@@ -499,6 +507,7 @@ export function createContainer(
   return {
     validarSesion: auth.validarSesion,
     calcularResumenMes,
+    obtenerLecturaMes,
     calcularResumenAnual,
     obtenerSemaforoDetalle,
     obtenerDetalleBucket,

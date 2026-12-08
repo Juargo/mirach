@@ -115,4 +115,43 @@ class PerfilPresupuestoApiTest {
         assertEquals("""{"confirmacion":"ELIMINAR"}""", r.body?.utf8())
         assertEquals("Bearer tok-1", r.headers["Authorization"])
     }
+
+    // Declared income (onboarding, PER-02)
+
+    private fun storedIncome(ingreso: String) =
+        """{"perfil":"50_30_20","metas":{"Necesidades":5000,"Deseos":3000,"Ahorro":2000},"diaCorte":1,"ingresoDeclarado":$ingreso}"""
+
+    @Test
+    fun readingTheDeclaredIncomeGivesWholePesosOrNothing() = runBlocking<Unit> {
+        json(200, storedIncome("\"1200000\""))
+        assertEquals(1_200_000L, api().ingresoDeclarado())
+        val r = request()
+        assertEquals("GET", r.method)
+        assertEquals("/api/perfil/presupuesto", r.url.encodedPath)
+
+        json(200, storedIncome("null"))
+        assertNull(api().ingresoDeclarado())
+    }
+
+    @Test
+    fun aMalformedDeclaredIncomeIsRefusedAndA401GoesThroughTheRelay() {
+        json(200, storedIncome("\"12.5\""))
+        assertThrows(kotlinx.serialization.SerializationException::class.java) { runBlocking { api().ingresoDeclarado() } }
+
+        json(401, """{"code":"SESION_INVALIDA","message":"x"}""")
+        assertThrows(SessionExpiredException::class.java) { runBlocking { api().ingresoDeclarado() } }
+        assertEquals(listOf("tok-1"), expired)
+    }
+
+    @Test
+    fun savingWithAnIncomeSendsItAsADecimalStringNextToThePerfil() = runBlocking<Unit> {
+        json(200, stored("65_20_15"))
+
+        assertEquals(PerfilPredefinido.P65_20_15, api().cambiarPerfilPresupuesto(PerfilPredefinido.P65_20_15, 1_200_000L))
+
+        val r = request()
+        assertEquals("PUT", r.method)
+        assertEquals("/api/perfil/presupuesto", r.url.encodedPath)
+        assertEquals("""{"perfil":"65_20_15","ingresoDeclarado":"1200000"}""", r.body?.utf8())
+    }
 }

@@ -102,8 +102,9 @@ struct PerfilPresupuestoView: View {
     }
 }
 
-/// One selectable profile: title, tag, caption and the decorative distribution bar.
-private struct PerfilCard: View {
+/// One selectable profile: title, tag, caption and the decorative distribution bar. Shared with
+/// the profile step of the onboarding.
+struct PerfilCard: View {
     let perfil: PerfilPredefinido
     let isSelected: Bool
     let select: () -> Void

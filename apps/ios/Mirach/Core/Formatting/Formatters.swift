@@ -64,6 +64,11 @@ enum Format {
         "\(monthNames[periodo.month - 1]) de \(periodo.year)"
     }
 
+    /// `18 de octubre`: the day without a leading zero and the full month, no year.
+    static func dayMonth(_ day: DiaCalendario) -> String {
+        "\(day.day) de \(monthNames[day.month - 1])"
+    }
+
     /// `septiembre`: the month alone, inside a sentence.
     static func monthName(_ periodo: Periodo) -> String {
         monthNames[periodo.month - 1]
@@ -102,7 +107,7 @@ enum Format {
         return (amount > 0 ? positiveSign : negativeSign) + "$" + grouped(amount.magnitude)
     }
 
-    private static func grouped(_ value: UInt) -> String {
+    static func grouped(_ value: UInt) -> String {
         var digits = Array(String(value))
         var index = digits.count - 3
         while index > 0 {

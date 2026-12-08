@@ -88,6 +88,14 @@ describe('periodoAIso', () => {
   it('convierte DD-MM-YYYY (separador BCI) a YYYY-MM-DD', () => {
     expect(periodoAIso('01-04-2026')).toBe('2026-04-01');
   });
+
+  it.each([
+    ['01-Ene-2026', '2026-01-01'],
+    ['30-Nov-2026', '2026-11-30'],
+    ['31-DIC-2026', '2026-12-31'],
+  ])('convierte %s (mes abreviado, Itaú) a %s', (cruda, iso) => {
+    expect(periodoAIso(cruda)).toBe(iso);
+  });
 });
 
 describe('paginaInicioTabla', () => {

@@ -40,6 +40,7 @@ import app.mirachbudget.android.core.formatting.Format
 import app.mirachbudget.android.core.networking.Bucket
 import app.mirachbudget.android.core.networking.BucketResumen
 import app.mirachbudget.android.core.networking.EstadoSemaforo
+import app.mirachbudget.android.core.networking.LecturaMes
 import app.mirachbudget.android.core.networking.Periodo
 import app.mirachbudget.android.core.networking.ResumenMes
 
@@ -163,9 +164,12 @@ private fun Arrow(glyph: String, label: String, target: Periodo?, onSelect: (Per
 
 /** The month with data: verdict, the bucket bars with the half donut, and the income row. */
 @Composable
-fun ResumenContent(mes: ResumenMes, modifier: Modifier = Modifier, onOpenBucket: ((Bucket) -> Unit)? = null) {
+fun ResumenContent(mes: ResumenMes, modifier: Modifier = Modifier, lectura: LecturaMes? = null, onOpenBucket: ((Bucket) -> Unit)? = null) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MirachSpacing.m)) {
         MonthVerdict(mes.estadoMes)
+        lectura?.frase?.let { phrase ->
+            Text(phrase, style = MaterialTheme.typography.bodyMedium, color = MirachTheme.colors.base.foreground, modifier = Modifier.fillMaxWidth())
+        }
         if (mes.buckets.none { it.total > 0 }) {
             Text(
                 "Sin gastos este mes",
@@ -202,6 +206,32 @@ fun ResumenContent(mes: ResumenMes, modifier: Modifier = Modifier, onOpenBucket:
             )
         }
         IncomeRow(mes)
+        lectura?.sinGastarRow()?.let { SinGastarRowFor(it) }
+    }
+}
+
+/** «Datos hasta el 18 de octubre»: small caption under the month selector, read as one element. */
+@Composable
+fun DatosHasta(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = MirachTextStyles.etiqueta,
+        color = MirachTheme.colors.base.mutedForeground,
+        textAlign = TextAlign.Center,
+        modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+    )
+}
+
+/** Mirrors the income row; it shows in large text too, where the donut is left out. */
+@Composable
+private fun SinGastarRowFor(row: SinGastarRow) {
+    Row(
+        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = row.description },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MirachSpacing.s),
+    ) {
+        Text(row.label, style = MirachTextStyles.etiqueta, color = MirachTheme.colors.base.mutedForeground, modifier = Modifier.weight(1f))
+        Text(row.value, style = MirachTextStyles.etiqueta.mirachFigures(), color = MirachTheme.colors.base.foreground)
     }
 }
 
