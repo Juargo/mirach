@@ -129,7 +129,8 @@ class ResumenViewModel(private val api: MirachApi) : ViewModel() {
                 val reading = async { fetchLectura(periodo) }
                 api.resumen(periodo) to reading.await()
             }
-            if (mine == generation) _state.value = State.Loaded(mes, lectura)
+            // Without a periodo each call lets the API pick the latest month, so the two may differ.
+            if (mine == generation) _state.value = State.Loaded(mes, lectura?.takeIf { it.periodo == mes.periodo })
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {

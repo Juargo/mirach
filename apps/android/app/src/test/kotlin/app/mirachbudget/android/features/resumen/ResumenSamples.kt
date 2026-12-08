@@ -10,10 +10,11 @@ import java.time.LocalDate
 
 object ResumenSamples {
     fun lectura(
+        periodo: String = "2026-09",
         datosHasta: LocalDate? = LocalDate.of(2026, 10, 18),
         frase: String? = "Vas dentro de lo que te propusiste en todo.",
         sinGastar: Long? = 120_000,
-    ) = LecturaMes(datosHasta = datosHasta, frase = frase, sinGastar = sinGastar)
+    ) = LecturaMes(periodo = periodo(periodo), datosHasta = datosHasta, frase = frase, sinGastar = sinGastar)
 
     fun periodo(text: String): Periodo = checkNotNull(Periodo.parse(text))
 

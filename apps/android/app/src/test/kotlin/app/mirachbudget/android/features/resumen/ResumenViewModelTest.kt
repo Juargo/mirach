@@ -445,7 +445,7 @@ class ResumenViewModelTest {
     @Test
     fun theReadingLoadsWithTheMonthAndAsksForTheSamePeriodo() = runTest {
         answers(mes("2026-09"), mes("2026-08"))
-        api.onLectura = { lectura() }
+        api.onLectura = { p -> lectura(periodo = p?.apiValue ?: "2026-09") }
         api.onPeriodos = { periodos("2026-09", "2026-08") }
         val vm = viewModel()
 
@@ -453,7 +453,7 @@ class ResumenViewModelTest {
         assertEquals(State.Loaded(mes("2026-09"), lectura()), vm.state.value)
         vm.select(periodo("2026-08"))
 
-        assertEquals(State.Loaded(mes("2026-08"), lectura()), vm.state.value)
+        assertEquals(State.Loaded(mes("2026-08"), lectura(periodo = "2026-08")), vm.state.value)
         assertEquals(api.resumenCalls, api.lecturaCalls)
         assertEquals(listOf<Periodo?>(null, periodo("2026-08")), api.lecturaCalls)
     }
@@ -462,6 +462,20 @@ class ResumenViewModelTest {
     fun aFailedReadingLeavesTheMonthLoadedWithoutIt() = runTest {
         answers(mes("2026-09"))
         api.onLectura = { throw ApiException(403) }
+        api.onPeriodos = { periodos("2026-09") }
+        val vm = viewModel()
+
+        vm.load()
+
+        assertEquals(State.Loaded(mes("2026-09"), null), vm.state.value)
+    }
+
+    @Test
+    fun aReadingOfAnotherMonthIsNotShownWithTheSummary() = runTest {
+        // Without a periodo, each call lets the API pick the latest month; a cartola imported in
+        // between can make them pick different months.
+        answers(mes("2026-09"))
+        api.onLectura = { lectura(periodo = "2026-10") }
         api.onPeriodos = { periodos("2026-09") }
         val vm = viewModel()
 
@@ -522,16 +536,16 @@ class ResumenViewModelTest {
         vm.load()
         val gate = CompletableDeferred<LecturaMes>()
         api.onResumen = { mes("2026-07") }
-        api.onLectura = { p -> if (p == periodo("2026-07")) gate.await() else lectura(frase = "August") }
+        api.onLectura = { p -> if (p == periodo("2026-07")) gate.await() else lectura(periodo = "2026-08", frase = "August") }
         val first = launch { vm.select(periodo("2026-07")) }
         runCurrent()
 
         answers(mes("2026-08"))
         vm.select(periodo("2026-08"))
-        gate.complete(lectura(frase = "July"))
+        gate.complete(lectura(periodo = "2026-07", frase = "July"))
         first.join()
 
-        assertEquals(State.Loaded(mes("2026-08"), lectura(frase = "August")), vm.state.value)
+        assertEquals(State.Loaded(mes("2026-08"), lectura(periodo = "2026-08", frase = "August")), vm.state.value)
     }
 
     @Test

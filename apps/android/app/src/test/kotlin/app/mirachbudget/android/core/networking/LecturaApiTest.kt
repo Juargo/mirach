@@ -34,8 +34,8 @@ class LecturaApiTest {
     private fun json(code: Int, body: String) =
         server.enqueue(MockResponse.Builder().code(code).addHeader("Content-Type", "application/json").body(body).build())
 
-    private fun body(datosHasta: String = "\"2026-10-18\"", sinGastar: String = "\"120000\"", frase: String = """{"texto":"Vas bien.","bloque":null,"monto":null,"montoDesconocido":null,"desvioBp":null,"desvioDesconocidoBp":null}""") =
-        """{"periodo":"2026-10","fechaInicio":"2026-10-01","fechaFin":"2026-10-31","datosHasta":$datosHasta,"sinGastar":$sinGastar,"cantidadDesconocido":0,"frase":$frase}"""
+    private fun body(periodo: String = "2026-10", datosHasta: String = "\"2026-10-18\"", sinGastar: String = "\"120000\"", frase: String = """{"texto":"Vas bien.","bloque":null,"monto":null,"montoDesconocido":null,"desvioBp":null,"desvioDesconocidoBp":null}""") =
+        """{"periodo":"$periodo","fechaInicio":"2026-10-01","fechaFin":"2026-10-31","datosHasta":$datosHasta,"sinGastar":$sinGastar,"cantidadDesconocido":0,"frase":$frase}"""
 
     @Test
     fun mapsTheThreeItemsAndSendsThePeriodo() = runBlocking<Unit> {
@@ -43,7 +43,7 @@ class LecturaApiTest {
 
         val lectura = api().lectura(Periodo(2026, 10))
 
-        assertEquals(LecturaMes(LocalDate.of(2026, 10, 18), "Vas bien.", 120_000L), lectura)
+        assertEquals(LecturaMes(Periodo(2026, 10), LocalDate.of(2026, 10, 18), "Vas bien.", 120_000L), lectura)
         val request = checkNotNull(server.takeRequest(5, TimeUnit.SECONDS))
         assertEquals("/api/resumen/lectura?periodo=2026-10", request.url.encodedPath + "?" + request.url.encodedQuery)
     }
@@ -61,7 +61,7 @@ class LecturaApiTest {
     fun everyNullableFieldMapsToNull() = runBlocking<Unit> {
         json(200, body(datosHasta = "null", sinGastar = "null", frase = "null"))
 
-        assertEquals(LecturaMes(null, null, null), api().lectura(null))
+        assertEquals(LecturaMes(Periodo(2026, 10), null, null, null), api().lectura(null))
     }
 
     @Test
@@ -77,6 +77,9 @@ class LecturaApiTest {
         assertThrows(SerializationException::class.java) { runBlocking { api().lectura(null) } }
 
         json(200, body(sinGastar = "\"12.5\""))
+        assertThrows(SerializationException::class.java) { runBlocking { api().lectura(null) } }
+
+        json(200, body(periodo = "octubre"))
         assertThrows(SerializationException::class.java) { runBlocking { api().lectura(null) } }
     }
 
