@@ -109,12 +109,17 @@ struct SubirCartolaView: View {
                 .accessibilityFocused($messageFocused)
                 .accessibilityIdentifier("subir.error")
             if case .plusRequired = failure { PlusRequiredAction() }
-            Button("Reintentar") { Task { await viewModel.retryPreview() } }
-                .prominentButton()
-                .accessibilityIdentifier("subir.retry")
-            Button("Elegir otro archivo") { isPickingFile = true }
-                .secondaryButton()
-                .accessibilityIdentifier("subir.chooseOther")
+            if failure.isRetryable {
+                Button("Reintentar") { Task { await viewModel.retryPreview() } }
+                    .prominentButton()
+                    .accessibilityIdentifier("subir.retry")
+            }
+            chooseOtherButton
+        case .yaCargada(let count):
+            StatusMessage(text: SubirCartolaViewModel.alreadyLoadedMessage(count: count), isError: false)
+                .accessibilityFocused($messageFocused)
+                .accessibilityIdentifier("subir.alreadyLoaded")
+            chooseOtherButton
         case .decidiendo(let preview):
             deciding(preview)
         case .revisando:
@@ -145,12 +150,18 @@ struct SubirCartolaView: View {
         }
     }
 
+    private var chooseOtherButton: some View {
+        Button("Elegir otro archivo") { isPickingFile = true }
+            .secondaryButton()
+            .accessibilityIdentifier("subir.chooseOther")
+    }
+
     private var hasMessage: Bool {
         switch viewModel.state {
         case .inicial(let message): message != nil
         case .consentimiento(let failed): failed
         case .consentimientoPospuesto: true
-        case .protegido, .errorPrevia, .errorImportacion, .exito: true
+        case .protegido, .errorPrevia, .yaCargada, .errorImportacion, .exito: true
         default: false
         }
     }

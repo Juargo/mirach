@@ -78,10 +78,34 @@ extension SubirCartolaViewModel {
     }
 }
 
+/// Screens 21, 22 and 23: copy mirrored by Android `SubirCartolaMessages`.
+extension SubirCartolaViewModel {
+    nonisolated static let scannedPDFMessage =
+        "Este PDF es una imagen escaneada y no podemos leer sus movimientos. Descarga la cartola desde la web o la app de tu banco y vuelve a subirla."
+    nonisolated static let bankNotRecognizedMessage =
+        "No reconocimos el banco de esta cartola. Mirach lee cartolas de Banco de Chile, BancoEstado, BCI, Santander e Itaú."
+
+    /// `count` is `resumen.duplicadosDetectados`.
+    nonisolated static func alreadyLoadedMessage(count: Int) -> String {
+        let movements = count == 1 ? "su único movimiento ya está" : "sus \(count) movimientos ya están"
+        return "Esta cartola ya estaba cargada: \(movements) en Mirach y no hay nada nuevo que importar."
+    }
+}
+
 extension SubirCartolaViewModel.PreviewFailure {
+    /// `false` when trying the same file again cannot help: only another file does.
+    var isRetryable: Bool {
+        switch self {
+        case .scannedPDF, .bankNotRecognized: false
+        default: true
+        }
+    }
+
     var message: String {
         switch self {
         case .noMovements: SubirCartolaViewModel.noMovementsMessage
+        case .scannedPDF: SubirCartolaViewModel.scannedPDFMessage
+        case .bankNotRecognized: SubirCartolaViewModel.bankNotRecognizedMessage
         case .rejected(let message): message
         case .temporarilyUnavailable: "No se pudo analizar ahora, intenta de nuevo."
         case .accountProblem: SubirCartolaViewModel.accountProblemMessage
