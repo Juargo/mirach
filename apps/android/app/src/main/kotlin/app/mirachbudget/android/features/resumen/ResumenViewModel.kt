@@ -1,6 +1,7 @@
 package app.mirachbudget.android.features.resumen
 
 import androidx.lifecycle.ViewModel
+import app.mirachbudget.android.core.networking.LecturaMes
 import app.mirachbudget.android.core.networking.MirachApi
 import app.mirachbudget.android.core.networking.Periodo
 import app.mirachbudget.android.core.networking.ResumenMes
@@ -25,7 +26,8 @@ class ResumenViewModel(private val api: MirachApi) : ViewModel() {
 
     sealed interface State {
         data object Loading : State
-        data class Loaded(val mes: ResumenMes) : State
+        /** [lectura] is null when the API had nothing to say or its call failed: the month shows without it. */
+        data class Loaded(val mes: ResumenMes, val lectura: LecturaMes? = null) : State
         data class Failed(val failure: Failure) : State
     }
 
@@ -122,14 +124,28 @@ class ResumenViewModel(private val api: MirachApi) : ViewModel() {
         generation += 1
         val mine = generation
         try {
-            val mes = api.resumen(periodo)
-            if (mine == generation) _state.value = State.Loaded(mes)
+            // Both answers are needed before anything shows, so a month never appears half from another.
+            val (mes, lectura) = coroutineScope {
+                val reading = async { fetchLectura(periodo) }
+                api.resumen(periodo) to reading.await()
+            }
+            // Without a periodo each call lets the API pick the latest month, so the two may differ.
+            if (mine == generation) _state.value = State.Loaded(mes, lectura?.takeIf { it.periodo == mes.periodo })
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
             if (mine != generation || keepContentOnFailure) return
             failure(error)?.let { _state.value = State.Failed(it) }
         }
+    }
+
+    /** A failed reading is silent: the month is shown as before, without the three items. */
+    private suspend fun fetchLectura(periodo: Periodo?): LecturaMes? = try {
+        api.lectura(periodo)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
     }
 
     private suspend fun fetchPeriodos(): List<Periodo>? = try {

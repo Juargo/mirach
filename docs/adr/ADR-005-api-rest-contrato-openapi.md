@@ -81,6 +81,17 @@ grande, IMP-10):
    variables de entorno del API (`openspec/specs/config-remota/spec.md`).
 6. En CI, `oasdiff` compara el contrato del PR con el de `main` y falla ante un cambio
    incompatible no marcado (ADR-008).
+7. **Campo nuevo en una respuesta (08-12-2026, #238):** es aditivo solo para los clientes que
+   ignoran claves desconocidas. El contrato deja abiertos los objetos de respuesta (sin
+   `additionalProperties: false`; lo hace `buildOpenApiDocument`) y los request bodies quedan
+   cerrados solo donde el schema Zod usa `.strict()`. Con eso, el cliente Swift generado
+   tolera campos nuevos, y el de Kotlin ya los toleraba (`ignoreUnknownKeys`).
+   - Las builds de iOS generadas antes de este cambio **rechazan** cualquier clave que no
+     conocen: un campo nuevo en una respuesta que ellas leen les rompe esa pantalla. Mientras
+     sigan en uso, un dato nuevo para una respuesta existente va en un endpoint nuevo (como
+     `GET /api/resumen/lectura`, #326), o se espera a subir la versión mínima (punto 5).
+   - `oasdiff` no detecta este caso. Lo cubren `openapi-document.spec.ts` (ninguna respuesta
+     cerrada) y `aFieldTheAppDoesNotKnowDoesNotBreakThePreview` en `IngestaAPITests.swift`.
 
 ### 5. Errores (ajuste)
 

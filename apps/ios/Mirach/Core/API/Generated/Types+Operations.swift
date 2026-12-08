@@ -4500,31 +4500,6 @@ internal enum Operations {
                                 case tipo
                                 case version
                             }
-                            internal init(from decoder: any Swift.Decoder) throws {
-                                let container = try decoder.container(keyedBy: CodingKeys.self)
-                                self.aceptadoEn = try container.decode(
-                                    Swift.String.self,
-                                    forKey: .aceptadoEn
-                                )
-                                self.revocadoEn = try container.decodeIfPresent(
-                                    Swift.String.self,
-                                    forKey: .revocadoEn
-                                )
-                                self.tipo = try container.decode(
-                                    Operations.get_sol_api_sol_consentimientos.Output.Ok.Body.jsonPayload.consentimientosPayloadPayload.tipoPayload.self,
-                                    forKey: .tipo
-                                )
-                                self.version = try container.decode(
-                                    Swift.String.self,
-                                    forKey: .version
-                                )
-                                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                                    "aceptadoEn",
-                                    "revocadoEn",
-                                    "tipo",
-                                    "version"
-                                ])
-                            }
                         }
                         /// Every consent of the session user, newest first. Revoked ones stay as history.
                         ///
@@ -4543,16 +4518,6 @@ internal enum Operations {
                         }
                         internal enum CodingKeys: String, CodingKey {
                             case consentimientos
-                        }
-                        internal init(from decoder: any Swift.Decoder) throws {
-                            let container = try decoder.container(keyedBy: CodingKeys.self)
-                            self.consentimientos = try container.decode(
-                                Operations.get_sol_api_sol_consentimientos.Output.Ok.Body.jsonPayload.consentimientosPayload.self,
-                                forKey: .consentimientos
-                            )
-                            try decoder.ensureNoAdditionalProperties(knownKeys: [
-                                "consentimientos"
-                            ])
                         }
                     }
                     /// - Remark: Generated from `#/paths/api/consentimientos/GET/responses/200/content/application\/json`.
@@ -4822,31 +4787,6 @@ internal enum Operations {
                             case revocadoEn
                             case tipo
                             case version
-                        }
-                        internal init(from decoder: any Swift.Decoder) throws {
-                            let container = try decoder.container(keyedBy: CodingKeys.self)
-                            self.aceptadoEn = try container.decode(
-                                Swift.String.self,
-                                forKey: .aceptadoEn
-                            )
-                            self.revocadoEn = try container.decodeIfPresent(
-                                Swift.String.self,
-                                forKey: .revocadoEn
-                            )
-                            self.tipo = try container.decode(
-                                Operations.post_sol_api_sol_consentimientos.Output.Created.Body.jsonPayload.tipoPayload.self,
-                                forKey: .tipo
-                            )
-                            self.version = try container.decode(
-                                Swift.String.self,
-                                forKey: .version
-                            )
-                            try decoder.ensureNoAdditionalProperties(knownKeys: [
-                                "aceptadoEn",
-                                "revocadoEn",
-                                "tipo",
-                                "version"
-                            ])
                         }
                     }
                     /// - Remark: Generated from `#/paths/api/consentimientos/POST/responses/201/content/application\/json`.

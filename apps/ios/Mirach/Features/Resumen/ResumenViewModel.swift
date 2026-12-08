@@ -23,6 +23,9 @@ final class ResumenViewModel {
     private(set) var state: State = .loading
     /// Months with movements, most recent first. Empty until loaded or if that call failed:
     /// the summary does not depend on it.
+    /// What the Inicio says about the month on screen (S1). `nil` while loading, when the call
+    /// failed (silently: the month does not depend on it) and when it is for another month.
+    private(set) var lectura: LecturaMes?
     private(set) var periodos: [Periodo] = []
     /// PLA-09: "Tu prueba Plus termina en 3 días". `nil` outside the notice period and while the
     /// plan is unknown: the summary does not depend on it.
@@ -47,6 +50,7 @@ final class ResumenViewModel {
     func load() async {
         requested = nil
         state = .loading
+        lectura = nil
         async let months = fetchPeriodos()
         async let plan: Void = fetchPlan()
         await fetch(periodo: nil)
@@ -57,6 +61,7 @@ final class ResumenViewModel {
     /// "Reintentar": the same query that failed, again.
     func retry() async {
         state = .loading
+        lectura = nil
         await fetch(periodo: requested)
         if periodos.isEmpty, let months = await fetchPeriodos() { periodos = months }
     }
@@ -72,6 +77,7 @@ final class ResumenViewModel {
 
     func select(_ periodo: Periodo) async {
         state = .loading
+        lectura = nil
         await fetch(periodo: periodo)
     }
 
@@ -87,10 +93,14 @@ final class ResumenViewModel {
         requested = periodo
         generation += 1
         let mine = generation
+        // Asked together with the summary, for the same period, under the same guard.
+        async let reading = try? api.lectura(periodo: periodo)
         do {
             let mes = try await api.resumen(periodo: periodo)
+            let lectura = await reading
             guard mine == generation else { return }
             state = .loaded(mes)
+            self.lectura = lectura?.periodo == mes.periodo ? lectura : nil
         } catch {
             guard mine == generation, !keepingContentOnFailure else { return }
             if let failure = Self.failure(for: error) { state = .failed(failure) }

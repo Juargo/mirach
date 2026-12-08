@@ -393,6 +393,11 @@ struct StubMirachAPI: MirachAPI {
         guard password == Self.pdfPassword else { throw IngestaError.passwordIncorrect }
     }
 
+    /// The stub never has a reading: the Inicio shows the month without it, as when the call fails.
+    func lectura(periodo: Periodo?) async throws -> LecturaMes {
+        throw APIError.badStatus(404)
+    }
+
     func resumen(periodo: Periodo?) async throws -> ResumenMes {
         let periodo = periodo ?? Periodo("2026-09")!
         switch periodo.apiValue {

@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.16.0](https://github.com/Juargo/mirach/compare/api-v0.15.0...api-v0.16.0) (2026-12-08)
+
+
+### Features
+
+* **api:** month reading endpoint for the home screen ([93a9c45](https://github.com/Juargo/mirach/commit/93a9c4525a2727d322e40ab0b576ea4eef27d387))
+* **api:** month reading endpoint for the home screen ([877202b](https://github.com/Juargo/mirach/commit/877202bc88a0cb8e971a7f1a29bebff39a3e1f05)), closes [#326](https://github.com/Juargo/mirach/issues/326)
+* **api:** read Itaú PDF statements ([0ec1612](https://github.com/Juargo/mirach/commit/0ec1612f9b6c9c2d45f5a47fea4a64e0c9a6ee1d))
+* **api:** read Itaú PDF statements ([1443ddd](https://github.com/Juargo/mirach/commit/1443ddd47e6fc2fa44dc30a25e6a95739548a9f6))
+
+
+### Bug Fixes
+
+* **api:** leave response schemas open in the contract ([4a2a3ab](https://github.com/Juargo/mirach/commit/4a2a3ab423cc5df99159aa4f5353180582b337b3))
+* **api:** leave response schemas open in the contract ([8fa08ab](https://github.com/Juargo/mirach/commit/8fa08ab9fae14353cadf6d5079fd2c31075efce0)), closes [#238](https://github.com/Juargo/mirach/issues/238)
+
 ## [0.15.0](https://github.com/Juargo/mirach/compare/api-v0.14.0...api-v0.15.0) (2026-12-03)
 
 
