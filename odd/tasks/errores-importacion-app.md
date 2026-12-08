@@ -1,7 +1,7 @@
 # Remaining import errors in the apps (#135)
 
 Objective: screens 21, 22 and 23 of the upload flow in iOS and Android; 12 and 12b are already done, and 37 (card statement) waits for #176.
-Branch: `feat/errores-importacion-app`. Delivery: one PR to `main` (`single-pr`), forecast about 500 authored lines. Test runners: Swift Testing via `xcodebuild` (iOS) and JUnit via `./gradlew testDebugUnitTest` (Android).
+Branch: `feat/errores-importacion-app`. Delivery: one PR to `main` (`single-pr`), PR #346, forecast about 500 authored lines. Test runners: Swift Testing via `xcodebuild` (iOS) and JUnit via `./gradlew testDebugUnitTest` (Android).
 
 ## Specs
 
