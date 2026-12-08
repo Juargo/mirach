@@ -51,6 +51,9 @@ protocol MirachAPI: Sendable {
     func deleteAccount(confirmation: String) async throws
     /// `GET /api/resumen`. `nil` lets the API resolve the latest month with movements.
     func resumen(periodo: Periodo?) async throws -> ResumenMes
+    /// `GET /api/resumen/lectura`: what the Inicio says about the month `resumen` returns for the
+    /// same `periodo`. Throws like `resumen`; the screen ignores any failure.
+    func lectura(periodo: Periodo?) async throws -> LecturaMes
     /// `GET /api/periodos`: months with movements, most recent first.
     func periodos() async throws -> [Periodo]
     /// `POST /api/ingestas/preview`: reads the statement and saves nothing. `password` only
@@ -484,6 +487,27 @@ struct OpenAPIMirachAPI: MirachAPI {
                 throw rejection(code: try unauthorized.body.json.code, sentToken: sentToken)
             case .forbidden(let forbidden):
                 // A month outside the free plan window (S14): the screens offer the plans.
+                throw APIError.plusRequired(message: try forbidden.body.json.message)
+            case .undocumented(let statusCode, _):
+                throw APIError.badStatus(statusCode)
+            }
+        } catch let error as ClientError {
+            throw error.underlyingError
+        }
+    }
+
+    func lectura(periodo: Periodo?) async throws -> LecturaMes {
+        let sentToken = currentToken()
+        do {
+            switch try await client.get_sol_api_sol_resumen_sol_lectura(query: .init(periodo: periodo?.apiValue)) {
+            case .ok(let ok):
+                return try LecturaMesMapper.map(try ok.body.json)
+            case .badRequest:
+                // The app only sends periods it built itself: a 400 is a bug, not a user error.
+                throw APIError.badStatus(400)
+            case .unauthorized(let unauthorized):
+                throw rejection(code: try unauthorized.body.json.code, sentToken: sentToken)
+            case .forbidden(let forbidden):
                 throw APIError.plusRequired(message: try forbidden.body.json.message)
             case .undocumented(let statusCode, _):
                 throw APIError.badStatus(statusCode)

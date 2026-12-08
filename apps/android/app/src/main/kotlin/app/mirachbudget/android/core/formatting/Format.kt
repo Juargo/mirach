@@ -2,6 +2,7 @@ package app.mirachbudget.android.core.formatting
 
 import app.mirachbudget.android.core.networking.Periodo
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 
@@ -54,6 +55,9 @@ object Format {
 
     /** `septiembre`, without the year. */
     fun monthName(periodo: Periodo): String = monthNames[periodo.month - 1]
+
+    /** `18 de octubre`: the day without a leading zero, the full month, no year. */
+    fun dayMonth(date: LocalDate): String = "${date.dayOfMonth} de ${monthNames[date.monthValue - 1]}"
 
     /** `septiembre de 2026`. */
     fun month(periodo: Periodo): String = "${monthNames[periodo.month - 1]} de ${periodo.year}"

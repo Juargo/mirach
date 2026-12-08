@@ -21,6 +21,7 @@ import app.mirachbudget.android.core.networking.CatalogoCategorias
 import app.mirachbudget.android.core.networking.CategoriaCatalogo
 import app.mirachbudget.android.core.networking.Consentimientos
 import app.mirachbudget.android.core.networking.CurrentUser
+import app.mirachbudget.android.core.networking.LecturaMes
 import app.mirachbudget.android.core.networking.MirachApi
 import app.mirachbudget.android.core.networking.NuevaCategoria
 import app.mirachbudget.android.core.networking.Periodo
@@ -40,6 +41,8 @@ class FakeMirachApi : MirachApi {
     var onMerge: suspend (String) -> Unit = { error("mergeAnonymousAccount() not scripted") }
 
     var onResumen: suspend (Periodo?) -> ResumenMes = { error("resumen() not scripted") }
+    /** Unscripted, `lectura()` fails like any other error: the home screen ignores it. */
+    var onLectura: suspend (Periodo?) -> LecturaMes = { error("lectura() not scripted") }
     var onPeriodos: suspend () -> List<Periodo> = { error("periodos() not scripted") }
 
     var onUpdateNombre: suspend (String) -> CurrentUser = { error("updateNombre() not scripted") }
@@ -81,6 +84,7 @@ class FakeMirachApi : MirachApi {
     /** The origin token of every merge, as sent. */
     val mergeCalls = mutableListOf<String>()
     val resumenCalls = mutableListOf<Periodo?>()
+    val lecturaCalls = mutableListOf<Periodo?>()
     var periodosCalls = 0
     val updateNombreCalls = mutableListOf<String>()
     var perfilPresupuestoCalls = 0
@@ -192,6 +196,11 @@ class FakeMirachApi : MirachApi {
     override suspend fun resumen(periodo: Periodo?): ResumenMes {
         resumenCalls += periodo
         return onResumen(periodo)
+    }
+
+    override suspend fun lectura(periodo: Periodo?): LecturaMes {
+        lecturaCalls += periodo
+        return onLectura(periodo)
     }
 
     override suspend fun periodos(): List<Periodo> {

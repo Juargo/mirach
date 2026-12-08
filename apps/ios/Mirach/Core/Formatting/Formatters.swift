@@ -64,6 +64,11 @@ enum Format {
         "\(monthNames[periodo.month - 1]) de \(periodo.year)"
     }
 
+    /// `18 de octubre`: the day without a leading zero and the full month, no year.
+    static func dayMonth(_ day: DiaCalendario) -> String {
+        "\(day.day) de \(monthNames[day.month - 1])"
+    }
+
     /// `septiembre`: the month alone, inside a sentence.
     static func monthName(_ periodo: Periodo) -> String {
         monthNames[periodo.month - 1]

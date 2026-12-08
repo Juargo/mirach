@@ -2353,18 +2353,31 @@ export function listNullInNullableEnums<T>(node: T): T {
 
 export function buildOpenApiDocument() {
   return listNullInNullableEnums(
-    createDocument({
-      // 3.0.x on purpose: Apple's swift-openapi-generator (apps/ios) drops properties
-      // written as 3.1 `anyOf: [T, {type: "null"}]`, while 3.0 renders them as
-      // `nullable: true`, which it supports. See apps/ios/README.md.
-      openapi: '3.0.3',
-      info: {
-        title: 'MoneyDiary API',
-        version: pkg.version,
-        description:
-          'HTTP contract for the MoneyDiary Express API, sourced from Zod schemas (ADR-011 amend).',
+    createDocument(
+      {
+        // 3.0.x on purpose: Apple's swift-openapi-generator (apps/ios) drops properties
+        // written as 3.1 `anyOf: [T, {type: "null"}]`, while 3.0 renders them as
+        // `nullable: true`, which it supports. See apps/ios/README.md.
+        openapi: '3.0.3',
+        info: {
+          title: 'MoneyDiary API',
+          version: pkg.version,
+          description:
+            'HTTP contract for the MoneyDiary Express API, sourced from Zod schemas (ADR-011 amend).',
+        },
+        paths,
       },
-      paths,
-    }),
+      {
+        // zod-openapi closes every response object with `additionalProperties: false`,
+        // and the Swift generator turns that into a guard that rejects any key the
+        // installed build does not know. Responses stay open so a new field is additive
+        // (ADR-005, #238); request bodies keep the closure only where `.strict()` asks for it.
+        override: ({ jsonSchema, io }) => {
+          if (io === 'output' && jsonSchema.additionalProperties === false) {
+            delete jsonSchema.additionalProperties;
+          }
+        },
+      },
+    ),
   );
 }

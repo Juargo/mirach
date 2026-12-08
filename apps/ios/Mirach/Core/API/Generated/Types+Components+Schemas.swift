@@ -44,21 +44,6 @@ extension Components {
                 case code
                 case message
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.code = try container.decode(
-                    Components.Schemas.ApiKeyUnauthorizedResponse.codePayload.self,
-                    forKey: .code
-                )
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "code",
-                    "message"
-                ])
-            }
         }
         /// GET /api/auth/capabilities — feature-activation discovery for auth-related, environment-gated affordances (AC-10). googleLoginEnabled gates the web Google-login affordance; googleLoginMobileEnabled gates the mobile one — independent env configurations; appleLoginEnabled gates Sign in with Apple (APPLE_BUNDLE_ID); passwordLoginEnabled gates the App Review password form (REVIEW_LOGIN_EMAIL).
         ///
@@ -104,31 +89,6 @@ extension Components {
                 case googleLoginMobileEnabled
                 case passwordLoginEnabled
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.appleLoginEnabled = try container.decode(
-                    Swift.Bool.self,
-                    forKey: .appleLoginEnabled
-                )
-                self.googleLoginEnabled = try container.decode(
-                    Swift.Bool.self,
-                    forKey: .googleLoginEnabled
-                )
-                self.googleLoginMobileEnabled = try container.decode(
-                    Swift.Bool.self,
-                    forKey: .googleLoginMobileEnabled
-                )
-                self.passwordLoginEnabled = try container.decode(
-                    Swift.Bool.self,
-                    forKey: .passwordLoginEnabled
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "appleLoginEnabled",
-                    "googleLoginEnabled",
-                    "googleLoginMobileEnabled",
-                    "passwordLoginEnabled"
-                ])
-            }
         }
         /// POST /api/auth/login — successful authentication (AUTH-01).
         ///
@@ -161,26 +121,6 @@ extension Components {
                 case expiresAt
                 case token
                 case userId
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.expiresAt = try container.decode(
-                    Swift.String.self,
-                    forKey: .expiresAt
-                )
-                self.token = try container.decode(
-                    Swift.String.self,
-                    forKey: .token
-                )
-                self.userId = try container.decode(
-                    Swift.String.self,
-                    forKey: .userId
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "expiresAt",
-                    "token",
-                    "userId"
-                ])
             }
         }
         /// GET /api/auth/me and PATCH /api/perfil — the authenticated user identity, including whether Google is linked (AUTH-09, US-040, VINC041-08).
@@ -223,31 +163,6 @@ extension Components {
                 case nombre
                 case userId
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.email = try container.decodeIfPresent(
-                    Swift.String.self,
-                    forKey: .email
-                )
-                self.googleVinculado = try container.decode(
-                    Swift.Bool.self,
-                    forKey: .googleVinculado
-                )
-                self.nombre = try container.decode(
-                    Swift.String.self,
-                    forKey: .nombre
-                )
-                self.userId = try container.decode(
-                    Swift.String.self,
-                    forKey: .userId
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "email",
-                    "googleVinculado",
-                    "nombre",
-                    "userId"
-                ])
-            }
         }
         /// 400 body of a syntactically malformed JSON request.
         ///
@@ -276,21 +191,6 @@ extension Components {
             internal enum CodingKeys: String, CodingKey {
                 case code
                 case message
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.code = try container.decode(
-                    Components.Schemas.BodyInvalidoResponse.codePayload.self,
-                    forKey: .code
-                )
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "code",
-                    "message"
-                ])
             }
         }
         /// GET /api/buckets/:bucket/detalle — month×bucket detail grouped by category: header totals, % vs meta, and category groups with ALL their transactions (US-051).
@@ -382,36 +282,6 @@ extension Components {
                         case monto
                         case origen
                     }
-                    internal init(from decoder: any Swift.Decoder) throws {
-                        let container = try decoder.container(keyedBy: CodingKeys.self)
-                        self.descripcion = try container.decode(
-                            Swift.String.self,
-                            forKey: .descripcion
-                        )
-                        self.fecha = try container.decode(
-                            Swift.String.self,
-                            forKey: .fecha
-                        )
-                        self.id = try container.decode(
-                            Swift.String.self,
-                            forKey: .id
-                        )
-                        self.monto = try container.decode(
-                            Swift.String.self,
-                            forKey: .monto
-                        )
-                        self.origen = try container.decode(
-                            Swift.String.self,
-                            forKey: .origen
-                        )
-                        try decoder.ensureNoAdditionalProperties(knownKeys: [
-                            "descripcion",
-                            "fecha",
-                            "id",
-                            "monto",
-                            "origen"
-                        ])
-                    }
                 }
                 /// Complete list — never truncated or paged (MBD-02).
                 ///
@@ -452,41 +322,6 @@ extension Components {
                     case nombre
                     case subtotal
                     case transacciones
-                }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.categoriaId = try container.decodeIfPresent(
-                        Swift.String.self,
-                        forKey: .categoriaId
-                    )
-                    self.conteo = try container.decode(
-                        Swift.Int.self,
-                        forKey: .conteo
-                    )
-                    self.icono = try container.decodeIfPresent(
-                        Swift.String.self,
-                        forKey: .icono
-                    )
-                    self.nombre = try container.decode(
-                        Swift.String.self,
-                        forKey: .nombre
-                    )
-                    self.subtotal = try container.decode(
-                        Swift.String.self,
-                        forKey: .subtotal
-                    )
-                    self.transacciones = try container.decode(
-                        Components.Schemas.BucketDetalleMesResponse.gruposPayloadPayload.transaccionesPayload.self,
-                        forKey: .transacciones
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "categoriaId",
-                        "conteo",
-                        "icono",
-                        "nombre",
-                        "subtotal",
-                        "transacciones"
-                    ])
                 }
             }
             /// One entry per present category, by subtotal descending (ties by name, es-CL), "Sin categoría" last. [] for an empty bucket month (MBD-01).
@@ -571,66 +406,6 @@ extension Components {
                 case totalCategorias
                 case totalTransacciones
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.bucket = try container.decode(
-                    Swift.String.self,
-                    forKey: .bucket
-                )
-                self.fechaFin = try container.decode(
-                    Swift.String.self,
-                    forKey: .fechaFin
-                )
-                self.fechaInicio = try container.decode(
-                    Swift.String.self,
-                    forKey: .fechaInicio
-                )
-                self.fuenteIngreso = try container.decode(
-                    Components.Schemas.BucketDetalleMesResponse.fuenteIngresoPayload.self,
-                    forKey: .fuenteIngreso
-                )
-                self.grupos = try container.decode(
-                    Components.Schemas.BucketDetalleMesResponse.gruposPayload.self,
-                    forKey: .grupos
-                )
-                self.metaBp = try container.decodeIfPresent(
-                    Swift.Int.self,
-                    forKey: .metaBp
-                )
-                self.periodo = try container.decode(
-                    Swift.String.self,
-                    forKey: .periodo
-                )
-                self.porcentajeBp = try container.decodeIfPresent(
-                    Swift.Int.self,
-                    forKey: .porcentajeBp
-                )
-                self.total = try container.decode(
-                    Swift.String.self,
-                    forKey: .total
-                )
-                self.totalCategorias = try container.decode(
-                    Swift.Int.self,
-                    forKey: .totalCategorias
-                )
-                self.totalTransacciones = try container.decode(
-                    Swift.Int.self,
-                    forKey: .totalTransacciones
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "bucket",
-                    "fechaFin",
-                    "fechaInicio",
-                    "fuenteIngreso",
-                    "grupos",
-                    "metaBp",
-                    "periodo",
-                    "porcentajeBp",
-                    "total",
-                    "totalCategorias",
-                    "totalTransacciones"
-                ])
-            }
         }
         /// Error body for the 4 new catalog endpoints (US-038). Not retrofitted onto pre-existing operations. `indice` is present only for a nested-patrón validation failure on POST /api/categorias (CAT038-11).
         ///
@@ -686,31 +461,6 @@ extension Components {
                 case indice
                 case message
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.code = try container.decode(
-                    Swift.String.self,
-                    forKey: .code
-                )
-                self.existente = try container.decodeIfPresent(
-                    Components.Schemas.CatalogoErrorResponse.existentePayload.self,
-                    forKey: .existente
-                )
-                self.indice = try container.decodeIfPresent(
-                    Swift.Double.self,
-                    forKey: .indice
-                )
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "code",
-                    "existente",
-                    "indice",
-                    "message"
-                ])
-            }
         }
         /// 403 body: `PLAN_PLUS_REQUERIDO` when the account is on the free plan (creating, editing and deleting categories and patterns is Plus), or `CATEGORIA_INTERNA` when the category is a system category.
         ///
@@ -741,21 +491,6 @@ extension Components {
                 case code
                 case message
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.code = try container.decode(
-                    Components.Schemas.CatalogoProhibidoErrorResponse.codePayload.self,
-                    forKey: .code
-                )
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "code",
-                    "message"
-                ])
-            }
         }
         /// GET /api/categorias — the authenticated caller's full catalog (US-038, CAT038-02).
         ///
@@ -772,16 +507,6 @@ extension Components {
             }
             internal enum CodingKeys: String, CodingKey {
                 case categorias
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.categorias = try container.decode(
-                    [Components.Schemas.CategoriaResponse].self,
-                    forKey: .categorias
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "categorias"
-                ])
             }
         }
         /// A category with its nested classification patterns and the all-history count of the caller's own referencing transactions (US-038, US-039 CAT039-01).
@@ -840,36 +565,6 @@ extension Components {
                     case patron
                     case prioridad
                 }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.categoriaId = try container.decode(
-                        Swift.String.self,
-                        forKey: .categoriaId
-                    )
-                    self.id = try container.decode(
-                        Swift.String.self,
-                        forKey: .id
-                    )
-                    self.matchType = try container.decode(
-                        Swift.String.self,
-                        forKey: .matchType
-                    )
-                    self.patron = try container.decode(
-                        Swift.String.self,
-                        forKey: .patron
-                    )
-                    self.prioridad = try container.decode(
-                        Swift.Double.self,
-                        forKey: .prioridad
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "categoriaId",
-                        "id",
-                        "matchType",
-                        "patron",
-                        "prioridad"
-                    ])
-                }
             }
             /// - Remark: Generated from `#/components/schemas/CategoriaResponse/patrones`.
             internal typealias patronesPayload = [Components.Schemas.CategoriaResponse.patronesPayloadPayload]
@@ -912,46 +607,6 @@ extension Components {
                 case nombre
                 case patrones
                 case transaccionesCount
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.bucket = try container.decode(
-                    Swift.String.self,
-                    forKey: .bucket
-                )
-                self.esInterna = try container.decode(
-                    Swift.Bool.self,
-                    forKey: .esInterna
-                )
-                self.icono = try container.decodeIfPresent(
-                    Swift.String.self,
-                    forKey: .icono
-                )
-                self.id = try container.decode(
-                    Swift.String.self,
-                    forKey: .id
-                )
-                self.nombre = try container.decode(
-                    Swift.String.self,
-                    forKey: .nombre
-                )
-                self.patrones = try container.decode(
-                    Components.Schemas.CategoriaResponse.patronesPayload.self,
-                    forKey: .patrones
-                )
-                self.transaccionesCount = try container.decode(
-                    Swift.Double.self,
-                    forKey: .transaccionesCount
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "bucket",
-                    "esInterna",
-                    "icono",
-                    "id",
-                    "nombre",
-                    "patrones",
-                    "transaccionesCount"
-                ])
             }
         }
         /// POST /api/ingestas/commit — commit result with per-row bucket + categoriaId (US-057, CMT-05).
@@ -1024,41 +679,6 @@ extension Components {
                     case descripcion
                     case fecha
                 }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.abono = try container.decode(
-                        Swift.String.self,
-                        forKey: .abono
-                    )
-                    self.bucket = try container.decode(
-                        Swift.String.self,
-                        forKey: .bucket
-                    )
-                    self.cargo = try container.decode(
-                        Swift.String.self,
-                        forKey: .cargo
-                    )
-                    self.categoriaId = try container.decodeIfPresent(
-                        Swift.String.self,
-                        forKey: .categoriaId
-                    )
-                    self.descripcion = try container.decode(
-                        Swift.String.self,
-                        forKey: .descripcion
-                    )
-                    self.fecha = try container.decode(
-                        Swift.String.self,
-                        forKey: .fecha
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "abono",
-                        "bucket",
-                        "cargo",
-                        "categoriaId",
-                        "descripcion",
-                        "fecha"
-                    ])
-                }
             }
             /// - Remark: Generated from `#/components/schemas/CommitIngestaResponse/transacciones`.
             internal typealias transaccionesPayload = [Components.Schemas.CommitIngestaResponse.transaccionesPayloadPayload]
@@ -1087,31 +707,6 @@ extension Components {
                 case ingestaId
                 case totalTransacciones
                 case transacciones
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.duplicadosOmitidos = try container.decode(
-                    Swift.Int.self,
-                    forKey: .duplicadosOmitidos
-                )
-                self.ingestaId = try container.decode(
-                    Swift.String.self,
-                    forKey: .ingestaId
-                )
-                self.totalTransacciones = try container.decode(
-                    Swift.Int.self,
-                    forKey: .totalTransacciones
-                )
-                self.transacciones = try container.decode(
-                    Components.Schemas.CommitIngestaResponse.transaccionesPayload.self,
-                    forKey: .transacciones
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "duplicadosOmitidos",
-                    "ingestaId",
-                    "totalTransacciones",
-                    "transacciones"
-                ])
             }
         }
         /// GET /api/config — remote app configuration: minimum version per platform, free plan limits and flags (ADR-005 §4.5).
@@ -1182,26 +777,6 @@ extension Components {
                     case mesesVisibles
                     case soloMesActual
                 }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.bancosMaximos = try container.decode(
-                        Swift.Int.self,
-                        forKey: .bancosMaximos
-                    )
-                    self.mesesVisibles = try container.decode(
-                        Swift.Int.self,
-                        forKey: .mesesVisibles
-                    )
-                    self.soloMesActual = try container.decode(
-                        Swift.Bool.self,
-                        forKey: .soloMesActual
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "bancosMaximos",
-                        "mesesVisibles",
-                        "soloMesActual"
-                    ])
-                }
             }
             /// Free plan limits.
             ///
@@ -1235,21 +810,6 @@ extension Components {
                     case android
                     case ios
                 }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.android = try container.decode(
-                        Swift.String.self,
-                        forKey: .android
-                    )
-                    self.ios = try container.decode(
-                        Swift.String.self,
-                        forKey: .ios
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "android",
-                        "ios"
-                    ])
-                }
             }
             /// Minimum supported app version per platform.
             ///
@@ -1278,31 +838,6 @@ extension Components {
                 case flags
                 case planGratis
                 case versionMinima
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.actualizacionRequerida = try container.decodeIfPresent(
-                    Swift.Bool.self,
-                    forKey: .actualizacionRequerida
-                )
-                self.flags = try container.decode(
-                    Components.Schemas.ConfigResponse.flagsPayload.self,
-                    forKey: .flags
-                )
-                self.planGratis = try container.decode(
-                    Components.Schemas.ConfigResponse.planGratisPayload.self,
-                    forKey: .planGratis
-                )
-                self.versionMinima = try container.decode(
-                    Components.Schemas.ConfigResponse.versionMinimaPayload.self,
-                    forKey: .versionMinima
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "actualizacionRequerida",
-                    "flags",
-                    "planGratis",
-                    "versionMinima"
-                ])
             }
         }
         /// 401 body of the sign-in endpoints.
@@ -1338,21 +873,6 @@ extension Components {
                 case code
                 case message
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.code = try container.decode(
-                    Components.Schemas.CredentialsUnauthorizedResponse.codePayload.self,
-                    forKey: .code
-                )
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "code",
-                    "message"
-                ])
-            }
         }
         /// Error body for DELETE /api/cuenta.
         ///
@@ -1377,21 +897,6 @@ extension Components {
             internal enum CodingKeys: String, CodingKey {
                 case code
                 case message
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.code = try container.decode(
-                    Swift.String.self,
-                    forKey: .code
-                )
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "code",
-                    "message"
-                ])
             }
         }
         /// 200 body of POST /api/cuenta/fusionar: what was merged.
@@ -1454,41 +959,6 @@ extension Components {
                 case movimientosMovidos
                 case patronesMovidos
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.categoriasMovidas = try container.decode(
-                    Swift.Int.self,
-                    forKey: .categoriasMovidas
-                )
-                self.cuentasMovidas = try container.decode(
-                    Swift.Int.self,
-                    forKey: .cuentasMovidas
-                )
-                self.cuentasUnidas = try container.decode(
-                    Swift.Int.self,
-                    forKey: .cuentasUnidas
-                )
-                self.duplicadosOmitidos = try container.decode(
-                    Swift.Int.self,
-                    forKey: .duplicadosOmitidos
-                )
-                self.movimientosMovidos = try container.decode(
-                    Swift.Int.self,
-                    forKey: .movimientosMovidos
-                )
-                self.patronesMovidos = try container.decode(
-                    Swift.Int.self,
-                    forKey: .patronesMovidos
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "categoriasMovidas",
-                    "cuentasMovidas",
-                    "cuentasUnidas",
-                    "duplicadosOmitidos",
-                    "movimientosMovidos",
-                    "patronesMovidos"
-                ])
-            }
         }
         /// GET /api/buckets/:bucket — bucket drill-down (US-017).
         ///
@@ -1537,21 +1007,6 @@ extension Components {
                     internal enum CodingKeys: String, CodingKey {
                         case id
                         case nombre
-                    }
-                    internal init(from decoder: any Swift.Decoder) throws {
-                        let container = try decoder.container(keyedBy: CodingKeys.self)
-                        self.id = try container.decode(
-                            Swift.String.self,
-                            forKey: .id
-                        )
-                        self.nombre = try container.decode(
-                            Swift.String.self,
-                            forKey: .nombre
-                        )
-                        try decoder.ensureNoAdditionalProperties(knownKeys: [
-                            "id",
-                            "nombre"
-                        ])
                     }
                 }
                 /// Folded category, or null for Ingreso rows or a row with no categoria assigned (issue #778 tramo 5b: SinCategoria no longer exists as a bucket).
@@ -1614,56 +1069,6 @@ extension Components {
                     case numeroCuenta
                     case tipoCuenta
                 }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.abono = try container.decode(
-                        Swift.String.self,
-                        forKey: .abono
-                    )
-                    self.banco = try container.decode(
-                        Swift.String.self,
-                        forKey: .banco
-                    )
-                    self.cargo = try container.decode(
-                        Swift.String.self,
-                        forKey: .cargo
-                    )
-                    self.categoria = try container.decodeIfPresent(
-                        Components.Schemas.DetalleBucketResponse.transaccionesPayloadPayload.categoriaPayload.self,
-                        forKey: .categoria
-                    )
-                    self.descripcion = try container.decode(
-                        Swift.String.self,
-                        forKey: .descripcion
-                    )
-                    self.fecha = try container.decode(
-                        Swift.String.self,
-                        forKey: .fecha
-                    )
-                    self.id = try container.decode(
-                        Swift.String.self,
-                        forKey: .id
-                    )
-                    self.numeroCuenta = try container.decode(
-                        Swift.String.self,
-                        forKey: .numeroCuenta
-                    )
-                    self.tipoCuenta = try container.decode(
-                        Swift.String.self,
-                        forKey: .tipoCuenta
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "abono",
-                        "banco",
-                        "cargo",
-                        "categoria",
-                        "descripcion",
-                        "fecha",
-                        "id",
-                        "numeroCuenta",
-                        "tipoCuenta"
-                    ])
-                }
             }
             /// - Remark: Generated from `#/components/schemas/DetalleBucketResponse/transacciones`.
             internal typealias transaccionesPayload = [Components.Schemas.DetalleBucketResponse.transaccionesPayloadPayload]
@@ -1688,26 +1093,6 @@ extension Components {
                 case bucket
                 case periodo
                 case transacciones
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.bucket = try container.decode(
-                    Swift.String.self,
-                    forKey: .bucket
-                )
-                self.periodo = try container.decode(
-                    Swift.String.self,
-                    forKey: .periodo
-                )
-                self.transacciones = try container.decode(
-                    Components.Schemas.DetalleBucketResponse.transaccionesPayload.self,
-                    forKey: .transacciones
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "bucket",
-                    "periodo",
-                    "transacciones"
-                ])
             }
         }
         /// - Remark: Generated from `#/components/schemas/FraseMes`.
@@ -1768,41 +1153,6 @@ extension Components {
                 case montoDesconocido
                 case texto
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.bloque = try container.decodeIfPresent(
-                    Swift.String.self,
-                    forKey: .bloque
-                )
-                self.desvioBp = try container.decodeIfPresent(
-                    Swift.Int.self,
-                    forKey: .desvioBp
-                )
-                self.desvioDesconocidoBp = try container.decodeIfPresent(
-                    Swift.Int.self,
-                    forKey: .desvioDesconocidoBp
-                )
-                self.monto = try container.decodeIfPresent(
-                    Swift.String.self,
-                    forKey: .monto
-                )
-                self.montoDesconocido = try container.decodeIfPresent(
-                    Swift.String.self,
-                    forKey: .montoDesconocido
-                )
-                self.texto = try container.decode(
-                    Swift.String.self,
-                    forKey: .texto
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "bloque",
-                    "desvioBp",
-                    "desvioDesconocidoBp",
-                    "monto",
-                    "montoDesconocido",
-                    "texto"
-                ])
-            }
         }
         /// 409 body of POST /api/cuenta/fusionar. Nothing was written.
         ///
@@ -1836,21 +1186,6 @@ extension Components {
             internal enum CodingKeys: String, CodingKey {
                 case code
                 case message
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.code = try container.decode(
-                    Components.Schemas.FusionRechazadaResponse.codePayload.self,
-                    forKey: .code
-                )
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "code",
-                    "message"
-                ])
             }
         }
         /// 400 body of the account-linking endpoints.
@@ -1886,21 +1221,6 @@ extension Components {
                 case code
                 case message
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.code = try container.decode(
-                    Components.Schemas.IdentidadInvalidaResponse.codePayload.self,
-                    forKey: .code
-                )
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "code",
-                    "message"
-                ])
-            }
         }
         /// 409 body. CATALOGO_INCOMPLETO: the category catalog is available but incomplete (the default "Desconocido" category of a bucket is missing); permanent until the catalog is repaired, so retrying the same request does not help. CONSENTIMIENTO_CARTOLAS_REQUERIDO: the user has no statement consent in force; the file was not read. Accept it in POST /api/consentimientos and retry.
         ///
@@ -1931,21 +1251,6 @@ extension Components {
                 case code
                 case message
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.code = try container.decode(
-                    Components.Schemas.IngestaCatalogoIncompletoResponse.codePayload.self,
-                    forKey: .code
-                )
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "code",
-                    "message"
-                ])
-            }
         }
         /// 503 body: a transient fault on our side while classifying; nothing was imported. Retrying later may succeed.
         ///
@@ -1974,21 +1279,6 @@ extension Components {
             internal enum CodingKeys: String, CodingKey {
                 case code
                 case message
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.code = try container.decode(
-                    Components.Schemas.IngestaCatalogoNoDisponibleResponse.codePayload.self,
-                    forKey: .code
-                )
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "code",
-                    "message"
-                ])
             }
         }
         /// 400 body of the upload endpoints. `code` is present only for PDF_PROTEGIDO, PDF_PASSWORD_INCORRECTA, SIN_MOVIMIENTOS, PDF_ESCANEADO and BANCO_NO_RECONOCIDO.
@@ -2026,21 +1316,6 @@ extension Components {
             internal enum CodingKeys: String, CodingKey {
                 case code
                 case message
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.code = try container.decodeIfPresent(
-                    Components.Schemas.IngestaErrorResponse.codePayload.self,
-                    forKey: .code
-                )
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "code",
-                    "message"
-                ])
             }
         }
         /// GET /api/ingestas — per-user ingesta list (US-004/US-018).
@@ -2110,46 +1385,6 @@ extension Components {
                     case nombreArchivo
                     case totalTransacciones
                 }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.banco = try container.decodeIfPresent(
-                        Swift.String.self,
-                        forKey: .banco
-                    )
-                    self.estado = try container.decode(
-                        Components.Schemas.IngestasListResponse.ingestasPayloadPayload.estadoPayload.self,
-                        forKey: .estado
-                    )
-                    self.fecha = try container.decode(
-                        Swift.String.self,
-                        forKey: .fecha
-                    )
-                    self.id = try container.decode(
-                        Swift.String.self,
-                        forKey: .id
-                    )
-                    self.motivoFallo = try container.decodeIfPresent(
-                        Swift.String.self,
-                        forKey: .motivoFallo
-                    )
-                    self.nombreArchivo = try container.decode(
-                        Swift.String.self,
-                        forKey: .nombreArchivo
-                    )
-                    self.totalTransacciones = try container.decode(
-                        Swift.Int.self,
-                        forKey: .totalTransacciones
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "banco",
-                        "estado",
-                        "fecha",
-                        "id",
-                        "motivoFallo",
-                        "nombreArchivo",
-                        "totalTransacciones"
-                    ])
-                }
             }
             /// - Remark: Generated from `#/components/schemas/IngestasListResponse/ingestas`.
             internal typealias ingestasPayload = [Components.Schemas.IngestasListResponse.ingestasPayloadPayload]
@@ -2164,16 +1399,6 @@ extension Components {
             }
             internal enum CodingKeys: String, CodingKey {
                 case ingestas
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.ingestas = try container.decode(
-                    Components.Schemas.IngestasListResponse.ingestasPayload.self,
-                    forKey: .ingestas
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "ingestas"
-                ])
             }
         }
         /// GET /api/ingresos/mes — monthly income list by origin (bank/Manual): header total, count, and ALL transactions (US-052).
@@ -2240,36 +1465,6 @@ extension Components {
                     case monto
                     case origen
                 }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.descripcion = try container.decode(
-                        Swift.String.self,
-                        forKey: .descripcion
-                    )
-                    self.fecha = try container.decode(
-                        Swift.String.self,
-                        forKey: .fecha
-                    )
-                    self.id = try container.decode(
-                        Swift.String.self,
-                        forKey: .id
-                    )
-                    self.monto = try container.decode(
-                        Swift.String.self,
-                        forKey: .monto
-                    )
-                    self.origen = try container.decode(
-                        Swift.String.self,
-                        forKey: .origen
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "descripcion",
-                        "fecha",
-                        "id",
-                        "monto",
-                        "origen"
-                    ])
-                }
             }
             /// Complete list — never truncated or paged (MID-01).
             ///
@@ -2306,36 +1501,6 @@ extension Components {
                 case fechaInicio
                 case total
                 case transacciones
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.conteo = try container.decode(
-                    Swift.Int.self,
-                    forKey: .conteo
-                )
-                self.fechaFin = try container.decode(
-                    Swift.String.self,
-                    forKey: .fechaFin
-                )
-                self.fechaInicio = try container.decode(
-                    Swift.String.self,
-                    forKey: .fechaInicio
-                )
-                self.total = try container.decode(
-                    Swift.String.self,
-                    forKey: .total
-                )
-                self.transacciones = try container.decode(
-                    Components.Schemas.IngresosMesResponse.transaccionesPayload.self,
-                    forKey: .transacciones
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "conteo",
-                    "fechaFin",
-                    "fechaInicio",
-                    "total",
-                    "transacciones"
-                ])
             }
         }
         /// GET /api/resumen/lectura — what the home screen says about a month (issue #326).
@@ -2426,46 +1591,6 @@ extension Components {
                 case periodo
                 case sinGastar
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.cantidadDesconocido = try container.decode(
-                    Swift.Int.self,
-                    forKey: .cantidadDesconocido
-                )
-                self.datosHasta = try container.decodeIfPresent(
-                    Swift.String.self,
-                    forKey: .datosHasta
-                )
-                self.fechaFin = try container.decode(
-                    Swift.String.self,
-                    forKey: .fechaFin
-                )
-                self.fechaInicio = try container.decode(
-                    Swift.String.self,
-                    forKey: .fechaInicio
-                )
-                self.frase = try container.decodeIfPresent(
-                    Components.Schemas.LecturaMesResponse.frasePayload.self,
-                    forKey: .frase
-                )
-                self.periodo = try container.decode(
-                    Swift.String.self,
-                    forKey: .periodo
-                )
-                self.sinGastar = try container.decodeIfPresent(
-                    Swift.String.self,
-                    forKey: .sinGastar
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "cantidadDesconocido",
-                    "datosHasta",
-                    "fechaFin",
-                    "fechaInicio",
-                    "frase",
-                    "periodo",
-                    "sinGastar"
-                ])
-            }
         }
         /// GET /api/movimientos — monthly transaction list (US-014).
         ///
@@ -2516,21 +1641,6 @@ extension Components {
                     internal enum CodingKeys: String, CodingKey {
                         case id
                         case nombre
-                    }
-                    internal init(from decoder: any Swift.Decoder) throws {
-                        let container = try decoder.container(keyedBy: CodingKeys.self)
-                        self.id = try container.decode(
-                            Swift.String.self,
-                            forKey: .id
-                        )
-                        self.nombre = try container.decode(
-                            Swift.String.self,
-                            forKey: .nombre
-                        )
-                        try decoder.ensureNoAdditionalProperties(knownKeys: [
-                            "id",
-                            "nombre"
-                        ])
                     }
                 }
                 /// Folded category, or null for Ingreso rows or a row with no categoria assigned (issue #778 tramo 5b: SinCategoria no longer exists as a bucket).
@@ -2597,61 +1707,6 @@ extension Components {
                     case numeroCuenta
                     case tipoCuenta
                 }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.abono = try container.decode(
-                        Swift.String.self,
-                        forKey: .abono
-                    )
-                    self.banco = try container.decode(
-                        Swift.String.self,
-                        forKey: .banco
-                    )
-                    self.bucket = try container.decode(
-                        Swift.String.self,
-                        forKey: .bucket
-                    )
-                    self.cargo = try container.decode(
-                        Swift.String.self,
-                        forKey: .cargo
-                    )
-                    self.categoria = try container.decodeIfPresent(
-                        Components.Schemas.MovimientosMesResponse.transaccionesPayloadPayload.categoriaPayload.self,
-                        forKey: .categoria
-                    )
-                    self.descripcion = try container.decode(
-                        Swift.String.self,
-                        forKey: .descripcion
-                    )
-                    self.fecha = try container.decode(
-                        Swift.String.self,
-                        forKey: .fecha
-                    )
-                    self.id = try container.decode(
-                        Swift.String.self,
-                        forKey: .id
-                    )
-                    self.numeroCuenta = try container.decode(
-                        Swift.String.self,
-                        forKey: .numeroCuenta
-                    )
-                    self.tipoCuenta = try container.decode(
-                        Swift.String.self,
-                        forKey: .tipoCuenta
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "abono",
-                        "banco",
-                        "bucket",
-                        "cargo",
-                        "categoria",
-                        "descripcion",
-                        "fecha",
-                        "id",
-                        "numeroCuenta",
-                        "tipoCuenta"
-                    ])
-                }
             }
             /// - Remark: Generated from `#/components/schemas/MovimientosMesResponse/transacciones`.
             internal typealias transaccionesPayload = [Components.Schemas.MovimientosMesResponse.transaccionesPayloadPayload]
@@ -2676,26 +1731,6 @@ extension Components {
                 case periodo
                 case totalTransacciones
                 case transacciones
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.periodo = try container.decode(
-                    Swift.String.self,
-                    forKey: .periodo
-                )
-                self.totalTransacciones = try container.decode(
-                    Swift.Int.self,
-                    forKey: .totalTransacciones
-                )
-                self.transacciones = try container.decode(
-                    Components.Schemas.MovimientosMesResponse.transaccionesPayload.self,
-                    forKey: .transacciones
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "periodo",
-                    "totalTransacciones",
-                    "transacciones"
-                ])
             }
         }
         /// The created pattern (US-038) and how many movements moved with it (CLA-15).
@@ -2748,41 +1783,6 @@ extension Components {
                 case patron
                 case prioridad
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.categoriaId = try container.decode(
-                    Swift.String.self,
-                    forKey: .categoriaId
-                )
-                self.id = try container.decode(
-                    Swift.String.self,
-                    forKey: .id
-                )
-                self.matchType = try container.decode(
-                    Swift.String.self,
-                    forKey: .matchType
-                )
-                self.movidos = try container.decode(
-                    Swift.Int.self,
-                    forKey: .movidos
-                )
-                self.patron = try container.decode(
-                    Swift.String.self,
-                    forKey: .patron
-                )
-                self.prioridad = try container.decode(
-                    Swift.Double.self,
-                    forKey: .prioridad
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "categoriaId",
-                    "id",
-                    "matchType",
-                    "movidos",
-                    "patron",
-                    "prioridad"
-                ])
-            }
         }
         /// The pattern that already holds the text (accent- and case-insensitive, CLA-17), with its category and bucket.
         ///
@@ -2823,31 +1823,6 @@ extension Components {
                 case categoria
                 case categoriaId
                 case patronId
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.bucket = try container.decode(
-                    Swift.String.self,
-                    forKey: .bucket
-                )
-                self.categoria = try container.decode(
-                    Swift.String.self,
-                    forKey: .categoria
-                )
-                self.categoriaId = try container.decode(
-                    Swift.String.self,
-                    forKey: .categoriaId
-                )
-                self.patronId = try container.decode(
-                    Swift.String.self,
-                    forKey: .patronId
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "bucket",
-                    "categoria",
-                    "categoriaId",
-                    "patronId"
-                ])
             }
         }
         /// A classification pattern (US-038).
@@ -2892,36 +1867,6 @@ extension Components {
                 case patron
                 case prioridad
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.categoriaId = try container.decode(
-                    Swift.String.self,
-                    forKey: .categoriaId
-                )
-                self.id = try container.decode(
-                    Swift.String.self,
-                    forKey: .id
-                )
-                self.matchType = try container.decode(
-                    Swift.String.self,
-                    forKey: .matchType
-                )
-                self.patron = try container.decode(
-                    Swift.String.self,
-                    forKey: .patron
-                )
-                self.prioridad = try container.decode(
-                    Swift.Double.self,
-                    forKey: .prioridad
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "categoriaId",
-                    "id",
-                    "matchType",
-                    "patron",
-                    "prioridad"
-                ])
-            }
         }
         /// Movements of the periodo the candidate pattern would move (CLA-15): the engine would pick it; incomes, movements changed by hand and movements already in the category are excluded.
         ///
@@ -2964,31 +1909,6 @@ extension Components {
                     case fecha
                     case id
                     case monto
-                }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.descripcion = try container.decode(
-                        Swift.String.self,
-                        forKey: .descripcion
-                    )
-                    self.fecha = try container.decode(
-                        Swift.String.self,
-                        forKey: .fecha
-                    )
-                    self.id = try container.decode(
-                        Swift.String.self,
-                        forKey: .id
-                    )
-                    self.monto = try container.decode(
-                        Swift.String.self,
-                        forKey: .monto
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "descripcion",
-                        "fecha",
-                        "id",
-                        "monto"
-                    ])
                 }
             }
             /// - Remark: Generated from `#/components/schemas/PatronVistaPreviaResponse/coincidencias`.
@@ -3055,36 +1975,6 @@ extension Components {
                 case periodo
                 case total
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.coincidencias = try container.decode(
-                    Components.Schemas.PatronVistaPreviaResponse.coincidenciasPayload.self,
-                    forKey: .coincidencias
-                )
-                self.existente = try container.decodeIfPresent(
-                    Components.Schemas.PatronVistaPreviaResponse.existentePayload.self,
-                    forKey: .existente
-                )
-                self.patron = try container.decode(
-                    Swift.String.self,
-                    forKey: .patron
-                )
-                self.periodo = try container.decode(
-                    Swift.String.self,
-                    forKey: .periodo
-                )
-                self.total = try container.decode(
-                    Swift.Int.self,
-                    forKey: .total
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "coincidencias",
-                    "existente",
-                    "patron",
-                    "periodo",
-                    "total"
-                ])
-            }
         }
         /// Error body for the /api/perfil* endpoints (US-040).
         ///
@@ -3109,21 +1999,6 @@ extension Components {
             internal enum CodingKeys: String, CodingKey {
                 case code
                 case message
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.code = try container.decode(
-                    Swift.String.self,
-                    forKey: .code
-                )
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "code",
-                    "message"
-                ])
             }
         }
         /// - Remark: Generated from `#/components/schemas/PerfilPresupuestoMetas`.
@@ -3349,26 +2224,6 @@ extension Components {
                     case Deseos
                     case Necesidades
                 }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.Ahorro = try container.decode(
-                        Swift.Int.self,
-                        forKey: .Ahorro
-                    )
-                    self.Deseos = try container.decode(
-                        Swift.Int.self,
-                        forKey: .Deseos
-                    )
-                    self.Necesidades = try container.decode(
-                        Swift.Int.self,
-                        forKey: .Necesidades
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "Ahorro",
-                        "Deseos",
-                        "Necesidades"
-                    ])
-                }
             }
             /// Targets in basis points (5000 = 50%); they sum 10000. The summaries measure every month against them, past ones too.
             ///
@@ -3411,31 +2266,6 @@ extension Components {
                 case ingresoDeclarado
                 case metas
                 case perfil
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.diaCorte = try container.decode(
-                    Swift.Int.self,
-                    forKey: .diaCorte
-                )
-                self.ingresoDeclarado = try container.decodeIfPresent(
-                    Swift.String.self,
-                    forKey: .ingresoDeclarado
-                )
-                self.metas = try container.decode(
-                    Components.Schemas.PerfilPresupuestoResponse.metasPayload.self,
-                    forKey: .metas
-                )
-                self.perfil = try container.decode(
-                    Components.Schemas.PerfilPresupuestoResponse.perfilPayload.self,
-                    forKey: .perfil
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "diaCorte",
-                    "ingresoDeclarado",
-                    "metas",
-                    "perfil"
-                ])
             }
         }
         /// A predefined profile id, or `personalizado` with three targets in basis points that must sum 10000. The branches are mutually exclusive by `perfil`.
@@ -3525,26 +2355,6 @@ extension Components {
                     case fechaInicio
                     case periodo
                 }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.fechaFin = try container.decode(
-                        Swift.String.self,
-                        forKey: .fechaFin
-                    )
-                    self.fechaInicio = try container.decode(
-                        Swift.String.self,
-                        forKey: .fechaInicio
-                    )
-                    self.periodo = try container.decode(
-                        Swift.String.self,
-                        forKey: .periodo
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "fechaFin",
-                        "fechaInicio",
-                        "periodo"
-                    ])
-                }
             }
             /// The same periods as `periodos`, in the same order, with the start and end dates of each financial month (#111).
             ///
@@ -3569,21 +2379,6 @@ extension Components {
             internal enum CodingKeys: String, CodingKey {
                 case periodos
                 case rangos
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.periodos = try container.decode(
-                    [Swift.String].self,
-                    forKey: .periodos
-                )
-                self.rangos = try container.decode(
-                    Components.Schemas.PeriodosResponse.rangosPayload.self,
-                    forKey: .rangos
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "periodos",
-                    "rangos"
-                ])
             }
         }
         /// 403 body: the function is part of Plus and the account is on the free plan. The app offers the plans.
@@ -3613,21 +2408,6 @@ extension Components {
             internal enum CodingKeys: String, CodingKey {
                 case code
                 case message
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.code = try container.decode(
-                    Components.Schemas.PlanPlusRequeridoErrorResponse.codePayload.self,
-                    forKey: .code
-                )
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "code",
-                    "message"
-                ])
             }
         }
         /// GET /api/plan — the plan of the session user, decided by the API (ADR-012, ADR-015).
@@ -3662,21 +2442,6 @@ extension Components {
                     case maximo
                     case usados
                 }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.maximo = try container.decode(
-                        Swift.Int.self,
-                        forKey: .maximo
-                    )
-                    self.usados = try container.decode(
-                        [Swift.String].self,
-                        forKey: .usados
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "maximo",
-                        "usados"
-                    ])
-                }
             }
             /// The banks of the free plan (IMP-24): lets the app explain the limit before the file is chosen. null with Plus, which has no limit.
             ///
@@ -3709,21 +2474,6 @@ extension Components {
                 internal enum CodingKeys: String, CodingKey {
                     case cuposDisponibles
                     case cuposTotales
-                }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.cuposDisponibles = try container.decode(
-                        Swift.Int.self,
-                        forKey: .cuposDisponibles
-                    )
-                    self.cuposTotales = try container.decode(
-                        Swift.Int.self,
-                        forKey: .cuposTotales
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "cuposDisponibles",
-                        "cuposTotales"
-                    ])
                 }
             }
             /// Seats of the Fundador plan, a one-time purchase that gives Plus for life (PLA-10). null when it is not on sale.
@@ -3796,26 +2546,6 @@ extension Components {
                     case venceEn
                     case vigente
                 }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.avisoDiasRestantes = try container.decodeIfPresent(
-                        Swift.Int.self,
-                        forKey: .avisoDiasRestantes
-                    )
-                    self.venceEn = try container.decode(
-                        Swift.String.self,
-                        forKey: .venceEn
-                    )
-                    self.vigente = try container.decode(
-                        Swift.Bool.self,
-                        forKey: .vigente
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "avisoDiasRestantes",
-                        "venceEn",
-                        "vigente"
-                    ])
-                }
             }
             /// The trial of the account (PLA-02): it starts when the account is created, or when billing is turned on for an account that already existed. null while billing is not turned on, and when the account has no trial.
             ///
@@ -3885,56 +2615,6 @@ extension Components {
                 case tienda
                 case venceEn
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.bancos = try container.decodeIfPresent(
-                    Components.Schemas.PlanResponse.bancosPayload.self,
-                    forKey: .bancos
-                )
-                self.fundador = try container.decodeIfPresent(
-                    Components.Schemas.PlanResponse.fundadorPayload.self,
-                    forKey: .fundador
-                )
-                self.origen = try container.decodeIfPresent(
-                    Components.Schemas.PlanResponse.origenPayload.self,
-                    forKey: .origen
-                )
-                self.plan = try container.decode(
-                    Components.Schemas.PlanResponse.planPayload.self,
-                    forKey: .plan
-                )
-                self.producto = try container.decodeIfPresent(
-                    Swift.String.self,
-                    forKey: .producto
-                )
-                self.prueba = try container.decodeIfPresent(
-                    Components.Schemas.PlanResponse.pruebaPayload.self,
-                    forKey: .prueba
-                )
-                self.renueva = try container.decode(
-                    Swift.Bool.self,
-                    forKey: .renueva
-                )
-                self.tienda = try container.decodeIfPresent(
-                    Components.Schemas.PlanResponse.tiendaPayload.self,
-                    forKey: .tienda
-                )
-                self.venceEn = try container.decodeIfPresent(
-                    Swift.String.self,
-                    forKey: .venceEn
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "bancos",
-                    "fundador",
-                    "origen",
-                    "plan",
-                    "producto",
-                    "prueba",
-                    "renueva",
-                    "tienda",
-                    "venceEn"
-                ])
-            }
         }
         /// POST /api/ingestas/preview — dry-run preview. CANONICAL: resumen + filas (full set, per-row dedup and classification, US-057). DEPRECATED (removed by US-061): estructura + muestra (first 50 rows, old shape) kept for shipped clients.
         ///
@@ -3959,16 +2639,6 @@ extension Components {
                 }
                 internal enum CodingKeys: String, CodingKey {
                     case totalFilasDatos
-                }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.totalFilasDatos = try container.decode(
-                        Swift.Int.self,
-                        forKey: .totalFilasDatos
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "totalFilasDatos"
-                    ])
                 }
             }
             /// DEPRECATED (US-061): legacy aggregate. Use resumen.
@@ -4017,21 +2687,6 @@ extension Components {
                         case bucket
                         case categoriaId
                     }
-                    internal init(from decoder: any Swift.Decoder) throws {
-                        let container = try decoder.container(keyedBy: CodingKeys.self)
-                        self.bucket = try container.decode(
-                            Swift.String.self,
-                            forKey: .bucket
-                        )
-                        self.categoriaId = try container.decodeIfPresent(
-                            Swift.String.self,
-                            forKey: .categoriaId
-                        )
-                        try decoder.ensureNoAdditionalProperties(knownKeys: [
-                            "bucket",
-                            "categoriaId"
-                        ])
-                    }
                 }
                 /// - Remark: Generated from `#/components/schemas/PreviewIngestaResponse/filasPayload/sugerido`.
                 internal var sugerido: Components.Schemas.PreviewIngestaResponse.filasPayloadPayload.sugeridoPayload?
@@ -4070,46 +2725,6 @@ extension Components {
                     case fecha
                     case rowIndex
                     case sugerido
-                }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.abono = try container.decode(
-                        Swift.String.self,
-                        forKey: .abono
-                    )
-                    self.cargo = try container.decode(
-                        Swift.String.self,
-                        forKey: .cargo
-                    )
-                    self.descripcion = try container.decode(
-                        Swift.String.self,
-                        forKey: .descripcion
-                    )
-                    self.esDuplicado = try container.decode(
-                        Swift.Bool.self,
-                        forKey: .esDuplicado
-                    )
-                    self.fecha = try container.decode(
-                        Swift.String.self,
-                        forKey: .fecha
-                    )
-                    self.rowIndex = try container.decode(
-                        Swift.Int.self,
-                        forKey: .rowIndex
-                    )
-                    self.sugerido = try container.decodeIfPresent(
-                        Components.Schemas.PreviewIngestaResponse.filasPayloadPayload.sugeridoPayload.self,
-                        forKey: .sugerido
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "abono",
-                        "cargo",
-                        "descripcion",
-                        "esDuplicado",
-                        "fecha",
-                        "rowIndex",
-                        "sugerido"
-                    ])
                 }
             }
             /// - Remark: Generated from `#/components/schemas/PreviewIngestaResponse/filas`.
@@ -4155,31 +2770,6 @@ extension Components {
                     case cargo
                     case descripcion
                     case fecha
-                }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.abono = try container.decode(
-                        Swift.String.self,
-                        forKey: .abono
-                    )
-                    self.cargo = try container.decode(
-                        Swift.String.self,
-                        forKey: .cargo
-                    )
-                    self.descripcion = try container.decode(
-                        Swift.String.self,
-                        forKey: .descripcion
-                    )
-                    self.fecha = try container.decode(
-                        Swift.String.self,
-                        forKey: .fecha
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "abono",
-                        "cargo",
-                        "descripcion",
-                        "fecha"
-                    ])
                 }
             }
             /// DEPRECATED (US-061): legacy first-50-rows sample in the old 4-field shape. Use filas.
@@ -4252,36 +2842,6 @@ extension Components {
                                 case nombre
                                 case total
                             }
-                            internal init(from decoder: any Swift.Decoder) throws {
-                                let container = try decoder.container(keyedBy: CodingKeys.self)
-                                self.cantidad = try container.decode(
-                                    Swift.Int.self,
-                                    forKey: .cantidad
-                                )
-                                self.categoriaId = try container.decodeIfPresent(
-                                    Swift.String.self,
-                                    forKey: .categoriaId
-                                )
-                                self.filas = try container.decode(
-                                    [Swift.Int].self,
-                                    forKey: .filas
-                                )
-                                self.nombre = try container.decode(
-                                    Swift.String.self,
-                                    forKey: .nombre
-                                )
-                                self.total = try container.decode(
-                                    Swift.String.self,
-                                    forKey: .total
-                                )
-                                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                                    "cantidad",
-                                    "categoriaId",
-                                    "filas",
-                                    "nombre",
-                                    "total"
-                                ])
-                            }
                         }
                         /// Sorted by total descending, then by name.
                         ///
@@ -4318,31 +2878,6 @@ extension Components {
                             case cantidad
                             case categorias
                             case total
-                        }
-                        internal init(from decoder: any Swift.Decoder) throws {
-                            let container = try decoder.container(keyedBy: CodingKeys.self)
-                            self.bucket = try container.decode(
-                                Swift.String.self,
-                                forKey: .bucket
-                            )
-                            self.cantidad = try container.decode(
-                                Swift.Int.self,
-                                forKey: .cantidad
-                            )
-                            self.categorias = try container.decode(
-                                Components.Schemas.PreviewIngestaResponse.resumenPayload.clasificacionPayload.bucketsPayloadPayload.categoriasPayload.self,
-                                forKey: .categorias
-                            )
-                            self.total = try container.decode(
-                                Swift.String.self,
-                                forKey: .total
-                            )
-                            try decoder.ensureNoAdditionalProperties(knownKeys: [
-                                "bucket",
-                                "cantidad",
-                                "categorias",
-                                "total"
-                            ])
                         }
                     }
                     /// Only buckets with rows, in the fixed order Necesidades, Deseos, Ahorro.
@@ -4383,21 +2918,6 @@ extension Components {
                             case cantidad
                             case total
                         }
-                        internal init(from decoder: any Swift.Decoder) throws {
-                            let container = try decoder.container(keyedBy: CodingKeys.self)
-                            self.cantidad = try container.decode(
-                                Swift.Int.self,
-                                forKey: .cantidad
-                            )
-                            self.total = try container.decode(
-                                Swift.String.self,
-                                forKey: .total
-                            )
-                            try decoder.ensureNoAdditionalProperties(knownKeys: [
-                                "cantidad",
-                                "total"
-                            ])
-                        }
                     }
                     /// Income rows (abono > 0 and cargo == 0), outside the buckets.
                     ///
@@ -4422,26 +2942,6 @@ extension Components {
                         case buckets
                         case desconocidos
                         case ingresos
-                    }
-                    internal init(from decoder: any Swift.Decoder) throws {
-                        let container = try decoder.container(keyedBy: CodingKeys.self)
-                        self.buckets = try container.decode(
-                            Components.Schemas.PreviewIngestaResponse.resumenPayload.clasificacionPayload.bucketsPayload.self,
-                            forKey: .buckets
-                        )
-                        self.desconocidos = try container.decode(
-                            Swift.Int.self,
-                            forKey: .desconocidos
-                        )
-                        self.ingresos = try container.decode(
-                            Components.Schemas.PreviewIngestaResponse.resumenPayload.clasificacionPayload.ingresosPayload.self,
-                            forKey: .ingresos
-                        )
-                        try decoder.ensureNoAdditionalProperties(knownKeys: [
-                            "buckets",
-                            "desconocidos",
-                            "ingresos"
-                        ])
                     }
                 }
                 /// How the new rows were auto-classified (bucket → category → rowIndex), with server-side totals.
@@ -4479,31 +2979,6 @@ extension Components {
                     case duplicadosDetectados
                     case nuevas
                     case totalFilas
-                }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.clasificacion = try container.decodeIfPresent(
-                        Components.Schemas.PreviewIngestaResponse.resumenPayload.clasificacionPayload.self,
-                        forKey: .clasificacion
-                    )
-                    self.duplicadosDetectados = try container.decode(
-                        Swift.Int.self,
-                        forKey: .duplicadosDetectados
-                    )
-                    self.nuevas = try container.decode(
-                        Swift.Int.self,
-                        forKey: .nuevas
-                    )
-                    self.totalFilas = try container.decode(
-                        Swift.Int.self,
-                        forKey: .totalFilas
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "clasificacion",
-                        "duplicadosDetectados",
-                        "nuevas",
-                        "totalFilas"
-                    ])
                 }
             }
             /// - Remark: Generated from `#/components/schemas/PreviewIngestaResponse/resumen`.
@@ -4546,46 +3021,6 @@ extension Components {
                 case resumen
                 case tipoCuenta
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.banco = try container.decode(
-                    Swift.String.self,
-                    forKey: .banco
-                )
-                self.estructura = try container.decode(
-                    Components.Schemas.PreviewIngestaResponse.estructuraPayload.self,
-                    forKey: .estructura
-                )
-                self.filas = try container.decodeIfPresent(
-                    Components.Schemas.PreviewIngestaResponse.filasPayload.self,
-                    forKey: .filas
-                )
-                self.muestra = try container.decode(
-                    Components.Schemas.PreviewIngestaResponse.muestraPayload.self,
-                    forKey: .muestra
-                )
-                self.numeroCuenta = try container.decode(
-                    Swift.String.self,
-                    forKey: .numeroCuenta
-                )
-                self.resumen = try container.decodeIfPresent(
-                    Components.Schemas.PreviewIngestaResponse.resumenPayload.self,
-                    forKey: .resumen
-                )
-                self.tipoCuenta = try container.decode(
-                    Swift.String.self,
-                    forKey: .tipoCuenta
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "banco",
-                    "estructura",
-                    "filas",
-                    "muestra",
-                    "numeroCuenta",
-                    "resumen",
-                    "tipoCuenta"
-                ])
-            }
         }
         /// POST /api/transacciones/reevaluar 200 — reevaluation outcome counts.
         ///
@@ -4614,21 +3049,6 @@ extension Components {
             internal enum CodingKeys: String, CodingKey {
                 case transaccionesActualizadas
                 case transaccionesEvaluadas
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.transaccionesActualizadas = try container.decode(
-                    Swift.Double.self,
-                    forKey: .transaccionesActualizadas
-                )
-                self.transaccionesEvaluadas = try container.decode(
-                    Swift.Double.self,
-                    forKey: .transaccionesEvaluadas
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "transaccionesActualizadas",
-                    "transaccionesEvaluadas"
-                ])
             }
         }
         /// POST /api/movimientos 201 — the persisted manual movement (US-058, D-12). Amounts are BigInt-safe strings. `origen` is always "Manual".
@@ -4709,51 +3129,6 @@ extension Components {
                 case id
                 case origen
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.abono = try container.decode(
-                    Swift.String.self,
-                    forKey: .abono
-                )
-                self.bucket = try container.decode(
-                    Swift.String.self,
-                    forKey: .bucket
-                )
-                self.cargo = try container.decode(
-                    Swift.String.self,
-                    forKey: .cargo
-                )
-                self.categoriaId = try container.decodeIfPresent(
-                    Swift.String.self,
-                    forKey: .categoriaId
-                )
-                self.descripcion = try container.decode(
-                    Swift.String.self,
-                    forKey: .descripcion
-                )
-                self.fecha = try container.decode(
-                    Swift.String.self,
-                    forKey: .fecha
-                )
-                self.id = try container.decode(
-                    Swift.String.self,
-                    forKey: .id
-                )
-                self.origen = try container.decode(
-                    Components.Schemas.RegistrarMovimientoManualResponse.origenPayload.self,
-                    forKey: .origen
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "abono",
-                    "bucket",
-                    "cargo",
-                    "categoriaId",
-                    "descripcion",
-                    "fecha",
-                    "id",
-                    "origen"
-                ])
-            }
         }
         /// GET /api/resumen/anual — 50/30/20 annual breakdown (US-030).
         ///
@@ -4780,21 +3155,6 @@ extension Components {
             internal enum CodingKeys: String, CodingKey {
                 case anio
                 case meses
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.anio = try container.decode(
-                    Swift.Int.self,
-                    forKey: .anio
-                )
-                self.meses = try container.decode(
-                    [Components.Schemas.ResumenMesResponse].self,
-                    forKey: .meses
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "anio",
-                    "meses"
-                ])
             }
         }
         /// GET /api/resumen — 50/30/20 monthly breakdown (US-015/016).
@@ -4888,46 +3248,6 @@ extension Components {
                     case participacionGastoBp
                     case porcentajeBp
                     case total
-                }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.bucket = try container.decode(
-                        Swift.String.self,
-                        forKey: .bucket
-                    )
-                    self.estado = try container.decodeIfPresent(
-                        Components.Schemas.ResumenMesResponse.bucketsPayloadPayload.estadoPayload.self,
-                        forKey: .estado
-                    )
-                    self.estadoSemaforo = try container.decodeIfPresent(
-                        Components.Schemas.ResumenMesResponse.bucketsPayloadPayload.estadoSemaforoPayload.self,
-                        forKey: .estadoSemaforo
-                    )
-                    self.metaBp = try container.decode(
-                        Swift.Int.self,
-                        forKey: .metaBp
-                    )
-                    self.participacionGastoBp = try container.decodeIfPresent(
-                        Swift.Int.self,
-                        forKey: .participacionGastoBp
-                    )
-                    self.porcentajeBp = try container.decodeIfPresent(
-                        Swift.Int.self,
-                        forKey: .porcentajeBp
-                    )
-                    self.total = try container.decode(
-                        Swift.String.self,
-                        forKey: .total
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "bucket",
-                        "estado",
-                        "estadoSemaforo",
-                        "metaBp",
-                        "participacionGastoBp",
-                        "porcentajeBp",
-                        "total"
-                    ])
                 }
             }
             /// Always 3 entries: Necesidades, Deseos, Ahorro. SinCategoria was removed (issue #778 tramo 5b PR5) — this is a BREAKING change from the previous 4-entry shape.
@@ -5025,26 +3345,6 @@ extension Components {
                     case Deseos
                     case Necesidades
                 }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.Ahorro = try container.decode(
-                        Swift.Double.self,
-                        forKey: .Ahorro
-                    )
-                    self.Deseos = try container.decode(
-                        Swift.Double.self,
-                        forKey: .Deseos
-                    )
-                    self.Necesidades = try container.decode(
-                        Swift.Double.self,
-                        forKey: .Necesidades
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "Ahorro",
-                        "Deseos",
-                        "Necesidades"
-                    ])
-                }
             }
             /// Targets of the user's budget profile in percentage points (issue #110), for example 80/10/10. `buckets[].metaBp` carries the same targets in basis points.
             ///
@@ -5110,71 +3410,6 @@ extension Components {
                 case targets
                 case totalIngreso
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.bloquesEstadoMes = try container.decode(
-                    [Swift.String].self,
-                    forKey: .bloquesEstadoMes
-                )
-                self.buckets = try container.decode(
-                    Components.Schemas.ResumenMesResponse.bucketsPayload.self,
-                    forKey: .buckets
-                )
-                self.estadoGlobal = try container.decodeIfPresent(
-                    Components.Schemas.ResumenMesResponse.estadoGlobalPayload.self,
-                    forKey: .estadoGlobal
-                )
-                self.estadoMes = try container.decodeIfPresent(
-                    Components.Schemas.ResumenMesResponse.estadoMesPayload.self,
-                    forKey: .estadoMes
-                )
-                self.fechaFin = try container.decode(
-                    Swift.String.self,
-                    forKey: .fechaFin
-                )
-                self.fechaInicio = try container.decode(
-                    Swift.String.self,
-                    forKey: .fechaInicio
-                )
-                self.fuenteIngreso = try container.decode(
-                    Components.Schemas.ResumenMesResponse.fuenteIngresoPayload.self,
-                    forKey: .fuenteIngreso
-                )
-                self.ingresoDetectado = try container.decode(
-                    Swift.String.self,
-                    forKey: .ingresoDetectado
-                )
-                self.periodo = try container.decode(
-                    Swift.String.self,
-                    forKey: .periodo
-                )
-                self.sinIngreso = try container.decode(
-                    Swift.Bool.self,
-                    forKey: .sinIngreso
-                )
-                self.targets = try container.decode(
-                    Components.Schemas.ResumenMesResponse.targetsPayload.self,
-                    forKey: .targets
-                )
-                self.totalIngreso = try container.decode(
-                    Swift.String.self,
-                    forKey: .totalIngreso
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "bloquesEstadoMes",
-                    "buckets",
-                    "estadoGlobal",
-                    "estadoMes",
-                    "fechaFin",
-                    "fechaInicio",
-                    "fuenteIngreso",
-                    "ingresoDetectado",
-                    "periodo",
-                    "sinIngreso",
-                    "targets",
-                    "totalIngreso"
-                ])
-            }
         }
         /// GET /api/resumen/semaforo — semáforo detail: zone-band edges, diagnosis, and CLP-to-Verde advice (US-049).
         ///
@@ -5217,31 +3452,6 @@ extension Components {
                         case amarilloMin
                         case verdeMax
                         case verdeMin
-                    }
-                    internal init(from decoder: any Swift.Decoder) throws {
-                        let container = try decoder.container(keyedBy: CodingKeys.self)
-                        self.amarilloMax = try container.decode(
-                            Swift.Int.self,
-                            forKey: .amarilloMax
-                        )
-                        self.amarilloMin = try container.decodeIfPresent(
-                            Swift.Int.self,
-                            forKey: .amarilloMin
-                        )
-                        self.verdeMax = try container.decode(
-                            Swift.Int.self,
-                            forKey: .verdeMax
-                        )
-                        self.verdeMin = try container.decodeIfPresent(
-                            Swift.Int.self,
-                            forKey: .verdeMin
-                        )
-                        try decoder.ensureNoAdditionalProperties(knownKeys: [
-                            "amarilloMax",
-                            "amarilloMin",
-                            "verdeMax",
-                            "verdeMin"
-                        ])
                     }
                 }
                 /// Zone-band edges used to compute this estado. They keep the 50/30/20 offsets around the profile target (issue #110, SEM-02).
@@ -5290,26 +3500,6 @@ extension Components {
                         case direccion
                         case mensaje
                         case monto
-                    }
-                    internal init(from decoder: any Swift.Decoder) throws {
-                        let container = try decoder.container(keyedBy: CodingKeys.self)
-                        self.direccion = try container.decode(
-                            Components.Schemas.SemaforoDetalleResponse.bucketsPayloadPayload.consejoPayload.direccionPayload.self,
-                            forKey: .direccion
-                        )
-                        self.mensaje = try container.decode(
-                            Swift.String.self,
-                            forKey: .mensaje
-                        )
-                        self.monto = try container.decode(
-                            Swift.String.self,
-                            forKey: .monto
-                        )
-                        try decoder.ensureNoAdditionalProperties(knownKeys: [
-                            "direccion",
-                            "mensaje",
-                            "monto"
-                        ])
                     }
                 }
                 /// CLP-to-Verde advice (SEM-03/SEM-04). null when estadoSemaforo is verde or null.
@@ -5376,46 +3566,6 @@ extension Components {
                     case metaBp
                     case porcentajeBp
                     case total
-                }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.bandas = try container.decode(
-                        Components.Schemas.SemaforoDetalleResponse.bucketsPayloadPayload.bandasPayload.self,
-                        forKey: .bandas
-                    )
-                    self.bucket = try container.decode(
-                        Swift.String.self,
-                        forKey: .bucket
-                    )
-                    self.consejo = try container.decodeIfPresent(
-                        Components.Schemas.SemaforoDetalleResponse.bucketsPayloadPayload.consejoPayload.self,
-                        forKey: .consejo
-                    )
-                    self.estadoSemaforo = try container.decodeIfPresent(
-                        Components.Schemas.SemaforoDetalleResponse.bucketsPayloadPayload.estadoSemaforoPayload.self,
-                        forKey: .estadoSemaforo
-                    )
-                    self.metaBp = try container.decode(
-                        Swift.Int.self,
-                        forKey: .metaBp
-                    )
-                    self.porcentajeBp = try container.decodeIfPresent(
-                        Swift.Int.self,
-                        forKey: .porcentajeBp
-                    )
-                    self.total = try container.decode(
-                        Swift.String.self,
-                        forKey: .total
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "bandas",
-                        "bucket",
-                        "consejo",
-                        "estadoSemaforo",
-                        "metaBp",
-                        "porcentajeBp",
-                        "total"
-                    ])
                 }
             }
             /// Always exactly 3 entries: Necesidades, Deseos, Ahorro (D-03).
@@ -5518,56 +3668,6 @@ extension Components {
                 case sinIngreso
                 case totalIngreso
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.buckets = try container.decode(
-                    Components.Schemas.SemaforoDetalleResponse.bucketsPayload.self,
-                    forKey: .buckets
-                )
-                self.bucketsCriticos = try container.decode(
-                    [Swift.String].self,
-                    forKey: .bucketsCriticos
-                )
-                self.diagnostico = try container.decode(
-                    Swift.String.self,
-                    forKey: .diagnostico
-                )
-                self.estadoGlobal = try container.decodeIfPresent(
-                    Components.Schemas.SemaforoDetalleResponse.estadoGlobalPayload.self,
-                    forKey: .estadoGlobal
-                )
-                self.fuenteIngreso = try container.decode(
-                    Components.Schemas.SemaforoDetalleResponse.fuenteIngresoPayload.self,
-                    forKey: .fuenteIngreso
-                )
-                self.ingresoDetectado = try container.decode(
-                    Swift.String.self,
-                    forKey: .ingresoDetectado
-                )
-                self.periodo = try container.decode(
-                    Swift.String.self,
-                    forKey: .periodo
-                )
-                self.sinIngreso = try container.decode(
-                    Swift.Bool.self,
-                    forKey: .sinIngreso
-                )
-                self.totalIngreso = try container.decode(
-                    Swift.String.self,
-                    forKey: .totalIngreso
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "buckets",
-                    "bucketsCriticos",
-                    "diagnostico",
-                    "estadoGlobal",
-                    "fuenteIngreso",
-                    "ingresoDetectado",
-                    "periodo",
-                    "sinIngreso",
-                    "totalIngreso"
-                ])
-            }
         }
         /// 500 body: `{ message }` only, no `code`.
         ///
@@ -5584,16 +3684,6 @@ extension Components {
             }
             internal enum CodingKeys: String, CodingKey {
                 case message
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "message"
-                ])
             }
         }
         /// 503 body of the sign-in endpoints.
@@ -5624,21 +3714,6 @@ extension Components {
                 case code
                 case message
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.code = try container.decode(
-                    Components.Schemas.ServicioNoDisponibleResponse.codePayload.self,
-                    forKey: .code
-                )
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "code",
-                    "message"
-                ])
-            }
         }
         /// 400 body of the anonymous sign-up when the accepted versions are missing while required, incomplete or malformed.
         ///
@@ -5667,21 +3742,6 @@ extension Components {
             internal enum CodingKeys: String, CodingKey {
                 case code
                 case message
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.code = try container.decode(
-                    Components.Schemas.TerminosNoAceptadosResponse.codePayload.self,
-                    forKey: .code
-                )
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "code",
-                    "message"
-                ])
             }
         }
         /// PATCH /api/transacciones/:id/categoria — manual reclassification result (US-013 S4).
@@ -5713,21 +3773,6 @@ extension Components {
                 internal enum CodingKeys: String, CodingKey {
                     case id
                     case nombre
-                }
-                internal init(from decoder: any Swift.Decoder) throws {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    self.id = try container.decode(
-                        Swift.String.self,
-                        forKey: .id
-                    )
-                    self.nombre = try container.decode(
-                        Swift.String.self,
-                        forKey: .nombre
-                    )
-                    try decoder.ensureNoAdditionalProperties(knownKeys: [
-                        "id",
-                        "nombre"
-                    ])
                 }
             }
             /// - Remark: Generated from `#/components/schemas/TransaccionesCategoriaResponse/categoria`.
@@ -5761,31 +3806,6 @@ extension Components {
                 case categoria
                 case id
                 case movidos
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.bucket = try container.decode(
-                    Swift.String.self,
-                    forKey: .bucket
-                )
-                self.categoria = try container.decode(
-                    Components.Schemas.TransaccionesCategoriaResponse.categoriaPayload.self,
-                    forKey: .categoria
-                )
-                self.id = try container.decode(
-                    Swift.String.self,
-                    forKey: .id
-                )
-                self.movidos = try container.decode(
-                    Swift.Int.self,
-                    forKey: .movidos
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "bucket",
-                    "categoria",
-                    "id",
-                    "movidos"
-                ])
             }
         }
         /// Suggested pattern for a reclassification and how many other movements would follow it (CLA-03).
@@ -5840,26 +3860,6 @@ extension Components {
                 case patron
                 case total
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.existente = try container.decodeIfPresent(
-                    Components.Schemas.TransaccionesParecidosResponse.existentePayload.self,
-                    forKey: .existente
-                )
-                self.patron = try container.decodeIfPresent(
-                    Swift.String.self,
-                    forKey: .patron
-                )
-                self.total = try container.decode(
-                    Swift.Int.self,
-                    forKey: .total
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "existente",
-                    "patron",
-                    "total"
-                ])
-            }
         }
         /// 401 body of every authenticated endpoint. Branch on `code`, never on `message`.
         ///
@@ -5893,21 +3893,6 @@ extension Components {
             internal enum CodingKeys: String, CodingKey {
                 case code
                 case message
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.code = try container.decode(
-                    Components.Schemas.UnauthorizedResponse.codePayload.self,
-                    forKey: .code
-                )
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "code",
-                    "message"
-                ])
             }
         }
         /// Deployed build info for the API — GET /version.
@@ -5954,31 +3939,6 @@ extension Components {
                 case ref
                 case version
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.builtAt = try container.decode(
-                    Swift.String.self,
-                    forKey: .builtAt
-                )
-                self.commit = try container.decode(
-                    Swift.String.self,
-                    forKey: .commit
-                )
-                self.ref = try container.decode(
-                    Swift.String.self,
-                    forKey: .ref
-                )
-                self.version = try container.decode(
-                    Swift.String.self,
-                    forKey: .version
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "builtAt",
-                    "commit",
-                    "ref",
-                    "version"
-                ])
-            }
         }
         /// 409 body of the account-linking endpoints.
         ///
@@ -6013,21 +3973,6 @@ extension Components {
                 case code
                 case message
             }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.code = try container.decode(
-                    Components.Schemas.VinculacionRechazadaResponse.codePayload.self,
-                    forKey: .code
-                )
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "code",
-                    "message"
-                ])
-            }
         }
         /// POST /api/perfil/google/vincular — the Google OAuth authorization URL to navigate to (VINC041-01).
         ///
@@ -6044,16 +3989,6 @@ extension Components {
             }
             internal enum CodingKeys: String, CodingKey {
                 case urlAutorizacion
-            }
-            internal init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.urlAutorizacion = try container.decode(
-                    Swift.String.self,
-                    forKey: .urlAutorizacion
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "urlAutorizacion"
-                ])
             }
         }
     }

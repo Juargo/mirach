@@ -91,6 +91,8 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
     private let passwordSignInResult: Result<Session, any Error>
     private var currentUserResult: Result<CurrentUser, any Error>
     private var resumenResult: Result<ResumenMes, any Error>
+    private var lecturaResult: Result<LecturaMes, any Error> = .failure(APIError.badStatus(503))
+    private var _lecturaCalls: [Periodo?] = []
     private var periodosResult: Result<[Periodo], any Error>
     private var ingresoDeclaradoResult: Result<Int?, any Error> = .success(nil)
     private var _ingresoDeclaradoCalls = 0
@@ -243,6 +245,13 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
 
     /// The periods each `resumen(periodo:)` call asked for, in order (`nil` = API default).
     var resumenCalls: [Periodo?] { lock.withLock { _resumenCalls } }
+
+    /// The periods each `lectura(periodo:)` call asked for, in order (`nil` = API default).
+    var lecturaCalls: [Periodo?] { lock.withLock { _lecturaCalls } }
+
+    func setLecturaResult(_ result: Result<LecturaMes, any Error>) {
+        lock.withLock { lecturaResult = result }
+    }
 
     func setResumenResult(_ result: Result<ResumenMes, any Error>) {
         lock.withLock { resumenResult = result }
@@ -828,6 +837,14 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
         let result = lock.withLock {
             _resumenCalls.append(periodo)
             return resumenResult
+        }
+        return try result.get()
+    }
+
+    func lectura(periodo: Periodo?) async throws -> LecturaMes {
+        let result = lock.withLock {
+            _lecturaCalls.append(periodo)
+            return lecturaResult
         }
         return try result.get()
     }

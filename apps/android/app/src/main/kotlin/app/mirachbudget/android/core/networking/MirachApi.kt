@@ -106,6 +106,9 @@ interface MirachApi {
     /** `GET /api/resumen`. `null` lets the API resolve the latest month with movements. */
     suspend fun resumen(periodo: Periodo?): ResumenMes
 
+    /** `GET /api/resumen/lectura`: phrase, «datos hasta» and «sin gastar» of the same month as [resumen]. */
+    suspend fun lectura(periodo: Periodo?): LecturaMes
+
     /** `GET /api/periodos`: months with movements, most recent first. */
     suspend fun periodos(): List<Periodo>
 

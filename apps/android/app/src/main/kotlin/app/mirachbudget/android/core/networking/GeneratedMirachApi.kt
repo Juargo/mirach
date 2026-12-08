@@ -202,6 +202,13 @@ class GeneratedMirachApi(
         return ResumenMapper.map(response.bodyOrThrow("GET /api/resumen"))
     }
 
+    override suspend fun lectura(periodo: Periodo?): LecturaMes {
+        val sentToken = tokenProvider.token()
+        val response = api.apiResumenLecturaGet(periodo?.apiValue)
+        if (response.code() == 401) throw rejection(response, sentToken)
+        return LecturaMapper.map(response.bodyOrThrow("GET /api/resumen/lectura"))
+    }
+
     override suspend fun periodos(): List<Periodo> {
         val sentToken = tokenProvider.token()
         val response = api.apiPeriodosGet()

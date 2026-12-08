@@ -20,6 +20,14 @@ enum SampleData {
     }
 
     static let septiembre = mes("2026-09")
+
+    /// The month reading the API sends for `periodo`.
+    static func lectura(_ periodo: String) -> LecturaMes {
+        LecturaMes(
+            periodo: Periodo(periodo)!, datosHasta: DiaCalendario("\(periodo)-18"), sinGastar: 120_000,
+            frase: "Vas dentro de lo que te propusiste en todo."
+        )
+    }
 }
 
 extension SampleData {
