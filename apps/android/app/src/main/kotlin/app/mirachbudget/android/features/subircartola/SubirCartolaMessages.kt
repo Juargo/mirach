@@ -92,8 +92,22 @@ object SubirCartolaMessages {
     const val REJECTED_FALLBACK = "No pudimos leer la cartola. Revisa que sea una cartola válida."
     const val UNREADABLE_COPY = "No pudimos leer el archivo. Elígelo de nuevo."
 
+    const val SCANNED_PDF =
+        "Este PDF es una imagen escaneada y no podemos leer sus movimientos. " +
+            "Descarga la cartola desde la web o la app de tu banco y vuelve a subirla."
+    const val UNKNOWN_BANK =
+        "No reconocimos el banco de esta cartola. Mirach lee cartolas de Banco de Chile, BancoEstado, BCI, Santander e Itaú."
+
+    /** A preview whose [duplicados] movements are all in Mirach already. */
+    fun alreadyLoaded(duplicados: Int): String {
+        val movements = if (duplicados == 1) "su único movimiento ya está" else "sus $duplicados movimientos ya están"
+        return "Esta cartola ya estaba cargada: $movements en Mirach y no hay nada nuevo que importar."
+    }
+
     fun previewFailure(failure: PreviewFailure): String = when (failure) {
         PreviewFailure.NoMovements -> NO_MOVEMENTS
+        PreviewFailure.ScannedPdf -> SCANNED_PDF
+        PreviewFailure.UnknownBank -> UNKNOWN_BANK
         is PreviewFailure.Rejected -> failure.message
         PreviewFailure.TemporarilyUnavailable -> "No se pudo analizar ahora, intenta de nuevo."
         PreviewFailure.AccountProblem -> ACCOUNT_PROBLEM

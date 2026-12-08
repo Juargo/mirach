@@ -282,11 +282,25 @@ class IngestaApiTest {
     }
 
     @Test
+    fun aScannedPdfIsItsOwnError() {
+        json(400, """{"code":"PDF_ESCANEADO","message":"x"}""")
+
+        assertThrows(IngestaException.ScannedPdf::class.java) { runBlocking { api().previewIngesta(cartola(), null) } }
+    }
+
+    @Test
+    fun anUnknownBankIsItsOwnError() {
+        json(400, """{"code":"BANCO_NO_RECONOCIDO","message":"x"}""")
+
+        assertThrows(IngestaException.UnknownBank::class.java) { runBlocking { api().previewIngesta(cartola(), null) } }
+    }
+
+    @Test
     fun anyOther400KeepsTheServerMessage() {
-        json(400, """{"code":"BANCO_NO_RECONOCIDO","message":"No reconocemos el banco."}""")
+        json(400, """{"message":"Estructura no válida."}""")
 
         val error = assertThrows(IngestaException.Rejected::class.java) { runBlocking { api().previewIngesta(cartola(), null) } }
-        assertEquals("No reconocemos el banco.", error.serverMessage)
+        assertEquals("Estructura no válida.", error.serverMessage)
     }
 
     @Test
@@ -410,6 +424,8 @@ class IngestaApiTest {
             Triple(400, """{"code":"PDF_PROTEGIDO","message":"x"}""", IngestaException.PasswordRequired::class.java),
             Triple(400, """{"code":"PDF_PASSWORD_INCORRECTA","message":"x"}""", IngestaException.PasswordIncorrect::class.java),
             Triple(400, """{"code":"SIN_MOVIMIENTOS","message":"x"}""", IngestaException.NoMovements::class.java),
+            Triple(400, """{"code":"PDF_ESCANEADO","message":"x"}""", IngestaException.ScannedPdf::class.java),
+            Triple(400, """{"code":"BANCO_NO_RECONOCIDO","message":"x"}""", IngestaException.UnknownBank::class.java),
             Triple(400, """{"message":"edits inválido"}""", IngestaException.Rejected::class.java),
             Triple(409, """{"code":"CONSENTIMIENTO_CARTOLAS_REQUERIDO","message":"x"}""", IngestaException.ConsentRequired::class.java),
             Triple(409, """{"code":"CATALOGO_INCOMPLETO","message":"x"}""", IngestaException.CatalogIncomplete::class.java),
