@@ -188,7 +188,7 @@ La pantalla principal responde una pregunta: ¿mi mes está equilibrado? Debe en
 | --- | --- | --- | --- |
 | VIS-01 | Pantalla de inicio con los tres bloques | Debe | Cada bloque muestra porcentaje real frente a la meta (por ejemplo, 58% de 50%), monto en pesos y estado |
 | VIS-02 | Estado sin depender solo del color | Debe | El estado se muestra con color, una marca cuadrada y texto (Bien, Cerca, Sobre), para que se entienda sin distinguir colores. No se usan caritas ni emojis |
-| VIS-03 | Frase de lectura del mes | Debe | Una oración simple, como "Tus necesidades están 8 puntos sobre tu meta" |
+| VIS-03 | Frase de lectura del mes | Debe | Una oración simple y en plata, no en puntos, para que se entienda sin hacer cálculos, como "Gastaste $80.000 más de lo que te propusiste en necesidades". En ahorro: "Ahorraste $60.000 menos de lo que te propusiste". La redacta el API (`GET /api/resumen/lectura`). Decidido el 07-12-2026 |
 | VIS-04 | Aviso de datos incompletos | Debe | Indica hasta qué fecha hay movimientos, por ejemplo "Datos hasta el 18 de octubre" |
 | VIS-05 | Selector de mes | Debe | Se puede ir al mes anterior y al siguiente |
 | VIS-06 | Detalle por bloque | Debe | Al tocar un bloque se ven sus categorías y sus movimientos |
@@ -202,7 +202,7 @@ La pantalla principal responde una pregunta: ¿mi mes está equilibrado? Debe en
 | VIS-14 | Detalle del bloque desglosado también por comercio | Debería | Dentro de un bloque se ve cuánto se gastó en cada comercio, no solo por categoría. Fuera de la v1.0 (decidido el 25-10-2026) |
 | VIS-15 | Sugerencias accionables de ahorro | Podría | Indica un cambio concreto que acercaría un bloque a su meta, con el monto involucrado |
 | VIS-16 | Tema claro y oscuro, con selector de tres estados | Debería | Claro, oscuro o seguir el sistema. Por defecto claro. La elección queda en el teléfono y no se sincroniza entre dispositivos. El selector queda fuera de la v1.0 (decidido el 25-10-2026), pero la v1.0 tiene modo claro y oscuro y sigue el tema del sistema (decidido el 26-10-2026) |
-| VIS-17 | La frase del mes dice cuánto del exceso de gustos viene de "Desconocido" | Debería | Si gustos está sobre su meta y hay movimientos en "Desconocido", la frase lo dice en puntos, por ejemplo "Gustos: 8 puntos sobre tu meta. 5 son movimientos sin clasificar." Decidido el 23-10-2026 |
+| VIS-17 | La frase del mes dice cuánto del exceso de gustos viene de "Desconocido" | Debería | Si gustos está sobre su meta y hay movimientos en "Desconocido", la frase lo dice en plata, por ejemplo "Gastaste $80.000 más de lo que te propusiste en gustos. $50.000 son movimientos sin clasificar." Decidido el 23-10-2026; el 07-12-2026 pasó de puntos a plata |
 
 ## Planes, suscripción y límites (PLA)
 

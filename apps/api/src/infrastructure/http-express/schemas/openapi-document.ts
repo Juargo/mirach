@@ -10,6 +10,7 @@ import {
 
 import { versionResponseSchema } from './version.schema';
 import { resumenQuerySchema, resumenResponseSchema } from './resumen.schema';
+import { lecturaMesResponseSchema } from './lectura-mes.schema';
 import {
   semaforoDetalleQuerySchema,
   semaforoDetalleResponseSchema,
@@ -204,6 +205,33 @@ const resumenOperation: ZodOpenApiOperationObject = {
       description: 'Monthly resumen for the resolved period.',
       content: {
         'application/json': { schema: resumenResponseSchema },
+      },
+    },
+    '400': {
+      description:
+        'Invalid periodo — either a transport-shape mismatch or a malformed YYYY-MM value (domain-level, PeriodoMes VO).',
+    },
+  },
+};
+
+const lecturaMesOperation: ZodOpenApiOperationObject = {
+  summary: 'Month reading for the home screen',
+  description:
+    'Authenticated endpoint with what the home screen says about a month beyond its 50/30/20 figures (issue #326): ' +
+    'the date of the last movement (VIS-04), what is left unspent, how many movements sit in "Desconocido" (MOV-05) ' +
+    'and the phrase of the month, worded by the API in money (VIS-03, VIS-17). ' +
+    'It resolves `periodo` exactly as `GET /api/resumen`, so both describe the same month for the same request. ' +
+    'Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).',
+  requestParams: {
+    query: resumenQuerySchema,
+  },
+  responses: {
+    '403': respuesta403MesOculto,
+    '401': respuesta401Protegida,
+    '200': {
+      description: 'Month reading for the resolved period.',
+      content: {
+        'application/json': { schema: lecturaMesResponseSchema },
       },
     },
     '400': {
@@ -2232,6 +2260,7 @@ const paths: ZodOpenApiPathsObject = {
   '/version': { get: versionOperation },
   '/api/resumen': { get: resumenOperation },
   '/api/resumen/anual': { get: resumenAnualOperation },
+  '/api/resumen/lectura': { get: lecturaMesOperation },
   '/api/movimientos': {
     get: movimientosOperation,
     post: registrarMovimientoManualOperation,
