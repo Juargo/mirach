@@ -179,7 +179,7 @@ struct ResumenViewModelTests {
 }
 
 /// An API whose `resumen` can be held until the test releases it, to control answer order.
-private final class SlowAPI: MirachAPI, @unchecked Sendable {
+final class SlowAPI: MirachAPI, @unchecked Sendable {
     private let lock = NSLock()
     private var continuation: CheckedContinuation<ResumenMes, any Error>?
     private var _hold = false
@@ -201,6 +201,10 @@ private final class SlowAPI: MirachAPI, @unchecked Sendable {
         return try await withCheckedThrowingContinuation { continuation in
             lock.withLock { self.continuation = continuation }
         }
+    }
+
+    func lectura(periodo: Periodo?) async throws -> LecturaMes {
+        SampleData.lectura(periodo?.apiValue ?? "2026-09")
     }
 
     func waitUntilPending() async {

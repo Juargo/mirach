@@ -10,6 +10,8 @@ struct BucketRoute: Hashable {
 /// and the income.
 struct ResumenContent: View {
     let mes: ResumenMes
+    /// The phrase and «Sin gastar» of the month reading; all `nil` when there is none.
+    var reading = ResumenPresentation.Reading(datosHasta: nil, frase: nil, sinGastar: nil)
     @Environment(\.dynamicTypeSize) private var typeSize
 
     static let legend = "Anillo de afuera: tu mes. Anillo de adentro: tu meta."
@@ -17,6 +19,7 @@ struct ResumenContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MirachSpacing.m) {
             verdict
+            phrase
             if !mes.buckets.contains(where: { $0.total > 0 }) {
                 Text("Sin gastos este mes")
                     .foregroundStyle(Color.Mirach.Base.mutedForeground)
@@ -40,7 +43,51 @@ struct ResumenContent: View {
                 }
             }
             income
+            sinGastar
         }
+    }
+
+    /// The phrase of the month, as the API worded it, right under the verdict.
+    @ViewBuilder
+    private var phrase: some View {
+        if let frase = reading.frase {
+            Text(frase)
+                .mirachText(.cuerpo)
+                .foregroundStyle(Color.Mirach.Base.foreground)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("resumen.frase")
+        }
+    }
+
+    /// What is left of the income, under the income row; also in large text, where the donut is out.
+    @ViewBuilder
+    private var sinGastar: some View {
+        if let row = reading.sinGastar {
+            Group {
+                if typeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: MirachSpacing.xs) { sinGastarTexts(row) }
+                } else {
+                    HStack(spacing: MirachSpacing.s) { sinGastarTexts(row) }
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(row.spoken)
+            .accessibilityIdentifier("resumen.sinGastar")
+        }
+    }
+
+    @ViewBuilder
+    private func sinGastarTexts(_ row: ResumenPresentation.Reading.SinGastar) -> some View {
+        Text(row.label)
+            .mirachText(.etiqueta)
+            .foregroundStyle(Color.Mirach.Base.mutedForeground)
+        if !typeSize.isAccessibilitySize { Spacer(minLength: MirachSpacing.s) }
+        Text(row.value)
+            .mirachText(.etiqueta)
+            .mirachFigures()
+            .foregroundStyle(Color.Mirach.Base.foreground)
     }
 
     /// The incomes of the month the Inicio is on.
