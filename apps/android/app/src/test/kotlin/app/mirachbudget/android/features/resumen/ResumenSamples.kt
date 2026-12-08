@@ -3,10 +3,18 @@ package app.mirachbudget.android.features.resumen
 import app.mirachbudget.android.core.networking.Bucket
 import app.mirachbudget.android.core.networking.BucketResumen
 import app.mirachbudget.android.core.networking.FuenteIngreso
+import app.mirachbudget.android.core.networking.LecturaMes
 import app.mirachbudget.android.core.networking.Periodo
 import app.mirachbudget.android.core.networking.ResumenMes
+import java.time.LocalDate
 
 object ResumenSamples {
+    fun lectura(
+        datosHasta: LocalDate? = LocalDate.of(2026, 10, 18),
+        frase: String? = "Vas dentro de lo que te propusiste en todo.",
+        sinGastar: Long? = 120_000,
+    ) = LecturaMes(datosHasta = datosHasta, frase = frase, sinGastar = sinGastar)
+
     fun periodo(text: String): Periodo = checkNotNull(Periodo.parse(text))
 
     fun mes(

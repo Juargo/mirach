@@ -160,7 +160,9 @@ fun ResumenScreen(
         is ResumenViewModel.State.Failed -> ErrorBlock(state.failure, onRetry)
         is ResumenViewModel.State.Loaded -> {
             MonthSelector(state.mes.periodo, anterior, siguiente, onSelect)
-            if (state.mes.sinIngreso) EmptyMonth(onUpload = onUploadStatement) else ResumenContent(state.mes, onOpenBucket = onOpenBucket?.let { open -> { bucket -> open(bucket, state.mes.periodo) } })
+            val lectura = readingToShow(state.mes, state.lectura)
+            lectura?.datosHastaText()?.let { DatosHasta(it) }
+            if (state.mes.sinIngreso) EmptyMonth(onUpload = onUploadStatement) else ResumenContent(state.mes, lectura = lectura, onOpenBucket = onOpenBucket?.let { open -> { bucket -> open(bucket, state.mes.periodo) } })
         }
     }
 }
