@@ -21,6 +21,7 @@ import app.mirachbudget.android.core.networking.CatalogoCategorias
 import app.mirachbudget.android.core.networking.CategoriaCatalogo
 import app.mirachbudget.android.core.networking.Consentimientos
 import app.mirachbudget.android.core.networking.CurrentUser
+import app.mirachbudget.android.core.networking.LecturaMes
 import app.mirachbudget.android.core.networking.MirachApi
 import app.mirachbudget.android.core.networking.NuevaCategoria
 import app.mirachbudget.android.core.networking.Periodo
@@ -40,11 +41,14 @@ class FakeMirachApi : MirachApi {
     var onMerge: suspend (String) -> Unit = { error("mergeAnonymousAccount() not scripted") }
 
     var onResumen: suspend (Periodo?) -> ResumenMes = { error("resumen() not scripted") }
+    /** Unscripted, `lectura()` fails like any other error: the home screen ignores it. */
+    var onLectura: suspend (Periodo?) -> LecturaMes = { error("lectura() not scripted") }
     var onPeriodos: suspend () -> List<Periodo> = { error("periodos() not scripted") }
 
     var onUpdateNombre: suspend (String) -> CurrentUser = { error("updateNombre() not scripted") }
     var onPerfilPresupuesto: suspend () -> PerfilPredefinido? = { error("perfilPresupuesto() not scripted") }
     var onCambiarPerfilPresupuesto: suspend (PerfilPredefinido) -> PerfilPredefinido? = { error("cambiarPerfilPresupuesto() not scripted") }
+    var onIngresoDeclarado: suspend () -> Long? = { error("ingresoDeclarado() not scripted") }
     var onPlan: suspend () -> PlanCuenta = { error("plan() not scripted") }
     var onLogout: suspend () -> Unit = {}
     var onDeleteAccount: suspend (String) -> Unit = {}
@@ -80,10 +84,14 @@ class FakeMirachApi : MirachApi {
     /** The origin token of every merge, as sent. */
     val mergeCalls = mutableListOf<String>()
     val resumenCalls = mutableListOf<Periodo?>()
+    val lecturaCalls = mutableListOf<Periodo?>()
     var periodosCalls = 0
     val updateNombreCalls = mutableListOf<String>()
     var perfilPresupuestoCalls = 0
     val cambiarPerfilPresupuestoCalls = mutableListOf<PerfilPredefinido>()
+    var ingresoDeclaradoCalls = 0
+    /** Saves that carried an income: the profile and the pesos. They answer through [onCambiarPerfilPresupuesto]. */
+    val cambiarConIngresoCalls = mutableListOf<Pair<PerfilPredefinido, Long>>()
     var planCalls = 0
     var logoutCalls = 0
     val deleteCalls = mutableListOf<String>()
@@ -160,6 +168,16 @@ class FakeMirachApi : MirachApi {
         return onPlan()
     }
 
+    override suspend fun ingresoDeclarado(): Long? {
+        ingresoDeclaradoCalls++
+        return onIngresoDeclarado()
+    }
+
+    override suspend fun cambiarPerfilPresupuesto(perfil: PerfilPredefinido, ingresoDeclarado: Long): PerfilPredefinido? {
+        cambiarConIngresoCalls += perfil to ingresoDeclarado
+        return onCambiarPerfilPresupuesto(perfil)
+    }
+
     override suspend fun cambiarPerfilPresupuesto(perfil: PerfilPredefinido): PerfilPredefinido? {
         cambiarPerfilPresupuestoCalls += perfil
         return onCambiarPerfilPresupuesto(perfil)
@@ -178,6 +196,11 @@ class FakeMirachApi : MirachApi {
     override suspend fun resumen(periodo: Periodo?): ResumenMes {
         resumenCalls += periodo
         return onResumen(periodo)
+    }
+
+    override suspend fun lectura(periodo: Periodo?): LecturaMes {
+        lecturaCalls += periodo
+        return onLectura(periodo)
     }
 
     override suspend fun periodos(): List<Periodo> {

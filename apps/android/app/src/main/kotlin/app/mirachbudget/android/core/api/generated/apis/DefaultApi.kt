@@ -51,6 +51,7 @@ import app.mirachbudget.android.core.api.generated.models.IngestaCatalogoNoDispo
 import app.mirachbudget.android.core.api.generated.models.IngestaErrorResponse
 import app.mirachbudget.android.core.api.generated.models.IngestasListResponse
 import app.mirachbudget.android.core.api.generated.models.IngresosMesResponse
+import app.mirachbudget.android.core.api.generated.models.LecturaMesResponse
 import app.mirachbudget.android.core.api.generated.models.MovimientosMesResponse
 import app.mirachbudget.android.core.api.generated.models.PatronCreateResponse
 import app.mirachbudget.android.core.api.generated.models.PatronResponse
@@ -818,6 +819,22 @@ interface DefaultApi {
      */
     @GET("api/resumen")
     suspend fun apiResumenGet(@Query("periodo") periodo: kotlin.String? = null): Response<ResumenMesResponse>
+
+    /**
+     * GET api/resumen/lectura
+     * Month reading for the home screen
+     * Authenticated endpoint with what the home screen says about a month beyond its 50/30/20 figures (issue #326): the date of the last movement (VIS-04), what is left unspent, how many movements sit in \&quot;Desconocido\&quot; (MOV-05) and the phrase of the month, worded by the API in money (VIS-03, VIS-17). It resolves &#x60;periodo&#x60; exactly as &#x60;GET /api/resumen&#x60;, so both describe the same month for the same request. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+     * Responses:
+     *  - 200: Month reading for the resolved period.
+     *  - 400: Invalid periodo — either a transport-shape mismatch or a malformed YYYY-MM value (domain-level, PeriodoMes VO).
+     *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 403: The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
+     *
+     * @param periodo Month period, format YYYY-MM (e.g. 2026-07). Absent defaults to the latest month with at least one transaction for this user, falling back to the current month when the user has none (issue #747). Format is validated by the domain, not this schema. (optional)
+     * @return [LecturaMesResponse]
+     */
+    @GET("api/resumen/lectura")
+    suspend fun apiResumenLecturaGet(@Query("periodo") periodo: kotlin.String? = null): Response<LecturaMesResponse>
 
     /**
      * GET api/resumen/semaforo

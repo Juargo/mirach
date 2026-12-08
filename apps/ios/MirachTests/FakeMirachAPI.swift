@@ -91,7 +91,12 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
     private let passwordSignInResult: Result<Session, any Error>
     private var currentUserResult: Result<CurrentUser, any Error>
     private var resumenResult: Result<ResumenMes, any Error>
+    private var lecturaResult: Result<LecturaMes, any Error> = .failure(APIError.badStatus(503))
+    private var _lecturaCalls: [Periodo?] = []
     private var periodosResult: Result<[Periodo], any Error>
+    private var ingresoDeclaradoResult: Result<Int?, any Error> = .success(nil)
+    private var _ingresoDeclaradoCalls = 0
+    private var _guardarConIngresoCalls: [GuardarConIngresoCall] = []
     private var _resumenCalls: [Periodo?] = []
     private var _periodosCalls = 0
     private var previewResults: [Result<CartolaPreview, any Error>] = [.success(SampleData.preview)]
@@ -241,12 +246,23 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
     /// The periods each `resumen(periodo:)` call asked for, in order (`nil` = API default).
     var resumenCalls: [Periodo?] { lock.withLock { _resumenCalls } }
 
+    /// The periods each `lectura(periodo:)` call asked for, in order (`nil` = API default).
+    var lecturaCalls: [Periodo?] { lock.withLock { _lecturaCalls } }
+
+    func setLecturaResult(_ result: Result<LecturaMes, any Error>) {
+        lock.withLock { lecturaResult = result }
+    }
+
     func setResumenResult(_ result: Result<ResumenMes, any Error>) {
         lock.withLock { resumenResult = result }
     }
 
     func setPeriodosResult(_ result: Result<[Periodo], any Error>) {
         lock.withLock { periodosResult = result }
+    }
+
+    func setIngresoDeclaradoResult(_ result: Result<Int?, any Error>) {
+        lock.withLock { ingresoDeclaradoResult = result }
     }
 
     var previewCalls: [UploadCall] { lock.withLock { _previewCalls } }
@@ -547,6 +563,33 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
         return try result.get()
     }
 
+    struct GuardarConIngresoCall: Equatable {
+        let perfil: PerfilPredefinido
+        let ingresoDeclarado: Int
+    }
+
+    var ingresoDeclaradoCalls: Int { lock.withLock { _ingresoDeclaradoCalls } }
+    var guardarConIngresoCalls: [GuardarConIngresoCall] { lock.withLock { _guardarConIngresoCalls } }
+
+    func ingresoDeclarado() async throws -> Int? {
+        try lock.withLock { _ingresoDeclaradoCalls += 1; return ingresoDeclaradoResult }.get()
+    }
+
+    /// Shares the scripted results and the gate of the save without an income.
+    func guardarPerfilPresupuesto(
+        _ perfil: PerfilPredefinido, ingresoDeclarado: Int
+    ) async throws -> PerfilPresupuesto {
+        let (result, gate) = lock.withLock {
+            _guardarConIngresoCalls.append(.init(perfil: perfil, ingresoDeclarado: ingresoDeclarado))
+            let next: Result<PerfilPresupuesto, any Error> = guardarPerfilPresupuestoResults.count > 1
+                ? guardarPerfilPresupuestoResults.removeFirst()
+                : guardarPerfilPresupuestoResults.first ?? .success(.predefinido(perfil))
+            return (next, _perfilPresupuestoGate)
+        }
+        await gate?.wait()
+        return try result.get()
+    }
+
     // MARK: plan
 
     /// Plus for everyone, as while billing is not turned on.
@@ -794,6 +837,14 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
         let result = lock.withLock {
             _resumenCalls.append(periodo)
             return resumenResult
+        }
+        return try result.get()
+    }
+
+    func lectura(periodo: Periodo?) async throws -> LecturaMes {
+        let result = lock.withLock {
+            _lecturaCalls.append(periodo)
+            return lecturaResult
         }
         return try result.get()
     }

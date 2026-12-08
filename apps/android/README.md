@@ -119,5 +119,7 @@ apps/android/scripts/generate-tokens.sh
 
 ## Notas
 
+- **Onboarding de primer uso (PER-01, #133):** tres pasos antes de las pestañas, igual que en iPhone y con el mismo texto: ingreso mensual («Prefiero que lo calcule la app» lo salta), perfil de porcentajes (las tarjetas de Perfil, con el perfil de la cuenta seleccionado) y la invitación a subir la primera cartola («Subir cartola» abre la pestaña Subir; «Ahora no» deja en Resumen). Código en `features/onboarding/`. `OnboardingGate` decide cuándo aparece: siempre en una cuenta creada con «Continuar sin cuenta» (`SignInViewModel` avisa con `onAccountCreated`); en cualquier otra, si está vacía (`ingresoDeclarado()` es `null` y `periodos()` está vacío) y no se vio en este teléfono. Mientras lee, `RootRoute` muestra un progreso; una cuenta con datos se marca como vista y una lectura fallida muestra la app sin marcar nada. El contrato exige `perfil` en `PUT /api/perfil/presupuesto`, así que el ingreso viaja con el perfil en un solo envío al continuar desde el paso 2; si se saltó el ingreso y el perfil no cambió, no se envía nada. «Visto» son ids de usuario en las preferencias `onboarding` (`PreferencesOnboardingSeenStore`), sin cifrar porque no es un secreto. El campo de monto guarda solo dígitos y `PesoInput.thousands` los muestra con puntos de miles.
+
 - El `applicationId` (`app.mirachbudget.android`) no puede cambiar una vez subida la primera versión a Google Play.
 - Las pantallas no usan el cliente generado: dependen de la interfaz `MirachApi` (ver «Cliente de la API generado»).

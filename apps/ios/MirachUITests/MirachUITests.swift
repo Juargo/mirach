@@ -127,6 +127,47 @@ final class MirachUITests: XCTestCase {
         XCTAssertTrue(row.frame.minY >= topEdge && row.frame.maxY <= bottomEdge, "row never reached the free area")
     }
 
+    /// The first-use onboarding (PER-01): an account created with "Continuar sin cuenta" walks
+    /// income, profile and the first-statement invitation, and lands where it chose.
+    @MainActor
+    func testANewAccountWithoutSignInWalksTheOnboarding() {
+        let app = launch()
+
+        let anonymous = app.buttons["signin.anonymous"]
+        XCTAssertTrue(anonymous.waitForExistence(timeout: 10))
+        anonymous.tap()
+
+        // Step 1: the income, typed as digits and shown with thousands.
+        XCTAssertTrue(element(app, "onboarding.income.title").waitForExistence(timeout: 10))
+        XCTAssertEqual(element(app, "onboarding.progress").label, "Paso 1 de 3")
+        XCTAssertFalse(app.buttons["onboarding.income.continue"].isEnabled)
+        XCTAssertTrue(app.buttons["onboarding.income.skip"].exists)
+        let field = app.textFields["onboarding.income.field"]
+        field.tap()
+        field.typeText("1200000")
+        XCTAssertEqual(field.value as? String, "$1.200.000")
+        app.buttons["onboarding.income.continue"].tap()
+
+        // Step 2: the recommended profile comes selected; back keeps the income.
+        XCTAssertTrue(element(app, "onboarding.profile.title").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["perfilPresupuesto.card.50_30_20"].isSelected)
+        app.buttons["onboarding.back"].tap()
+        XCTAssertEqual(app.textFields["onboarding.income.field"].value as? String, "$1.200.000")
+        app.buttons["onboarding.income.continue"].tap()
+        app.buttons["perfilPresupuesto.card.65_20_15"].tap()
+        XCTAssertTrue(app.buttons["perfilPresupuesto.card.65_20_15"].isSelected)
+        app.buttons["onboarding.profile.continue"].tap()
+
+        // Step 3: «Ahora no» leaves the person in Inicio, and the onboarding is over.
+        XCTAssertTrue(element(app, "onboarding.statement.title").waitForExistence(timeout: 5))
+        XCTAssertEqual(element(app, "onboarding.progress").label, "Paso 3 de 3")
+        XCTAssertTrue(app.buttons["onboarding.statement.upload"].exists)
+        app.buttons["onboarding.statement.later"].tap()
+
+        XCTAssertTrue(app.staticTexts["resumen.month"].waitForExistence(timeout: 10))
+        XCTAssertFalse(element(app, "onboarding.statement.title").exists)
+    }
+
     @MainActor
     func testLaunchWithSavedSessionShowsTheResumen() {
         let app = launch([savedSession])

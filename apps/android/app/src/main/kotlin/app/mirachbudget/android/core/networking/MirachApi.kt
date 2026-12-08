@@ -76,6 +76,19 @@ interface MirachApi {
     suspend fun cambiarPerfilPresupuesto(perfil: PerfilPredefinido): PerfilPredefinido?
 
     /**
+     * `GET /api/perfil/presupuesto`: the declared monthly income in whole pesos, or `null` when the
+     * person never declared one (PER-02). Throws [SessionExpiredException] on 401.
+     */
+    suspend fun ingresoDeclarado(): Long?
+
+    /**
+     * `PUT /api/perfil/presupuesto` with `{"perfil": id, "ingresoDeclarado": "<pesos>"}`: the contract
+     * requires `perfil`, so the income of the onboarding travels with it. Same answer and errors as
+     * the save without an income.
+     */
+    suspend fun cambiarPerfilPresupuesto(perfil: PerfilPredefinido, ingresoDeclarado: Long): PerfilPredefinido?
+
+    /**
      * `GET /api/plan`: the plan of the account, decided by the server (ADR-006). Throws
      * [SessionExpiredException] on 401.
      */
@@ -92,6 +105,9 @@ interface MirachApi {
 
     /** `GET /api/resumen`. `null` lets the API resolve the latest month with movements. */
     suspend fun resumen(periodo: Periodo?): ResumenMes
+
+    /** `GET /api/resumen/lectura`: phrase, «datos hasta» and «sin gastar» of the same month as [resumen]. */
+    suspend fun lectura(periodo: Periodo?): LecturaMes
 
     /** `GET /api/periodos`: months with movements, most recent first. */
     suspend fun periodos(): List<Periodo>

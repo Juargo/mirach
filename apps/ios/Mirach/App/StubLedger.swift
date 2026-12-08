@@ -158,4 +158,21 @@ extension StubMirachAPI {
     func guardarPerfilPresupuesto(_ perfil: PerfilPredefinido) async throws -> PerfilPresupuesto {
         .predefinido(perfil)
     }
+
+    /// The stub account has data and a declared income: a saved session never starts the onboarding.
+    func ingresoDeclarado() async throws -> Int? { StubLedger.income }
+
+    func guardarPerfilPresupuesto(
+        _ perfil: PerfilPredefinido, ingresoDeclarado: Int
+    ) async throws -> PerfilPresupuesto {
+        .predefinido(perfil)
+    }
+
+    /// "Continuar sin cuenta" in UI tests: a new account, so the onboarding shows.
+    func signInAnonymously() async throws -> Session {
+        Session(
+            token: "stub-anon-token", userId: "stub-anon",
+            expiresAt: Date(timeIntervalSinceNow: 365 * 86_400), isAnonymous: true
+        )
+    }
 }

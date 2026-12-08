@@ -1,6 +1,7 @@
 package app.mirachbudget.android.features.resumen
 
 import app.mirachbudget.android.core.networking.ApiException
+import app.mirachbudget.android.core.networking.LecturaMes
 import app.mirachbudget.android.core.networking.MirachApiFactory
 import app.mirachbudget.android.core.networking.Periodo
 import app.mirachbudget.android.core.networking.PlanCuenta
@@ -9,6 +10,7 @@ import app.mirachbudget.android.core.networking.SessionExpiredException
 import app.mirachbudget.android.core.session.Session
 import app.mirachbudget.android.core.session.SessionController
 import app.mirachbudget.android.core.session.SessionController.Phase
+import app.mirachbudget.android.features.resumen.ResumenSamples.lectura
 import app.mirachbudget.android.features.resumen.ResumenSamples.mes
 import app.mirachbudget.android.features.resumen.ResumenSamples.periodo
 import app.mirachbudget.android.features.resumen.ResumenViewModel.Failure
@@ -438,5 +440,126 @@ class ResumenViewModelTest {
 
         assertEquals(1, api.planCalls)
         assertEquals("Tu prueba Plus termina en 3 días", vm.avisoFinDePrueba.value)
+    }
+
+    @Test
+    fun theReadingLoadsWithTheMonthAndAsksForTheSamePeriodo() = runTest {
+        answers(mes("2026-09"), mes("2026-08"))
+        api.onLectura = { p -> lectura(periodo = p?.apiValue ?: "2026-09") }
+        api.onPeriodos = { periodos("2026-09", "2026-08") }
+        val vm = viewModel()
+
+        vm.load()
+        assertEquals(State.Loaded(mes("2026-09"), lectura()), vm.state.value)
+        vm.select(periodo("2026-08"))
+
+        assertEquals(State.Loaded(mes("2026-08"), lectura(periodo = "2026-08")), vm.state.value)
+        assertEquals(api.resumenCalls, api.lecturaCalls)
+        assertEquals(listOf<Periodo?>(null, periodo("2026-08")), api.lecturaCalls)
+    }
+
+    @Test
+    fun aFailedReadingLeavesTheMonthLoadedWithoutIt() = runTest {
+        answers(mes("2026-09"))
+        api.onLectura = { throw ApiException(403) }
+        api.onPeriodos = { periodos("2026-09") }
+        val vm = viewModel()
+
+        vm.load()
+
+        assertEquals(State.Loaded(mes("2026-09"), null), vm.state.value)
+    }
+
+    @Test
+    fun aReadingOfAnotherMonthIsNotShownWithTheSummary() = runTest {
+        // Without a periodo, each call lets the API pick the latest month; a cartola imported in
+        // between can make them pick different months.
+        answers(mes("2026-09"))
+        api.onLectura = { lectura(periodo = "2026-10") }
+        api.onPeriodos = { periodos("2026-09") }
+        val vm = viewModel()
+
+        vm.load()
+
+        assertEquals(State.Loaded(mes("2026-09"), null), vm.state.value)
+    }
+
+    @Test
+    fun aFailedResumenStillFailsWhateverTheReadingSays() = runTest {
+        api.onResumen = { throw ApiException(503) }
+        api.onLectura = { lectura() }
+        api.onPeriodos = { periodos("2026-09") }
+        val vm = viewModel()
+
+        vm.load()
+
+        assertEquals(State.Failed(Failure.Server), vm.state.value)
+    }
+
+    @Test
+    fun changingMonthShowsNothingOfThePreviousReadingWhileLoading() = runTest {
+        answers(mes("2026-09"), mes("2026-08"))
+        api.onLectura = { lectura() }
+        api.onPeriodos = { periodos("2026-09", "2026-08") }
+        val vm = viewModel()
+        vm.load()
+        val gate = CompletableDeferred<ResumenMes>()
+        api.onResumen = { gate.await() }
+
+        val switching = launch { vm.select(periodo("2026-08")) }
+        runCurrent()
+
+        assertEquals(State.Loading, vm.state.value)
+        gate.complete(mes("2026-08"))
+        switching.join()
+    }
+
+    @Test
+    fun theReadingOfAMonthThatFailsDoesNotKeepTheOneOfThePreviousMonth() = runTest {
+        answers(mes("2026-09"), mes("2026-08"))
+        api.onLectura = { lectura() }
+        api.onPeriodos = { periodos("2026-09", "2026-08") }
+        val vm = viewModel()
+        vm.load()
+
+        api.onLectura = { throw IOException("offline") }
+        vm.select(periodo("2026-08"))
+
+        assertEquals(State.Loaded(mes("2026-08"), null), vm.state.value)
+    }
+
+    @Test
+    fun aLateReadingForAnOlderChoiceIsDropped() = runTest {
+        answers(mes("2026-09"))
+        api.onPeriodos = { periodos("2026-09", "2026-08", "2026-07") }
+        val vm = viewModel()
+        vm.load()
+        val gate = CompletableDeferred<LecturaMes>()
+        api.onResumen = { mes("2026-07") }
+        api.onLectura = { p -> if (p == periodo("2026-07")) gate.await() else lectura(periodo = "2026-08", frase = "August") }
+        val first = launch { vm.select(periodo("2026-07")) }
+        runCurrent()
+
+        answers(mes("2026-08"))
+        vm.select(periodo("2026-08"))
+        gate.complete(lectura(periodo = "2026-07", frase = "July"))
+        first.join()
+
+        assertEquals(State.Loaded(mes("2026-08"), lectura(periodo = "2026-08", frase = "August")), vm.state.value)
+    }
+
+    @Test
+    fun refreshingKeepsTheMonthAndItsReadingWhenTheResumenFails() = runTest {
+        answers(mes("2026-09"))
+        api.onLectura = { lectura() }
+        api.onPeriodos = { periodos("2026-09") }
+        val vm = viewModel()
+        vm.load()
+
+        api.onResumen = { throw IOException("offline") }
+        api.onLectura = { lectura(frase = "new") }
+        vm.refresh()
+
+        assertEquals(State.Loaded(mes("2026-09"), lectura()), vm.state.value)
     }
 }

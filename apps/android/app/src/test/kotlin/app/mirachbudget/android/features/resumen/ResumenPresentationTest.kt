@@ -4,7 +4,9 @@ import app.mirachbudget.android.core.networking.Bucket
 import app.mirachbudget.android.core.networking.BucketResumen
 import app.mirachbudget.android.core.networking.EstadoSemaforo
 import app.mirachbudget.android.core.networking.FuenteIngreso
+import app.mirachbudget.android.features.resumen.ResumenSamples.lectura
 import app.mirachbudget.android.features.resumen.ResumenSamples.mes
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -93,5 +95,29 @@ class ResumenPresentationTest {
     @Test
     fun theIncomeRowLabelIsTheDesignCopy() {
         assertEquals("Ingresos del mes", INCOME_LABEL)
+    }
+
+    @Test
+    fun datosHastaReadsAsTheCaptionOrIsHidden() {
+        assertEquals("Datos hasta el 18 de octubre", lectura().datosHastaText())
+        assertEquals("Datos hasta el 5 de enero", lectura(datosHasta = LocalDate.of(2027, 1, 5)).datosHastaText())
+        assertNull(lectura(datosHasta = null).datosHastaText())
+    }
+
+    @Test
+    fun sinGastarIsARowWithTheSameWordsForTalkBackOrHidden() {
+        val row = checkNotNull(lectura(sinGastar = 120_000).sinGastarRow())
+        assertEquals("Sin gastar", row.label)
+        assertEquals("$120.000", row.value)
+        assertEquals("Sin gastar $120.000", row.description)
+        assertEquals("$0", lectura(sinGastar = 0).sinGastarRow()?.value)
+        assertNull(lectura(sinGastar = null).sinGastarRow())
+    }
+
+    @Test
+    fun theThreeItemsAreHiddenForAnEmptyMonthAndWhenThereIsNoReading() {
+        assertNull(readingToShow(mes(sinIngreso = true, ingreso = 0, totals = listOf(0, 0, 0)), lectura()))
+        assertNull(readingToShow(mes(), null))
+        assertEquals(lectura(), readingToShow(mes(), lectura()))
     }
 }

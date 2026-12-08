@@ -326,6 +326,13 @@ internal protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /api/resumen/anual`.
     /// - Remark: Generated from `#/paths//api/resumen/anual/get`.
     func get_sol_api_sol_resumen_sol_anual(_ input: Operations.get_sol_api_sol_resumen_sol_anual.Input) async throws -> Operations.get_sol_api_sol_resumen_sol_anual.Output
+    /// Month reading for the home screen
+    ///
+    /// Authenticated endpoint with what the home screen says about a month beyond its 50/30/20 figures (issue #326): the date of the last movement (VIS-04), what is left unspent, how many movements sit in "Desconocido" (MOV-05) and the phrase of the month, worded by the API in money (VIS-03, VIS-17). It resolves `periodo` exactly as `GET /api/resumen`, so both describe the same month for the same request. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `GET /api/resumen/lectura`.
+    /// - Remark: Generated from `#/paths//api/resumen/lectura/get`.
+    func get_sol_api_sol_resumen_sol_lectura(_ input: Operations.get_sol_api_sol_resumen_sol_lectura.Input) async throws -> Operations.get_sol_api_sol_resumen_sol_lectura.Output
     /// Semáforo detail: zone-band edges, diagnosis, and CLP-to-Verde advice
     ///
     /// Authenticated sibling detail endpoint to GET /api/resumen (US-049): exposes the semáforo classification's WHY and WHAT-TO-DO — per-bucket zone-band edges, a backend-generated Spanish diagnosis naming the driving bucket(s), and a CLP amount+direction that would return each Amarillo/Rojo bucket to Verde. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation, ISO-01/ISO-02).
@@ -972,6 +979,21 @@ extension APIProtocol {
         headers: Operations.get_sol_api_sol_resumen_sol_anual.Input.Headers = .init()
     ) async throws -> Operations.get_sol_api_sol_resumen_sol_anual.Output {
         try await get_sol_api_sol_resumen_sol_anual(Operations.get_sol_api_sol_resumen_sol_anual.Input(
+            query: query,
+            headers: headers
+        ))
+    }
+    /// Month reading for the home screen
+    ///
+    /// Authenticated endpoint with what the home screen says about a month beyond its 50/30/20 figures (issue #326): the date of the last movement (VIS-04), what is left unspent, how many movements sit in "Desconocido" (MOV-05) and the phrase of the month, worded by the API in money (VIS-03, VIS-17). It resolves `periodo` exactly as `GET /api/resumen`, so both describe the same month for the same request. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `GET /api/resumen/lectura`.
+    /// - Remark: Generated from `#/paths//api/resumen/lectura/get`.
+    internal func get_sol_api_sol_resumen_sol_lectura(
+        query: Operations.get_sol_api_sol_resumen_sol_lectura.Input.Query = .init(),
+        headers: Operations.get_sol_api_sol_resumen_sol_lectura.Input.Headers = .init()
+    ) async throws -> Operations.get_sol_api_sol_resumen_sol_lectura.Output {
+        try await get_sol_api_sol_resumen_sol_lectura(Operations.get_sol_api_sol_resumen_sol_lectura.Input(
             query: query,
             headers: headers
         ))
