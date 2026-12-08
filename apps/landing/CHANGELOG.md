@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.7.0](https://github.com/Juargo/mirach/compare/landing-v0.6.0...landing-v0.7.0) (2026-12-08)
+
+
+### Features
+
+* **api:** read Itaú PDF statements ([0ec1612](https://github.com/Juargo/mirach/commit/0ec1612f9b6c9c2d45f5a47fea4a64e0c9a6ee1d))
+* **landing:** add the Itaú logo to the supported banks grid ([f7c1a8f](https://github.com/Juargo/mirach/commit/f7c1a8fd61644fd871ecaede45e0123fcc9dde19))
+* **landing:** add the Itaú logo to the supported banks grid ([7944481](https://github.com/Juargo/mirach/commit/7944481e22aa9b7bae40b025473c0f30a9e2dea2))
+* list Itaú as a PDF-only bank in the apps, landing and docs ([5fd44fe](https://github.com/Juargo/mirach/commit/5fd44feb95833410bd7d90466531d3d098d24900))
+
 ## [0.6.0](https://github.com/Juargo/mirach/compare/landing-v0.5.0...landing-v0.6.0) (2026-12-03)
 
 
