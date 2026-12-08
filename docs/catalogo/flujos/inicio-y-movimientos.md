@@ -25,6 +25,7 @@ Los ingresos del mes (VIS-10, MOV-11) se abren desde la línea «Ingresos del me
 |---|---|---|---|
 | GET | `/api/periodos` | Al abrir el Inicio y tras importar o registrar | 200 `{periodos}`, 401 |
 | GET | `/api/resumen` | Al abrir el Inicio y al cambiar de mes | 200, 400, 401 |
+| GET | `/api/resumen/lectura` | Junto con cada `GET /api/resumen`, con el mismo `periodo`; si falla, el Inicio se muestra sin la frase, «Datos hasta» ni «Sin gastar» | 200, 400, 401, 403 |
 | GET | `/api/buckets/{bucket}/detalle` | Al abrir el detalle de un bloque y tras reclasificar; en Movimientos, una llamada por bloque (las tres en paralelo y con el mismo `periodo`) al abrir, al cambiar de mes y tras mover o deshacer | 200, 400, 401 |
 | GET | `/api/ingresos/mes` | Al abrir los ingresos del mes | 200, 400, 401 |
 | GET | `/api/categorias` | Al abrir la hoja de reclasificación por primera vez | 200, 401 |
@@ -63,7 +64,7 @@ Reglas de contrato:
 
 - **Inicio vacío** (`sinIngreso: true`): pantalla 11 del [primer uso](primer-uso.md), con «Subir cartola»; el selector de mes sigue disponible.
 - **Cargando un mes**: no se muestran datos del mes anterior.
-- **Mes con datos** (pantalla 05): el veredicto del mes va como titular y sale de `estadoMes`: «Dentro de la meta» (`bien`), «Cerca del límite» (`cerca`) o «Fuera de la meta» (`sobre`); sin `estadoMes` no se muestra. Cada bloque muestra su estado con marca y palabra (VIS-02): «Bien», «Cerca» o «Fuera». El texto no indica dirección porque `sobre` cubre tanto gastar de más como ahorrar de menos. En la media dona, el anillo de afuera reparte el medio círculo según la parte del ingreso de cada bloque y deja vacío lo no gastado; si el gasto supera el ingreso, se reparte según el total gastado. Las apps todavía no muestran «Datos hasta el …», la frase del mes, «Sin gastar» ni los avisos del Inicio (#136); los datos ya están en `GET /api/resumen/lectura`.
+- **Mes con datos** (pantalla 05): el veredicto del mes va como titular y sale de `estadoMes`: «Dentro de la meta» (`bien`), «Cerca del límite» (`cerca`) o «Fuera de la meta» (`sobre`); sin `estadoMes` no se muestra. Cada bloque muestra su estado con marca y palabra (VIS-02): «Bien», «Cerca» o «Fuera». El texto no indica dirección porque `sobre` cubre tanto gastar de más como ahorrar de menos. En la media dona, el anillo de afuera reparte el medio círculo según la parte del ingreso de cada bloque y deja vacío lo no gastado; si el gasto supera el ingreso, se reparte según el total gastado. Bajo el selector de mes va «Datos hasta el 18 de octubre» (`datosHasta`; no se muestra si el mes no tiene movimientos). La frase del mes (`frase.texto`, redactada por el API en plata) va justo bajo el veredicto. «Sin gastar» (`sinGastar`) es una fila bajo la de ingresos y se mantiene con texto grande, cuando la media dona no se muestra. Los tres datos salen de `GET /api/resumen/lectura` (#136). La cantidad en «Desconocido» (`cantidadDesconocido`) todavía no se muestra.
 - **Texto grande** (tamaños de accesibilidad en iPhone, escala de fuente 1,3 o más en Android): las barras ocupan todo el ancho y la media dona con su leyenda no se muestra; las barras llevan los mismos datos. El lector de pantalla no lee la dona.
 - **Detalle vacío** (`grupos` vacío): «Sin movimientos en {mes}».
 - **Movimientos, bloque vacío**: el recuadro conserva su encabezado y, al abrirlo, muestra «Sin movimientos».
@@ -81,7 +82,7 @@ Reglas de contrato:
 
 ## Pendiente en las apps
 
-- #136: mostrar «Datos hasta el …» (`datosHasta`), la frase del mes (`frase.texto`, redactada por el API en plata), «sin gastar» (`sinGastar`) y la cantidad en Desconocido (`cantidadDesconocido`), con una llamada a `GET /api/resumen/lectura` usando el mismo `periodo` que `GET /api/resumen`. Es un endpoint aparte porque las versiones de iOS instaladas rechazan campos nuevos en `/api/resumen` (#238).
+- Mostrar la cantidad de movimientos en «Desconocido» del mes (`cantidadDesconocido`, MOV-05); el dato ya está en `GET /api/resumen/lectura`, falta definir dónde va.
 
 ## Pendiente en el API
 
