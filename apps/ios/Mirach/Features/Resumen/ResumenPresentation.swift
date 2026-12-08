@@ -44,6 +44,39 @@ enum ResumenPresentation {
     }
 
     static let incomeLabel = "Ingresos del mes"
+
+    /// The three items of the month reading as the Inicio shows them; each is `nil` when the API
+    /// sent nothing for it.
+    struct Reading: Equatable {
+        struct SinGastar: Equatable {
+            let label: String
+            let value: String
+            /// One element for VoiceOver, with the words that are shown.
+            let spoken: String
+        }
+
+        let datosHasta: String?
+        let frase: String?
+        let sinGastar: SinGastar?
+
+        var isVisible: Bool { datosHasta != nil || frase != nil || sinGastar != nil }
+    }
+
+    static let sinGastarLabel = "Sin gastar"
+
+    /// A month without income shows its empty state only, none of the three items.
+    static func reading(for mes: ResumenMes, lectura: LecturaMes?) -> Reading {
+        guard !mes.sinIngreso, let lectura else { return Reading(datosHasta: nil, frase: nil, sinGastar: nil) }
+        return Reading(
+            datosHasta: lectura.datosHasta.map { "Datos hasta el \(Format.dayMonth($0))" },
+            frase: lectura.frase,
+            sinGastar: lectura.sinGastar.map {
+                Reading.SinGastar(
+                    label: sinGastarLabel, value: Format.money($0), spoken: "\(sinGastarLabel) \(Format.money($0))"
+                )
+            }
+        )
+    }
 }
 
 private extension FuenteIngreso {
