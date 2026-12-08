@@ -392,6 +392,49 @@ describe('buildOpenApiDocument', () => {
     expect(postOp?.responses?.['500']).toBeDefined();
   });
 
+  it('leaves every response schema open to unknown keys, so adding a field stays additive (#238, ADR-005)', () => {
+    const document = buildOpenApiDocument() as unknown as {
+      paths: Record<
+        string,
+        Record<string, { responses?: Record<string, unknown> }>
+      >;
+      components?: { schemas?: Record<string, unknown> };
+    };
+    const components = document.components?.schemas ?? {};
+    const closed: string[] = [];
+    const seen = new Set<string>();
+
+    const walk = (node: unknown, where: string): void => {
+      if (Array.isArray(node)) {
+        node.forEach((item, i) => walk(item, `${where}[${i}]`));
+        return;
+      }
+      if (node === null || typeof node !== 'object') return;
+      const obj = node as Record<string, unknown>;
+      if (obj.additionalProperties === false) closed.push(where);
+      const ref = obj.$ref;
+      if (typeof ref === 'string' && ref.startsWith('#/components/schemas/')) {
+        const name = ref.slice('#/components/schemas/'.length);
+        if (!seen.has(name)) {
+          seen.add(name);
+          walk(components[name], `components.${name}`);
+        }
+      }
+      Object.entries(obj).forEach(([key, value]) =>
+        walk(value, `${where}.${key}`),
+      );
+    };
+
+    for (const [path, operations] of Object.entries(document.paths)) {
+      for (const [method, operation] of Object.entries(operations)) {
+        walk(operation.responses, `${method.toUpperCase()} ${path} responses`);
+      }
+    }
+
+    expect(seen.size).toBeGreaterThan(0);
+    expect(closed).toEqual([]);
+  });
+
   it('POST /api/movimientos Ingreso variant emits additionalProperties:false (US-058, T-20 contract)', () => {
     const document = buildOpenApiDocument();
 

@@ -86,24 +86,19 @@ struct IngestaAPITests {
         ))
     }
 
-    /// Documents a gap, not a wish: `openapi.json` marks every object `additionalProperties: false`,
-    /// and the generated client turns that into a hard rejection of keys it does not know. So an
-    /// ADDITIVE change to a response breaks the builds already in the stores (ADR-005 does not hold for
-    /// iOS). When the contract stops forbidding extras, this test flips and should be rewritten to
-    /// assert tolerance. See `odd/tasks/preview-resumen-clasificacion.md`, L8.
-    @Test func aFieldTheAppDoesNotKnowStillRejectsThePreviewWhileTheContractForbidsExtras() async throws {
+    /// A field the app does not know yet, at any level of the response, must not break the screen: the
+    /// contract leaves response objects open, so adding a field to a response is additive for
+    /// builds generated from it (ADR-005, #238). Builds generated before that still reject it.
+    @Test func aFieldTheAppDoesNotKnowDoesNotBreakThePreview() async throws {
         let classification = #"""
-        "clasificacion":{"ingresos":{"cantidad":0,"total":"0"},"buckets":[],"desconocidos":0,"otroCampo":"y"}
+        "clasificacion":{"ingresos":{"cantidad":0,"total":"0"},"buckets":[],"desconocidos":2,"otroCampo":"y"},
+        "campoNuevo":{"a":1}
         """#
-        let file = try stagedFile()
 
-        do {
-            _ = try await makeAPI(FakeTransport.json(Self.previewBody(rows: "", classification: classification)))
-                .previewIngesta(file: file, password: nil)
-            Issue.record("the generated client started tolerating unknown keys: rewrite this test to pin that")
-        } catch {
-            #expect(error is DecodingError)
-        }
+        let preview = try await makeAPI(FakeTransport.json(Self.previewBody(rows: "", classification: classification)))
+            .previewIngesta(file: stagedFile(), password: nil)
+
+        #expect(preview.clasificacion?.desconocidos == 2)
     }
 
     @Test func aPreviewWithoutTheClassificationSummaryHasNone() async throws {
