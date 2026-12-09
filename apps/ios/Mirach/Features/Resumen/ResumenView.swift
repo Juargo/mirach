@@ -10,6 +10,8 @@ struct ResumenView: View {
     let catalogRevision: Int
     /// A category opened from a bucket detail may write the catalog: the shell tells every screen.
     let onCatalogChange: @MainActor () -> Void
+    /// «Tu cartola de {banco} está lista» while a preview waits on the Subir tab; `nil` otherwise.
+    let readyNotice: String?
     /// "Subir cartola" in the empty state: the shell opens the Subir tab.
     let onUploadStatement: () -> Void
     /// `nil` leaves the PLA-09 notice without its link.
@@ -22,7 +24,8 @@ struct ResumenView: View {
     init(
         api: any MirachAPI, versionViewModel: ApiVersionViewModel,
         reloadToken: Int = 0, catalogRevision: Int = 0,
-        onCatalogChange: @escaping @MainActor () -> Void = {}, onUploadStatement: @escaping () -> Void = {},
+        onCatalogChange: @escaping @MainActor () -> Void = {}, readyNotice: String? = nil,
+        onUploadStatement: @escaping () -> Void = {},
         planes: PlanesAccess? = nil
     ) {
         self.api = api
@@ -30,6 +33,7 @@ struct ResumenView: View {
         self.reloadToken = reloadToken
         self.catalogRevision = catalogRevision
         self.onCatalogChange = onCatalogChange
+        self.readyNotice = readyNotice
         self.onUploadStatement = onUploadStatement
         self.planes = planes
         _viewModel = State(initialValue: ResumenViewModel(api: api))
@@ -39,6 +43,11 @@ struct ResumenView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    if let readyNotice {
+                        // IMP-10: «Revisar ›» opens the Subir tab on the waiting preview.
+                        Aviso(message: readyNotice, action: "Revisar ›", bordered: true, perform: onUploadStatement)
+                            .accessibilityIdentifier("resumen.avisoCartolaLista")
+                    }
                     if let aviso = viewModel.avisoFinDePrueba {
                         // PLA-09: the notice links to the plans when this build can sell.
                         Group {

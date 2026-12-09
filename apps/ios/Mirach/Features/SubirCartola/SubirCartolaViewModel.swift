@@ -90,6 +90,18 @@ final class SubirCartolaViewModel {
     /// A message above the review (a refused edit, a commit that bounced back), or `nil`.
     private(set) var reviewNotice: String?
 
+    /// «Tu cartola de {banco} está lista»: set when a preview finishes while the upload tab is not
+    /// the visible one; `nil` otherwise (IMP-10, screen 19).
+    private(set) var readyNotice: String?
+    private var isUploadTabVisible = true
+
+    /// The signed-in shell tells whether the upload tab is the visible one. Showing it settles
+    /// the notice: the person is already where the preview waits.
+    func uploadTabVisibilityChanged(_ visible: Bool) {
+        isUploadTabVisible = visible
+        if visible { readyNotice = nil }
+    }
+
     // MARK: create a category from a row
 
     /// Field-level messages of the "Crear categoría" form.
@@ -465,6 +477,7 @@ final class SubirCartolaViewModel {
             }
             preview = result
             state = .decidiendo(result)
+            if !isUploadTabVisible { readyNotice = "Tu cartola de \(result.banco) está lista" }
             // The catalog arrives after the decision shows: "Subir tal cual" never waits for it.
             await loadCatalog(generation: mine)
         } catch {
@@ -476,6 +489,7 @@ final class SubirCartolaViewModel {
     private func commit(edits: [CartolaEdit], fromReview: Bool) async {
         guard let file, let preview else { return }
         lastCommit = (edits, fromReview)
+        readyNotice = nil
         state = .subiendo
         let mine = generation
         do {
@@ -637,5 +651,6 @@ final class SubirCartolaViewModel {
         catalog = .loading
         edits = [:]
         reviewNotice = nil
+        readyNotice = nil
     }
 }

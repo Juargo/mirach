@@ -53,6 +53,7 @@ struct SignedInView: View {
                 reloadToken: resumenReload,
                 catalogRevision: catalogRevision,
                 onCatalogChange: catalogChanged,
+                readyNotice: environment.subir.readyNotice,
                 onUploadStatement: { selection = .subir },
                 planes: planes
             )
@@ -96,6 +97,8 @@ struct SignedInView: View {
         }
         // Every screen that can get "Esta función es parte de Mirach Plus." reads the way to the plans here.
         .environment(\.planesAccess, planes)
+        // Opening the upload tab, any way, settles the «cartola lista» notice.
+        .onChange(of: selection, initial: true) { environment.subir.uploadTabVisibilityChanged(selection == .subir) }
         .onChange(of: environment.subir.importsCompleted) { statementsChanged() }
         // After a merge the account has new statements, movements and categories: everything reads again.
         .onChange(of: environment.session.mergeRevision) {
