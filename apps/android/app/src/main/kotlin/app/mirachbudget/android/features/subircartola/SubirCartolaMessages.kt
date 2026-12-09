@@ -50,6 +50,11 @@ object SubirCartolaMessages {
     const val INITIAL_PRIVACY = "No pedimos claves de tu banco. Borramos el archivo apenas terminamos de leerlo."
     const val CHOOSE_FILE = "Elegir archivo"
 
+    /** S4: the optional link to the per-bank download guide (screen 17); it adds no step to the upload. */
+    const val GUIDE_LINK = "¿Cómo descargo mi cartola?"
+    const val GUIDE_TITLE = "¿Cómo descargo mi cartola?"
+    const val GUIDE_CHOOSE_BANK = "Elige tu banco para ver los pasos."
+
     /** Assumption (not in Figma, S2): a file shared from another app while an upload is in progress. */
     const val SHARED_FILE_BUSY = "Termina o descarta la cartola en curso para subir la que compartiste."
 

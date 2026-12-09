@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -104,6 +105,18 @@ fun SubirCartolaRoute(
         CartolasSubidasScreen(cartolasViewModel, onBack = { cartolasOpening = null }, modifier = modifier)
         return
     }
+    // Screen 17 opens over this tab the same way; the bank is kept across rotation (null: the list).
+    var showingGuide by rememberSaveable { mutableStateOf(false) }
+    var guideBank by rememberSaveable { mutableStateOf<String?>(null) }
+    if (showingGuide) {
+        GuiaBancoScreen(
+            selected = guideBank,
+            onSelect = { guideBank = it },
+            onClose = { showingGuide = false; guideBank = null },
+            modifier = modifier,
+        )
+        return
+    }
     val openCartolas = cartolasSubidasViewModel?.let { { cartolasOpening = UUID.randomUUID().toString() } }
     // A file shared while another statement is in progress (or refused during the consent) is announced once.
     val snackbarHostState = remember { SnackbarHostState() }
@@ -150,6 +163,9 @@ fun SubirCartolaRoute(
                 verticalArrangement = Arrangement.spacedBy(MirachSpacing.m),
             ) {
                 StepContent(viewModel, state, actions)
+                if (SubirCartolaDisplay.offersBankGuide(state.step)) {
+                    MirachSecondaryButton(SubirCartolaMessages.GUIDE_LINK, onClick = { showingGuide = true }, modifier = Modifier.testTag("subir.guiaBanco"))
+                }
                 // The way to the imports already made, to check or undo one (iOS shows it in the same two steps).
                 if (openCartolas != null && (state.step is Step.Inicial || state.step is Step.Exito)) CartolasSubidasLink(openCartolas)
             }
