@@ -206,6 +206,7 @@ export class PrismaFusionCuentasRepository implements IFusionCuentasRepository {
     await tx.session.deleteMany({ where: { userId: origenId } });
     await tx.consentimiento.deleteMany({ where: { userId: origenId } });
     await this.moverDerechosPlus(tx, origenId, destinoId);
+    await this.completarIngresoDeclarado(tx, origenId, destinoId);
     await this.recordarAbsorbida(tx, origenId, destinoId);
     await tx.user.delete({ where: { id: origenId } });
 
@@ -274,6 +275,29 @@ export class PrismaFusionCuentasRepository implements IFusionCuentasRepository {
       ...fila,
       descripcion: this.crypto.decrypt(fila.descripcion),
     }));
+  }
+
+  /**
+   * The destination keeps its own account data (ADR-014 §7), with one
+   * exception (#338): a destination that never declared its income takes the
+   * origin's. The condition is in the WHERE, so a declared income is never
+   * replaced. The profile and the cut-off day are not filled: their defaults
+   * cannot tell a chosen value from one never chosen.
+   */
+  private async completarIngresoDeclarado(
+    tx: Tx,
+    origenId: string,
+    destinoId: string,
+  ): Promise<void> {
+    const origen = await tx.user.findUnique({
+      where: { id: origenId },
+      select: { ingresoDeclarado: true },
+    });
+    if (origen?.ingresoDeclarado == null) return;
+    await tx.user.updateMany({
+      where: { id: destinoId, ingresoDeclarado: null },
+      data: { ingresoDeclarado: origen.ingresoDeclarado },
+    });
   }
 
   /**

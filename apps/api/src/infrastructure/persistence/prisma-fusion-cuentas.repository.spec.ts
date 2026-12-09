@@ -31,6 +31,8 @@ interface Escenario {
   movimientosEnCuentasMovidas?: number;
   suscripcionesDestino?: number;
   motivosPermisosDestino?: string[];
+  /** `ingresoDeclarado` del origen; `null` si no lo declaró. */
+  ingresoOrigen?: bigint | null;
 }
 
 const ESCRITURAS = [
@@ -51,6 +53,7 @@ const ESCRITURAS = [
   'permisoPlan.deleteMany',
   'cuentaAbsorbida.updateMany',
   'cuentaAbsorbida.create',
+  'user.updateMany',
   'user.delete',
 ] as const;
 
@@ -79,9 +82,16 @@ function montar(e: Escenario = {}) {
       findFirst: vi.fn(() =>
         Promise.resolve(e.origenAnonimo === false ? null : { id: ORIGEN }),
       ),
-      findUnique: vi.fn(() =>
-        Promise.resolve(e.destinoExiste === false ? null : { id: DESTINO }),
+      findUnique: vi.fn((args: { where: { id: string } }) =>
+        Promise.resolve(
+          args.where.id === ORIGEN
+            ? { ingresoDeclarado: e.ingresoOrigen ?? null }
+            : e.destinoExiste === false
+              ? null
+              : { id: DESTINO },
+        ),
       ),
+      updateMany: registrar('user.updateMany', { count: 1 }),
       delete: registrar('user.delete', {}),
     },
     account: {
@@ -353,6 +363,34 @@ describe('PrismaFusionCuentasRepository.fusionar', () => {
     expect(orden.indexOf('cuentaAbsorbida.create')).toBeLessThan(
       orden.indexOf('user.delete'),
     );
+  });
+
+  it('copia el ingreso declarado del origen solo si el destino no tiene uno, antes de borrar el origen (#338)', async () => {
+    const { repo, tx, orden } = montar({ ingresoOrigen: 750000n });
+
+    await repo.fusionar(ORIGEN, DESTINO);
+
+    expect(tx.user.findUnique).toHaveBeenCalledWith({
+      where: { id: ORIGEN },
+      select: { ingresoDeclarado: true },
+    });
+    // The condition on the destination is in the WHERE: a destination that
+    // already declared its income keeps it (ADR-014 §7).
+    expect(tx.user.updateMany).toHaveBeenCalledWith({
+      where: { id: DESTINO, ingresoDeclarado: null },
+      data: { ingresoDeclarado: 750000n },
+    });
+    expect(orden.indexOf('user.updateMany')).toBeLessThan(
+      orden.indexOf('user.delete'),
+    );
+  });
+
+  it('sin ingreso declarado en el origen no toca el destino (#338)', async () => {
+    const { repo, tx } = montar({ ingresoOrigen: null });
+
+    await repo.fusionar(ORIGEN, DESTINO);
+
+    expect(tx.user.updateMany).not.toHaveBeenCalled();
   });
 
   it('mueve la suscripción del origen cuando el destino no tiene una', async () => {

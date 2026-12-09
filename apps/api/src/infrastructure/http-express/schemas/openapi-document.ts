@@ -1779,7 +1779,8 @@ const cuentaFusionarOperation: ZodOpenApiOperationObject = {
     'dropped with the ingest duplicate rule and counted in `duplicadosOmitidos`, the rest move keeping ' +
     'their category and bucket; categories with the same bucket and name are replaced by the caller ' +
     'ones, the others move with their patterns; patterns whose text the caller already has are dropped. ' +
-    'The caller keeps its own name, email, budget profile, goals, cut day, declared income and consents. ' +
+    'The caller keeps its own name, email, budget profile, goals, cut day, declared income and consents; ' +
+    "a caller without a declared income takes the origin's (#338). " +
     'The origin sessions and the origin user are deleted: the merge is irreversible, and a second call ' +
     'with the same token answers 409 ORIGEN_INVALIDO. A bad origin token is deliberately never a 401, ' +
     'because the session itself is still valid. Additive endpoint: no existing contract changes.',

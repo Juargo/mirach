@@ -553,6 +553,74 @@ describe.skipIf(!ALLOW)('Account merge (int, ADR-014)', () => {
     expect(await huella([tercero.userId])).toEqual(antesDelTercero);
   });
 
+  describe('declared income (#338, ADR-014 §7)', () => {
+    async function ingresoDe(userId: string): Promise<bigint | null> {
+      const user = await prisma.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { ingresoDeclarado: true },
+      });
+      return user.ingresoDeclarado;
+    }
+
+    it('a destination without a declared income takes the origin’s, and keeps its profile and cut-off day', async () => {
+      const origen = await altaAnonima();
+      const destino = await cuentaOrdinaria();
+      await prisma.user.update({
+        where: { id: origen.userId },
+        data: { ingresoDeclarado: 750000n, diaCorte: 5 },
+      });
+      await prisma.user.update({
+        where: { id: destino.userId },
+        data: { ingresoDeclarado: null },
+      });
+
+      const res = await fusionar(destino.token, origen.token);
+
+      expect(res.status).toBe(200);
+      const user = await prisma.user.findUniqueOrThrow({
+        where: { id: destino.userId },
+        select: {
+          ingresoDeclarado: true,
+          perfilPresupuesto: true,
+          diaCorte: true,
+        },
+      });
+      expect(user).toEqual({
+        ingresoDeclarado: 750000n,
+        perfilPresupuesto: '65_20_15',
+        diaCorte: 15,
+      });
+    });
+
+    it('a destination with a declared income keeps it', async () => {
+      const origen = await altaAnonima();
+      const destino = await cuentaOrdinaria();
+      await prisma.user.update({
+        where: { id: origen.userId },
+        data: { ingresoDeclarado: 750000n },
+      });
+
+      const res = await fusionar(destino.token, origen.token);
+
+      expect(res.status).toBe(200);
+      expect(await ingresoDe(destino.userId)).toBe(900000n);
+    });
+
+    it('with no declared income on either side, the destination stays without one', async () => {
+      const origen = await altaAnonima();
+      const destino = await cuentaOrdinaria();
+      await prisma.user.update({
+        where: { id: destino.userId },
+        data: { ingresoDeclarado: null },
+      });
+
+      const res = await fusionar(destino.token, origen.token);
+
+      expect(res.status).toBe(200);
+      expect(await ingresoDe(destino.userId)).toBeNull();
+    });
+  });
+
   it('a movement of a united account that is not a duplicate moves; duplicates count copies', async () => {
     const origen = await altaAnonima();
     const destino = await cuentaOrdinaria();

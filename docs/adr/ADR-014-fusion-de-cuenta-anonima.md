@@ -51,7 +51,13 @@ Completa ADR-013 §5, que dejó la fusión para una segunda entrega.
    patrones y después se elimina. Las demás se mueven. Un patrón cuyo texto ya existe en
    el destino se descarta.
 7. **Datos de la cuenta.** El destino conserva su nombre, email, perfil de presupuesto,
-   metas, día de corte, ingreso declarado y consentimientos. Los del origen se descartan.
+   metas, día de corte, ingreso declarado y consentimientos. Los del origen se descartan,
+   con una excepción (#338, decidida el 08-12-2026): si el destino nunca declaró su
+   ingreso (`ingresoDeclarado` en `null`) y el origen sí, el destino toma el del origen.
+   El onboarding corre también para cuentas anónimas, así que sin esta excepción el
+   ingreso recién declarado se perdía sin aviso. El perfil y el día de corte no se
+   completan: sus valores por defecto (`50_30_20` y `1`) no distinguen «lo eligió» de
+   «nunca lo eligió».
 8. **Cierre.** Se borran las sesiones del origen y el usuario de origen. Una segunda
    llamada con el mismo token responde `409 ORIGEN_INVALIDO`.
 9. **Solo con una acción explícita.** La app fusiona cuando la persona confirma «Entrar y
