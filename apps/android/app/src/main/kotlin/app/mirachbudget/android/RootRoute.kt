@@ -178,6 +178,8 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
             val resumenStates = rememberSaveableStateHolder()
             val userId = (phase as Phase.SignedIn).userId
             var selectedTab by rememberSaveable { mutableStateOf("resumen") }
+            // Opening Subir any way dismisses the «cartola lista» notice; a preview finishing there announces nothing.
+            LaunchedEffect(selectedTab) { subirViewModel.setUploadTabVisible(selectedTab == "subir") }
             // A file shared from another app opens Subir. It is retried whenever the step changes,
             // because it waits while Subir is still preparing or accepting the consent. The call runs
             // in a scope the step change does not cancel, so a running preview is never interrupted.
@@ -228,6 +230,8 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
                                         viewModel = resumenViewModel,
                                         version = (version as? ApiVersionState.Loaded)?.info,
                                         onUploadStatement = { selectedTab = "subir" },
+                                        statementReadyBank = subirState.statementReadyBank,
+                                        onReviewStatement = { selectedTab = "subir" },
                                         detalleBucketViewModel = { bucket, periodo, onReclassified ->
                                             DetalleBucketViewModel(dependencies.api, bucket, periodo) {
                                                 onReclassified()

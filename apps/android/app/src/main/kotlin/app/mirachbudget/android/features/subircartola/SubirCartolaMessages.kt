@@ -229,6 +229,11 @@ object SubirCartolaMessages {
         else -> CategoryFormErrors(general = "No pudimos crear la categoría. Inténtalo de nuevo.")
     }
 
+    // --- statement ready (Resumen notice while the Subir tab is hidden)
+
+    fun statementReady(banco: String): String = "Tu cartola de $banco está lista"
+    const val STATEMENT_READY_ACTION = "Revisar ›"
+
     // --- success
 
     const val SHOW_SUMMARY = "Ver resumen del mes"
