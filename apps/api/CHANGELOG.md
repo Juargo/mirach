@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.16.1](https://github.com/Juargo/mirach/compare/api-v0.16.0...api-v0.16.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **api:** keep the origin's declared income when the merge destination has none ([3522b80](https://github.com/Juargo/mirach/commit/3522b804e6683a0405e87d915bd6c5e4b9416792))
+* **api:** keep the origin's declared income when the merge destination has none ([0e4fbe2](https://github.com/Juargo/mirach/commit/0e4fbe27f9cadd166b81505f3d746a4eec41765b)), closes [#338](https://github.com/Juargo/mirach/issues/338)
+
+
+### Documentation
+
+* **api:** describe the declared income exception of the merge endpoint ([22f8061](https://github.com/Juargo/mirach/commit/22f8061735cb966ee463792e659389aba1730886)), closes [#338](https://github.com/Juargo/mirach/issues/338)
+
 ## [0.16.0](https://github.com/Juargo/mirach/compare/api-v0.15.0...api-v0.16.0) (2026-12-08)
 
 
