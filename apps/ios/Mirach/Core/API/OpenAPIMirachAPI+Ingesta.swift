@@ -168,6 +168,8 @@ extension OpenAPIMirachAPI {
         case "PDF_PROTEGIDO": .passwordRequired
         case "PDF_PASSWORD_INCORRECTA": .passwordIncorrect
         case "SIN_MOVIMIENTOS": .noMovements
+        case "PDF_ESCANEADO": .scannedPDF
+        case "BANCO_NO_RECONOCIDO": .bankNotRecognized
         default: .rejected(message: message.isEmpty ? genericRejection : message)
         }
     }

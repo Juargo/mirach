@@ -23,6 +23,9 @@ final class SubirCartolaViewModel {
         /// A protected PDF: ask for the password (`incorrect` after a wrong attempt).
         case protegido(filename: String, incorrect: Bool)
         case errorPrevia(PreviewFailure)
+        /// Screen 23: every row of the file is already in Mirach (`nuevas == 0`), so there is
+        /// nothing to commit. `count` is the duplicates the server detected.
+        case yaCargada(count: Int)
         case decidiendo(CartolaPreview)
         /// Reviewing the rows. The edits live in `edits`, not here.
         case revisando(CartolaPreview)
@@ -33,6 +36,10 @@ final class SubirCartolaViewModel {
 
     enum PreviewFailure: Equatable {
         case noMovements
+        /// 400 `PDF_ESCANEADO` (IMP-14, screen 21): no retry, only another file.
+        case scannedPDF
+        /// 400 `BANCO_NO_RECONOCIDO` (screen 22): no retry, only another file.
+        case bankNotRecognized
         /// The server's own message for a bad file, unknown bank or bad structure.
         case rejected(message: String)
         case temporarilyUnavailable
@@ -307,7 +314,7 @@ final class SubirCartolaViewModel {
     /// file, then asks for the preview. Allowed where the person can choose another file.
     func chooseFile(_ source: URL) async {
         switch state {
-        case .inicial, .protegido, .errorPrevia: break
+        case .inicial, .protegido, .errorPrevia, .yaCargada: break
         default: return
         }
         clear()
@@ -450,6 +457,12 @@ final class SubirCartolaViewModel {
         do {
             let result = try await api.previewIngesta(file: file, password: password)
             guard mine == generation else { return }
+            if result.nuevas == 0, result.totalFilas > 0 {
+                // Nothing to import: no decision, no commit. The copy is not needed any more.
+                clear()
+                state = .yaCargada(count: result.duplicados)
+                return
+            }
             preview = result
             state = .decidiendo(result)
             // The catalog arrives after the decision shows: "Subir tal cual" never waits for it.
@@ -533,6 +546,8 @@ final class SubirCartolaViewModel {
             discard()
             state = .inicial(message: Self.unreadableCopyMessage)
         case IngestaError.noMovements: state = .errorPrevia(.noMovements)
+        case IngestaError.scannedPDF: state = .errorPrevia(.scannedPDF)
+        case IngestaError.bankNotRecognized: state = .errorPrevia(.bankNotRecognized)
         case IngestaError.rejected(let message): state = .errorPrevia(.rejected(message: message))
         case IngestaError.catalogUnavailable: state = .errorPrevia(.temporarilyUnavailable)
         case IngestaError.catalogIncomplete: state = .errorPrevia(.accountProblem)
@@ -572,6 +587,8 @@ final class SubirCartolaViewModel {
         case IngestaError.noMovements:
             clear()
             state = .inicial(message: Self.noMovementsMessage)
+        case IngestaError.scannedPDF: rejectCommitWithoutRetry(.scannedPDF)
+        case IngestaError.bankNotRecognized: rejectCommitWithoutRetry(.bankNotRecognized)
         case IngestaError.fileUnreadable:
             clear()
             state = .inicial(message: Self.unreadableCopyMessage)
@@ -594,6 +611,12 @@ final class SubirCartolaViewModel {
     private func rejectCommit(_ message: String) {
         clear()
         state = .inicial(message: message)
+    }
+
+    /// The same screen as the preview's 400 with that code: the file is dropped, only another one helps.
+    private func rejectCommitWithoutRetry(_ failure: PreviewFailure) {
+        clear()
+        state = .errorPrevia(failure)
     }
 
     /// Forgets the file, its copy on disk, the password and any pending answer.

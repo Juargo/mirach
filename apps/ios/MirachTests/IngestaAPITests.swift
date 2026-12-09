@@ -269,6 +269,8 @@ struct IngestaAPITests {
         ("PDF_PROTEGIDO", IngestaError.passwordRequired),
         ("PDF_PASSWORD_INCORRECTA", IngestaError.passwordIncorrect),
         ("SIN_MOVIMIENTOS", IngestaError.noMovements),
+        ("PDF_ESCANEADO", IngestaError.scannedPDF),
+        ("BANCO_NO_RECONOCIDO", IngestaError.bankNotRecognized),
     ])
     func previewMapsTheNamed400Codes(code: String, expected: IngestaError) async throws {
         let transport = FakeTransport.json(#"{"message":"texto del servidor","code":"\#(code)"}"#, status: .badRequest)
@@ -276,6 +278,19 @@ struct IngestaAPITests {
 
         await #expect(throws: expected) {
             _ = try await makeAPI(transport).previewIngesta(file: file, password: nil)
+        }
+    }
+
+    @Test(arguments: [
+        ("PDF_ESCANEADO", IngestaError.scannedPDF),
+        ("BANCO_NO_RECONOCIDO", IngestaError.bankNotRecognized),
+    ])
+    func commitMapsTheScannedAndUnknownBank400Codes(code: String, expected: IngestaError) async throws {
+        let transport = FakeTransport.json(#"{"message":"texto del servidor","code":"\#(code)"}"#, status: .badRequest)
+        let file = try stagedFile()
+
+        await #expect(throws: expected) {
+            _ = try await makeAPI(transport).commitIngesta(file: file, password: nil, edits: [])
         }
     }
 

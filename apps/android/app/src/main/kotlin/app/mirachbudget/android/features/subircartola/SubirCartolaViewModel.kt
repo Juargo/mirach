@@ -38,7 +38,20 @@ class SubirCartolaViewModel(
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     sealed interface PreviewFailure {
+        /** «Reintentar» is offered only when sending the same file again can help. */
+        val isRetryable: Boolean get() = true
+
         data object NoMovements : PreviewFailure
+
+        /** 400 `PDF_ESCANEADO`: only another file helps. */
+        data object ScannedPdf : PreviewFailure {
+            override val isRetryable = false
+        }
+
+        /** 400 `BANCO_NO_RECONOCIDO`: only another file helps. */
+        data object UnknownBank : PreviewFailure {
+            override val isRetryable = false
+        }
 
         /** The server's own message for a bad file, unknown bank or bad structure (or the app's fallback). */
         data class Rejected(val message: String) : PreviewFailure
@@ -93,6 +106,9 @@ class SubirCartolaViewModel(
         data class Protegido(val filename: String, val incorrect: Boolean) : Step
         data class ErrorPrevia(val failure: PreviewFailure) : Step
         data class Decidiendo(val preview: CartolaPreview) : Step
+
+        /** The preview holds nothing new: [duplicados] movements are already in Mirach. Nothing can be committed. */
+        data class CartolaYaCargada(val duplicados: Int) : Step
 
         /** Reviewing the rows. The edits live in [State.edits]. */
         data class Revisando(val preview: CartolaPreview) : Step
@@ -240,7 +256,7 @@ class SubirCartolaViewModel(
     /** Picked from the system picker. Validates and stages the file, then asks for the preview. */
     suspend fun chooseFile(source: CartolaSource) {
         when (step) {
-            is Step.Inicial, is Step.Protegido, is Step.ErrorPrevia -> Unit
+            is Step.Inicial, is Step.Protegido, is Step.ErrorPrevia, is Step.CartolaYaCargada -> Unit
             else -> return
         }
         clear()
@@ -272,7 +288,7 @@ class SubirCartolaViewModel(
                 onConsumed()
                 stageForConsent(source)
             }
-            is Step.Inicial, is Step.Protegido, is Step.ErrorPrevia -> {
+            is Step.Inicial, is Step.Protegido, is Step.ErrorPrevia, is Step.CartolaYaCargada -> {
                 onConsumed()
                 chooseFile(source)
             }
@@ -301,7 +317,8 @@ class SubirCartolaViewModel(
 
     /** «Reintentar» after a failed preview. */
     suspend fun retryPreview() {
-        if (step !is Step.ErrorPrevia || _state.value.stagedFile == null) return
+        val failed = step as? Step.ErrorPrevia ?: return
+        if (!failed.failure.isRetryable || _state.value.stagedFile == null) return
         runPreview(generation)
     }
 
@@ -474,6 +491,10 @@ class SubirCartolaViewModel(
         }
         if (mine != generation) return
         preview = result
+        if (result.nuevas == 0 && result.totalFilas > 0) {
+            setStep(Step.CartolaYaCargada(result.duplicados))
+            return
+        }
         setStep(Step.Decidiendo(result))
         // The catalog arrives after the decision shows: «Subir tal cual» never waits for it.
         loadCatalog(mine)
@@ -529,6 +550,8 @@ class SubirCartolaViewModel(
                 setStep(Step.Inicial(SubirCartolaMessages.UNREADABLE_COPY))
             }
             is IngestaException.NoMovements -> setStep(Step.ErrorPrevia(PreviewFailure.NoMovements))
+            is IngestaException.ScannedPdf -> setStep(Step.ErrorPrevia(PreviewFailure.ScannedPdf))
+            is IngestaException.UnknownBank -> setStep(Step.ErrorPrevia(PreviewFailure.UnknownBank))
             is IngestaException.Rejected -> setStep(Step.ErrorPrevia(PreviewFailure.Rejected(rejectedMessage(error))))
             is IngestaException.CatalogUnavailable -> setStep(Step.ErrorPrevia(PreviewFailure.TemporarilyUnavailable))
             is IngestaException.CatalogIncomplete -> setStep(Step.ErrorPrevia(PreviewFailure.AccountProblem))
@@ -573,6 +596,15 @@ class SubirCartolaViewModel(
             error is IngestaException.FileUnreadable -> {
                 clear()
                 setStep(Step.Inicial(SubirCartolaMessages.UNREADABLE_COPY))
+            }
+            // Same screens as the preview: only choosing another file helps, so the copy goes too.
+            error is IngestaException.ScannedPdf -> {
+                clear()
+                setStep(Step.ErrorPrevia(PreviewFailure.ScannedPdf))
+            }
+            error is IngestaException.UnknownBank -> {
+                clear()
+                setStep(Step.ErrorPrevia(PreviewFailure.UnknownBank))
             }
             error is IngestaException.CatalogIncomplete -> setStep(Step.ErrorImportacion(ImportFailure.AccountProblem, fromReview))
             error is IngestaException.CatalogUnavailable ->

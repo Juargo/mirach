@@ -484,6 +484,8 @@ class GeneratedMirachApi(
                 "PDF_PROTEGIDO" -> IngestaException.PasswordRequired()
                 "PDF_PASSWORD_INCORRECTA" -> IngestaException.PasswordIncorrect()
                 "SIN_MOVIMIENTOS" -> IngestaException.NoMovements()
+                "PDF_ESCANEADO" -> IngestaException.ScannedPdf()
+                "BANCO_NO_RECONOCIDO" -> IngestaException.UnknownBank()
                 else -> IngestaException.Rejected(error?.message?.takeIf { it.isNotEmpty() })
             }
             409 -> if (error?.code == "CONSENTIMIENTO_CARTOLAS_REQUERIDO") IngestaException.ConsentRequired() else IngestaException.CatalogIncomplete()

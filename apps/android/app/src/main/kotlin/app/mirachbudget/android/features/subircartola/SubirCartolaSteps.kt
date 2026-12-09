@@ -60,7 +60,11 @@ internal fun StepContent(viewModel: SubirCartolaViewModel, state: SubirCartolaVi
         is Step.Protegido -> PasswordPrompt(step, actions)
         is Step.ErrorPrevia -> {
             StatusMessage(SubirCartolaMessages.previewFailure(step.failure), isError = true)
-            PrimaryButton(SubirCartolaMessages.RETRY) { actions.call { it.retryPreview() } }
+            if (step.failure.isRetryable) PrimaryButton(SubirCartolaMessages.RETRY) { actions.call { it.retryPreview() } }
+            SecondaryButton(SubirCartolaMessages.CHOOSE_OTHER, onClick = actions.pickFile)
+        }
+        is Step.CartolaYaCargada -> {
+            StatusMessage(SubirCartolaMessages.alreadyLoaded(step.duplicados), isError = false)
             SecondaryButton(SubirCartolaMessages.CHOOSE_OTHER, onClick = actions.pickFile)
         }
         is Step.Decidiendo -> Deciding(step.preview, state, actions)

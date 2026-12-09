@@ -109,6 +109,8 @@ struct SubirCartolaViewModelTests {
         let cases: [(any Error, SubirCartolaViewModel.PreviewFailure, String)] = [
             (IngestaError.noMovements, .noMovements, "No encontramos movimientos en el archivo"),
             (IngestaError.rejected(message: "Banco no reconocido"), .rejected(message: "Banco no reconocido"), "Banco no reconocido"),
+            (IngestaError.scannedPDF, .scannedPDF, Self.scannedCopy),
+            (IngestaError.bankNotRecognized, .bankNotRecognized, Self.unknownBankCopy),
             (IngestaError.catalogUnavailable, .temporarilyUnavailable, "No se pudo analizar ahora, intenta de nuevo."),
             (IngestaError.serverFailure, .server, "No pudimos analizar la cartola. Inténtalo de nuevo en unos segundos."),
             (URLError(.notConnectedToInternet), .connection, "Problema de conexión. Revisa tu conexión e inténtalo de nuevo."),
@@ -125,6 +127,92 @@ struct SubirCartolaViewModelTests {
             #expect(model.state == .errorPrevia(failure), "for \(error)")
             #expect(failure.message == text)
         }
+    }
+
+    private static let scannedCopy =
+        "Este PDF es una imagen escaneada y no podemos leer sus movimientos. Descarga la cartola desde la web o la app de tu banco y vuelve a subirla."
+    private static let unknownBankCopy =
+        "No reconocimos el banco de esta cartola. Mirach lee cartolas de Banco de Chile, BancoEstado, BCI, Santander e Itaú."
+
+    @Test func scannedAndUnknownBankErrorsOfAPreviewOfferNoRetry() {
+        #expect(SubirCartolaViewModel.PreviewFailure.scannedPDF.isRetryable == false)
+        #expect(SubirCartolaViewModel.PreviewFailure.bankNotRecognized.isRetryable == false)
+        #expect(SubirCartolaViewModel.PreviewFailure.rejected(message: "x").isRetryable)
+        #expect(SubirCartolaViewModel.PreviewFailure.server.isRetryable)
+    }
+
+    @Test(arguments: [
+        (IngestaError.scannedPDF, SubirCartolaViewModel.PreviewFailure.scannedPDF),
+        (IngestaError.bankNotRecognized, SubirCartolaViewModel.PreviewFailure.bankNotRecognized),
+    ])
+    func aScannedOrUnknownBankFileOnCommitEndsInTheSameScreenAsOnPreview(
+        error: IngestaError, failure: SubirCartolaViewModel.PreviewFailure
+    ) async {
+        let api = FakeMirachAPI()
+        api.setCommitResults([.failure(error)])
+        let (viewModel, _, staging) = await make(api)
+        await viewModel.chooseFile(xlsx)
+
+        await viewModel.uploadAsIs()
+
+        #expect(viewModel.state == .errorPrevia(failure))
+        #expect(failure.isRetryable == false)
+        #expect(staging.discarded.count == 1)
+        // «Elegir otro archivo» still works from here.
+        await viewModel.chooseFile(pdf)
+        #expect(viewModel.state == .decidiendo(SampleData.preview))
+    }
+
+    @Test func aPreviewWithNothingNewShowsTheAlreadyLoadedScreenAndCannotCommit() async {
+        let api = FakeMirachAPI()
+        let allDuplicates = CartolaPreview(
+            banco: "BCI", tipoCuenta: "Cuenta Corriente", numeroCuenta: "1", totalFilas: 12, duplicados: 12, nuevas: 0,
+            filas: SampleData.preview.filas
+        )
+        api.setPreviewResults([.success(allDuplicates), .success(SampleData.preview)])
+        let (viewModel, _, _) = await make(api)
+
+        await viewModel.chooseFile(xlsx)
+
+        #expect(viewModel.state == .yaCargada(count: 12))
+        #expect(
+            SubirCartolaViewModel.alreadyLoadedMessage(count: 12)
+                == "Esta cartola ya estaba cargada: sus 12 movimientos ya están en Mirach y no hay nada nuevo que importar."
+        )
+        await viewModel.uploadAsIs()
+        await viewModel.confirm()
+        #expect(api.commitCalls.isEmpty)
+        await viewModel.chooseFile(pdf)
+        #expect(viewModel.state == .decidiendo(SampleData.preview))
+    }
+
+    @Test func theAlreadyLoadedCopyIsSingularForASingleMovement() async {
+        let api = FakeMirachAPI()
+        api.setPreviewResults([.success(CartolaPreview(
+            banco: "BCI", tipoCuenta: "C", numeroCuenta: "1", totalFilas: 1, duplicados: 1, nuevas: 0,
+            filas: SampleData.preview.filas
+        ))])
+        let (viewModel, _, _) = await make(api)
+
+        await viewModel.chooseFile(xlsx)
+
+        #expect(viewModel.state == .yaCargada(count: 1))
+        #expect(
+            SubirCartolaViewModel.alreadyLoadedMessage(count: 1)
+                == "Esta cartola ya estaba cargada: su único movimiento ya está en Mirach y no hay nada nuevo que importar."
+        )
+    }
+
+    @Test func anEmptyPreviewWithNoRowsIsNotTheAlreadyLoadedScreen() async {
+        let api = FakeMirachAPI()
+        api.setPreviewResults([.success(CartolaPreview(
+            banco: "BCI", tipoCuenta: "C", numeroCuenta: "1", totalFilas: 0, duplicados: 0, nuevas: 0, filas: []
+        ))])
+        let (viewModel, _, _) = await make(api)
+
+        await viewModel.chooseFile(xlsx)
+
+        if case .yaCargada = viewModel.state { Issue.record("totalFilas == 0 must not be «ya cargada»") }
     }
 
     @Test func retryingAPreviewRepeatsTheCallWithTheSameFile() async {

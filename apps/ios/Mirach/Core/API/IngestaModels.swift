@@ -187,6 +187,10 @@ enum IngestaError: Error, Equatable {
     case passwordIncorrect
     /// 400 `SIN_MOVIMIENTOS`: a valid file with zero movements.
     case noMovements
+    /// 400 `PDF_ESCANEADO`: the PDF has no text layer (a scan or an image).
+    case scannedPDF
+    /// 400 `BANCO_NO_RECONOCIDO`: the file matches no supported bank.
+    case bankNotRecognized
     /// Any other 400 (file, unknown bank, structure...): the server's own `message`.
     case rejected(message: String)
     /// 409 `CATALOGO_INCOMPLETO` (or any other 409): permanent, a problem of the account.

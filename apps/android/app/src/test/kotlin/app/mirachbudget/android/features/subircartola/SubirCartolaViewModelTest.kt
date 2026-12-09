@@ -7,6 +7,7 @@ import app.mirachbudget.android.core.networking.IngestaException
 import app.mirachbudget.android.core.networking.SessionExpiredException
 import app.mirachbudget.android.features.subircartola.SubirCartolaSamples.catalogo
 import app.mirachbudget.android.features.subircartola.SubirCartolaSamples.commitResult
+import app.mirachbudget.android.features.subircartola.SubirCartolaSamples.filas
 import app.mirachbudget.android.features.subircartola.SubirCartolaSamples.preview
 import app.mirachbudget.android.features.subircartola.SubirCartolaViewModel.CatalogState
 import app.mirachbudget.android.features.subircartola.SubirCartolaViewModel.ImportFailure
@@ -16,6 +17,7 @@ import app.mirachbudget.android.features.subircartola.SubirCartolaViewModel.Step
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -310,7 +312,7 @@ class SubirCartolaViewModelTest : SubirCartolaTestBase() {
     fun `each preview failure maps to its copy`() = runTest {
         val cases = listOf(
             IngestaException.NoMovements() to "No encontramos movimientos en el archivo",
-            IngestaException.Rejected("Banco no reconocido") to "Banco no reconocido",
+            IngestaException.Rejected("Estructura no válida") to "Estructura no válida",
             IngestaException.Rejected(null) to "No pudimos leer la cartola. Revisa que sea una cartola válida.",
             IngestaException.CatalogUnavailable() to "No se pudo analizar ahora, intenta de nuevo.",
             IngestaException.CatalogIncomplete() to
@@ -332,6 +334,88 @@ class SubirCartolaViewModelTest : SubirCartolaTestBase() {
             assertNotNull(vm.state.value.stagedFile)
             vm.discard()
         }
+    }
+
+    @Test
+    fun `a scanned pdf or an unknown bank in the preview offers only choosing another file`() = runTest {
+        val cases = listOf(
+            IngestaException.ScannedPdf() to SCANNED_COPY,
+            IngestaException.UnknownBank() to UNKNOWN_BANK_COPY,
+        )
+        for ((error, copy) in cases) {
+            api.onPreviewIngesta = { _, _ -> throw error }
+            val vm = started()
+
+            vm.chooseFile(FakeSource("cartola.pdf"))
+
+            val step = vm.state.value.step
+            assertTrue("$error -> $step", step is Step.ErrorPrevia)
+            val failure = (step as Step.ErrorPrevia).failure
+            assertEquals(copy, SubirCartolaMessages.previewFailure(failure))
+            assertFalse(failure.isRetryable)
+            // Retrying is not offered and does nothing.
+            vm.retryPreview()
+            assertEquals(1, api.previewCalls.size)
+            vm.discard()
+            api.previewCalls.clear()
+        }
+    }
+
+    @Test
+    fun `a scanned pdf or an unknown bank in the commit ends without retry and deletes the copy`() = runTest {
+        val cases = listOf(
+            IngestaException.ScannedPdf() to SCANNED_COPY,
+            IngestaException.UnknownBank() to UNKNOWN_BANK_COPY,
+        )
+        for ((error, copy) in cases) {
+            api.onCommitIngesta = { _, _, _ -> throw error }
+            val vm = deciding()
+
+            vm.uploadAsIs()
+
+            val step = vm.state.value.step
+            assertTrue("$error -> $step", step is Step.ErrorPrevia)
+            val failure = (step as Step.ErrorPrevia).failure
+            assertEquals(copy, SubirCartolaMessages.previewFailure(failure))
+            assertFalse(failure.isRetryable)
+            assertEquals(emptyList<Any>(), stagedCopies())
+        }
+    }
+
+    @Test
+    fun `a preview with nothing new shows the already loaded step and cannot commit`() = runTest {
+        val allDuplicates = preview(rows = filas.map { it.copy(esDuplicado = true) })
+        api.onPreviewIngesta = { _, _ -> allDuplicates }
+        val vm = started()
+
+        vm.chooseFile(FakeSource("cartola.pdf"))
+
+        val step = vm.state.value.step
+        assertEquals(Step.CartolaYaCargada(allDuplicates.duplicados), step)
+        assertEquals(
+            "Esta cartola ya estaba cargada: sus ${allDuplicates.duplicados} movimientos ya están en Mirach y no hay nada nuevo que importar.",
+            SubirCartolaMessages.alreadyLoaded(allDuplicates.duplicados),
+        )
+        vm.uploadAsIs()
+        vm.startReview()
+        assertEquals(emptyList<Any>(), api.commitCalls)
+        assertEquals(step, vm.state.value.step)
+        // Choosing another file works from here.
+        api.onPreviewIngesta = { _, _ -> preview() }
+        vm.chooseFile(FakeSource("otra.pdf"))
+        assertTrue(vm.state.value.step is Step.Decidiendo)
+    }
+
+    @Test
+    fun `the already loaded copy uses the singular for one movement`() {
+        assertEquals(
+            "Esta cartola ya estaba cargada: su único movimiento ya está en Mirach y no hay nada nuevo que importar.",
+            SubirCartolaMessages.alreadyLoaded(1),
+        )
+        assertEquals(
+            "Esta cartola ya estaba cargada: sus 2 movimientos ya están en Mirach y no hay nada nuevo que importar.",
+            SubirCartolaMessages.alreadyLoaded(2),
+        )
     }
 
     @Test
@@ -576,3 +660,8 @@ class SubirCartolaViewModelTest : SubirCartolaTestBase() {
         assertEquals(0, vm.state.value.importsCompleted)
     }
 }
+private const val SCANNED_COPY =
+    "Este PDF es una imagen escaneada y no podemos leer sus movimientos. " +
+        "Descarga la cartola desde la web o la app de tu banco y vuelve a subirla."
+private const val UNKNOWN_BANK_COPY =
+    "No reconocimos el banco de esta cartola. Mirach lee cartolas de Banco de Chile, BancoEstado, BCI, Santander e Itaú."
