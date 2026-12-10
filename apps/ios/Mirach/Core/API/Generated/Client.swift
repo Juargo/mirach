@@ -6010,6 +6010,107 @@ internal struct Client: APIProtocol {
             }
         )
     }
+    /// Mark or unmark a movement as ignored
+    ///
+    /// Authenticated endpoint (MOV-04). An ignored movement stays in the movement lists with `ignorado: true` but counts in no total or percentage: the monthly summary and semáforo, the annual summary, the bucket detail and the income total. An ignored income no longer adds to the detected income base; a declared income is unaffected. Any movement can be marked, imported or manual. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `PATCH /api/transacciones/{id}/ignorado`.
+    /// - Remark: Generated from `#/paths//api/transacciones/{id}/ignorado/patch`.
+    internal func patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado(_ input: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Input) async throws -> Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/api/transacciones/{}/ignorado",
+                    parameters: [
+                        input.path.id
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .patch
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                let body: OpenAPIRuntime.HTTPBody?
+                switch input.body {
+                case .none:
+                    body = nil
+                case let .json(value):
+                    body = try converter.setOptionalRequestBodyAsJSON(
+                        value,
+                        headerFields: &request.headerFields,
+                        contentType: "application/json; charset=utf-8"
+                    )
+                }
+                return (request, body)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.TransaccionesIgnoradoResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 400:
+                    return .badRequest(.init())
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.UnauthorizedResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 404:
+                    return .notFound(.init())
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
     /// Suggest a pattern from a transaction
     ///
     /// Authenticated, read-only endpoint (CLA-03): the CONTAINS text suggested from the glosa of the transaction, how many OTHER movements of the periodo would move to `categoriaId` with it (incomes, movements changed by hand and movements already there excluded), and the pattern that already holds the text, if any (CLA-17). `patron` is null when there is nothing to offer. Requires x-api-key + a valid session.

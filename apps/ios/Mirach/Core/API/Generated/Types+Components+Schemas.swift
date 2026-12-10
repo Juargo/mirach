@@ -246,6 +246,10 @@ extension Components {
                     internal var fecha: Swift.String
                     /// - Remark: Generated from `#/components/schemas/BucketDetalleMesResponse/gruposPayload/transaccionesPayload/id`.
                     internal var id: Swift.String
+                    /// MOV-04: an ignored movement is listed with this mark but left out of every total.
+                    ///
+                    /// - Remark: Generated from `#/components/schemas/BucketDetalleMesResponse/gruposPayload/transaccionesPayload/ignorado`.
+                    internal var ignorado: Swift.Bool
                     /// BigInt-safe decimal string amount (never a JSON number).
                     ///
                     /// - Remark: Generated from `#/components/schemas/BucketDetalleMesResponse/gruposPayload/transaccionesPayload/monto`.
@@ -260,18 +264,21 @@ extension Components {
                     ///   - descripcion:
                     ///   - fecha: ISO-8601 UTC timestamp.
                     ///   - id:
+                    ///   - ignorado: MOV-04: an ignored movement is listed with this mark but left out of every total.
                     ///   - monto: BigInt-safe decimal string amount (never a JSON number).
                     ///   - origen: Bank name verbatim, or 'Manual' for a hand-entered movement (D-02). Drives the delete affordance on manual rows (WEB-DEL-01).
                     internal init(
                         descripcion: Swift.String,
                         fecha: Swift.String,
                         id: Swift.String,
+                        ignorado: Swift.Bool,
                         monto: Swift.String,
                         origen: Swift.String
                     ) {
                         self.descripcion = descripcion
                         self.fecha = fecha
                         self.id = id
+                        self.ignorado = ignorado
                         self.monto = monto
                         self.origen = origen
                     }
@@ -279,6 +286,7 @@ extension Components {
                         case descripcion
                         case fecha
                         case id
+                        case ignorado
                         case monto
                         case origen
                     }
@@ -1021,6 +1029,10 @@ extension Components {
                 internal var fecha: Swift.String
                 /// - Remark: Generated from `#/components/schemas/DetalleBucketResponse/transaccionesPayload/id`.
                 internal var id: Swift.String
+                /// MOV-04: an ignored movement is listed with this mark but counts in no total or percentage.
+                ///
+                /// - Remark: Generated from `#/components/schemas/DetalleBucketResponse/transaccionesPayload/ignorado`.
+                internal var ignorado: Swift.Bool
                 /// - Remark: Generated from `#/components/schemas/DetalleBucketResponse/transaccionesPayload/numeroCuenta`.
                 internal var numeroCuenta: Swift.String
                 /// - Remark: Generated from `#/components/schemas/DetalleBucketResponse/transaccionesPayload/tipoCuenta`.
@@ -1035,6 +1047,7 @@ extension Components {
                 ///   - descripcion:
                 ///   - fecha: ISO-8601 UTC timestamp.
                 ///   - id:
+                ///   - ignorado: MOV-04: an ignored movement is listed with this mark but counts in no total or percentage.
                 ///   - numeroCuenta:
                 ///   - tipoCuenta:
                 internal init(
@@ -1045,6 +1058,7 @@ extension Components {
                     descripcion: Swift.String,
                     fecha: Swift.String,
                     id: Swift.String,
+                    ignorado: Swift.Bool,
                     numeroCuenta: Swift.String,
                     tipoCuenta: Swift.String
                 ) {
@@ -1055,6 +1069,7 @@ extension Components {
                     self.descripcion = descripcion
                     self.fecha = fecha
                     self.id = id
+                    self.ignorado = ignorado
                     self.numeroCuenta = numeroCuenta
                     self.tipoCuenta = tipoCuenta
                 }
@@ -1066,6 +1081,7 @@ extension Components {
                     case descripcion
                     case fecha
                     case id
+                    case ignorado
                     case numeroCuenta
                     case tipoCuenta
                 }
@@ -1429,6 +1445,10 @@ extension Components {
                 internal var fecha: Swift.String
                 /// - Remark: Generated from `#/components/schemas/IngresosMesResponse/transaccionesPayload/id`.
                 internal var id: Swift.String
+                /// MOV-04: an ignored movement is listed with this mark but left out of every total.
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngresosMesResponse/transaccionesPayload/ignorado`.
+                internal var ignorado: Swift.Bool
                 /// BigInt-safe decimal string amount (never a JSON number).
                 ///
                 /// - Remark: Generated from `#/components/schemas/IngresosMesResponse/transaccionesPayload/monto`.
@@ -1443,18 +1463,21 @@ extension Components {
                 ///   - descripcion:
                 ///   - fecha: ISO-8601 UTC timestamp.
                 ///   - id:
+                ///   - ignorado: MOV-04: an ignored movement is listed with this mark but left out of every total.
                 ///   - monto: BigInt-safe decimal string amount (never a JSON number).
                 ///   - origen: Bank name verbatim ('BCI', 'BancoEstado', ...) or 'Manual' fallback (MID-02 / CA-02).
                 internal init(
                     descripcion: Swift.String,
                     fecha: Swift.String,
                     id: Swift.String,
+                    ignorado: Swift.Bool,
                     monto: Swift.String,
                     origen: Swift.String
                 ) {
                     self.descripcion = descripcion
                     self.fecha = fecha
                     self.id = id
+                    self.ignorado = ignorado
                     self.monto = monto
                     self.origen = origen
                 }
@@ -1462,6 +1485,7 @@ extension Components {
                     case descripcion
                     case fecha
                     case id
+                    case ignorado
                     case monto
                     case origen
                 }
@@ -1655,6 +1679,10 @@ extension Components {
                 internal var fecha: Swift.String
                 /// - Remark: Generated from `#/components/schemas/MovimientosMesResponse/transaccionesPayload/id`.
                 internal var id: Swift.String
+                /// MOV-04: an ignored movement is listed with this mark but counts in no total or percentage.
+                ///
+                /// - Remark: Generated from `#/components/schemas/MovimientosMesResponse/transaccionesPayload/ignorado`.
+                internal var ignorado: Swift.Bool
                 /// - Remark: Generated from `#/components/schemas/MovimientosMesResponse/transaccionesPayload/numeroCuenta`.
                 internal var numeroCuenta: Swift.String
                 /// - Remark: Generated from `#/components/schemas/MovimientosMesResponse/transaccionesPayload/tipoCuenta`.
@@ -1670,6 +1698,7 @@ extension Components {
                 ///   - descripcion:
                 ///   - fecha: ISO-8601 UTC timestamp.
                 ///   - id:
+                ///   - ignorado: MOV-04: an ignored movement is listed with this mark but counts in no total or percentage.
                 ///   - numeroCuenta:
                 ///   - tipoCuenta:
                 internal init(
@@ -1681,6 +1710,7 @@ extension Components {
                     descripcion: Swift.String,
                     fecha: Swift.String,
                     id: Swift.String,
+                    ignorado: Swift.Bool,
                     numeroCuenta: Swift.String,
                     tipoCuenta: Swift.String
                 ) {
@@ -1692,6 +1722,7 @@ extension Components {
                     self.descripcion = descripcion
                     self.fecha = fecha
                     self.id = id
+                    self.ignorado = ignorado
                     self.numeroCuenta = numeroCuenta
                     self.tipoCuenta = tipoCuenta
                 }
@@ -1704,6 +1735,7 @@ extension Components {
                     case descripcion
                     case fecha
                     case id
+                    case ignorado
                     case numeroCuenta
                     case tipoCuenta
                 }
@@ -3806,6 +3838,54 @@ extension Components {
                 case categoria
                 case id
                 case movidos
+            }
+        }
+        /// PATCH /api/transacciones/:id/ignorado — mark or unmark a movement as ignored (MOV-04).
+        ///
+        /// - Remark: Generated from `#/components/schemas/TransaccionesIgnoradoRequest`.
+        internal struct TransaccionesIgnoradoRequest: Codable, Hashable, Sendable {
+            /// true marks the movement as ignored; false unmarks it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/TransaccionesIgnoradoRequest/ignorado`.
+            internal var ignorado: Swift.Bool
+            /// Creates a new `TransaccionesIgnoradoRequest`.
+            ///
+            /// - Parameters:
+            ///   - ignorado: true marks the movement as ignored; false unmarks it.
+            internal init(ignorado: Swift.Bool) {
+                self.ignorado = ignorado
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case ignorado
+            }
+        }
+        /// PATCH /api/transacciones/:id/ignorado — the movement and its saved flag (MOV-04).
+        ///
+        /// - Remark: Generated from `#/components/schemas/TransaccionesIgnoradoResponse`.
+        internal struct TransaccionesIgnoradoResponse: Codable, Hashable, Sendable {
+            /// Transaction id.
+            ///
+            /// - Remark: Generated from `#/components/schemas/TransaccionesIgnoradoResponse/id`.
+            internal var id: Swift.String
+            /// The flag as saved.
+            ///
+            /// - Remark: Generated from `#/components/schemas/TransaccionesIgnoradoResponse/ignorado`.
+            internal var ignorado: Swift.Bool
+            /// Creates a new `TransaccionesIgnoradoResponse`.
+            ///
+            /// - Parameters:
+            ///   - id: Transaction id.
+            ///   - ignorado: The flag as saved.
+            internal init(
+                id: Swift.String,
+                ignorado: Swift.Bool
+            ) {
+                self.id = id
+                self.ignorado = ignorado
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case ignorado
             }
         }
         /// Suggested pattern for a reclassification and how many other movements would follow it (CLA-03).

@@ -347,6 +347,13 @@ internal protocol APIProtocol: Sendable {
     /// - Remark: HTTP `PATCH /api/transacciones/{id}/categoria`.
     /// - Remark: Generated from `#/paths//api/transacciones/{id}/categoria/patch`.
     func patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_categoria(_ input: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_categoria.Input) async throws -> Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_categoria.Output
+    /// Mark or unmark a movement as ignored
+    ///
+    /// Authenticated endpoint (MOV-04). An ignored movement stays in the movement lists with `ignorado: true` but counts in no total or percentage: the monthly summary and semáforo, the annual summary, the bucket detail and the income total. An ignored income no longer adds to the detected income base; a declared income is unaffected. Any movement can be marked, imported or manual. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `PATCH /api/transacciones/{id}/ignorado`.
+    /// - Remark: Generated from `#/paths//api/transacciones/{id}/ignorado/patch`.
+    func patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado(_ input: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Input) async throws -> Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Output
     /// Suggest a pattern from a transaction
     ///
     /// Authenticated, read-only endpoint (CLA-03): the CONTAINS text suggested from the glosa of the transaction, how many OTHER movements of the periodo would move to `categoriaId` with it (incomes, movements changed by hand and movements already there excluded), and the pattern that already holds the text, if any (CLA-17). `patron` is null when there is nothing to offer. Requires x-api-key + a valid session.
@@ -1025,6 +1032,23 @@ extension APIProtocol {
         body: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_categoria.Input.Body? = nil
     ) async throws -> Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_categoria.Output {
         try await patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_categoria(Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_categoria.Input(
+            path: path,
+            headers: headers,
+            body: body
+        ))
+    }
+    /// Mark or unmark a movement as ignored
+    ///
+    /// Authenticated endpoint (MOV-04). An ignored movement stays in the movement lists with `ignorado: true` but counts in no total or percentage: the monthly summary and semáforo, the annual summary, the bucket detail and the income total. An ignored income no longer adds to the detected income base; a declared income is unaffected. Any movement can be marked, imported or manual. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `PATCH /api/transacciones/{id}/ignorado`.
+    /// - Remark: Generated from `#/paths//api/transacciones/{id}/ignorado/patch`.
+    internal func patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado(
+        path: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Input.Path,
+        headers: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Input.Headers = .init(),
+        body: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Input.Body? = nil
+    ) async throws -> Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Output {
+        try await patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado(Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Input(
             path: path,
             headers: headers,
             body: body

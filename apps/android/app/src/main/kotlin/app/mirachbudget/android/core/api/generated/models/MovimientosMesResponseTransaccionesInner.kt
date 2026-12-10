@@ -40,6 +40,7 @@ import kotlinx.serialization.Contextual
  * @param descripcion 
  * @param fecha ISO-8601 UTC timestamp.
  * @param id 
+ * @param ignorado MOV-04: an ignored movement is listed with this mark but counts in no total or percentage.
  * @param numeroCuenta 
  * @param tipoCuenta 
  */
@@ -74,6 +75,10 @@ data class MovimientosMesResponseTransaccionesInner (
 
     @SerialName(value = "id")
     val id: kotlin.String,
+
+    /* MOV-04: an ignored movement is listed with this mark but counts in no total or percentage. */
+    @SerialName(value = "ignorado")
+    val ignorado: kotlin.Boolean,
 
     @SerialName(value = "numeroCuenta")
     val numeroCuenta: kotlin.String,
