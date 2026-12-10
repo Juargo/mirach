@@ -1,25 +1,43 @@
-# Design System: Clínico frío / Tinta cálida
+# Design System: Mirach
 
 ## Overview
 **Creative North Star: "Precisión legible"**
-Un dashboard financiero denso y estructurado que se comporta como un instrumento de precisión, sin castigar la vista. Tiene dos identidades medidas y el usuario elige entre claro, oscuro o seguir al sistema (ADR-043).
+Una app financiera densa y estructurada que se comporta como un instrumento de precisión, sin castigar la vista.
 
-| Identidad | Tema | Fondo | Tarjeta | Tinta | Acento |
+La fuente de verdad de los valores es `design/tokens.json`: un cambio de color, tipografía o espaciado se hace ahí. Figma ya no se usa; los valores de `tokens.json` salieron del archivo «Mirach-UI», pero hoy mandan sobre él. Las apps nativas no escriben colores a mano: consumen código generado desde ese archivo (`apps/ios/scripts/generate-tokens.sh`, `apps/android/scripts/generate-tokens.sh`), y CI falla si el generado quedó desactualizado.
+
+Hay dos temas, claro y oscuro. Las apps siguen el tema del sistema; no hay selector dentro de la app.
+
+| Tema | Fondo | Tarjeta | Tinta | Tinta secundaria | Borde |
 |---|---|---|---|---|---|
-| Clínico frío | claro (`:root`) | `#EDF0F5` | `#F9FAFC` | `#2A2F3A` | `#1D5FA8` |
-| Tinta cálida | oscuro (`.dark`) | `#1A1917` | `#22211E` | `#D5D0C6` | `#6FB8BE` |
+| Claro | `#ffffff` | `#f6f7f8` | `#1a1c23` | `#6b7080` | `#e1e3e8` |
+| Oscuro | `#1c1e24` | `#262930` | `#ecedf0` | `#a3a8b5` | `#41454f` |
 
 **Key Characteristics:**
-- Ninguna de las dos identidades usa extremos: no hay tarjeta blanca pura ni tinta casi negra en claro, ni neón sobre negro en oscuro. Tinta cálida mantiene acentos de bajo croma.
-- Todo color es un token con valor en `:root` y en `.dark`; ningún componente decide un color según el tema. Los valores y sus ratios viven en `openspec/changes/web-theme-switch/palette-measurements.md`.
-- Contraste mínimo en ambos temas: WCAG 2.2 AA (texto 4.5:1, elementos no textuales 3:1), verificado por `apps/web/src/test/contraste-tokens.test.ts`.
-- Tipografía dual: Inter (sans-serif) para lectura y etiquetas, y Geist Mono / JetBrains Mono (o `tabular-nums`) obligatoria para TODAS las cifras, fechas y montos.
-- Bordes de 1px nítidos en lugar de contenedores flotantes, sin sombras (`shadow-none`).
-- Radios de esquina: cuadrados o mínimos (`--radius: 0` o `2px`).
+- Todo color es un token con valor en ambos temas; ningún componente decide un color según el tema.
+- La acción primaria usa la tinta como relleno (`primary`) y el fondo como texto encima (`primary-foreground`). No hay un color de acento aparte.
+- Contraste mínimo en ambos temas: WCAG 2.x AA (texto 4.5:1, elementos no textuales 3:1). Lo verifica `scripts/check-design-tokens.mjs` (`pnpm design:check`), que corre en CI junto con la paridad entre temas. Hoy tiene una excepción conocida: texto de fondo sobre el relleno de Ahorro en claro (3.51:1).
+- Tipografía: Inter es la única familia; las dos apps la empaquetan (Regular, Medium, SemiBold, Bold) y la fuente del sistema es solo fallback. Todas las cifras, fechas y montos usan dígitos tabulares (`tnum`). La landing es la única excepción (ver "Excepción tipográfica de la landing").
+- Bordes de 1px nítidos en lugar de contenedores flotantes, sin sombras.
+- Esquinas cuadradas: el único radio es `radius.base = 0`.
 
 ## Color semántico
-- **Buckets (paleta Brote):** Necesidades azul acero (estructura), Deseos ciruela (placer), Ahorro jade (crecimiento, el bucket más saliente). Sin categoría es un neutro. Nunca se usan como texto.
-- **Semáforo, ingreso y avisos:** relleno tenue + tinta del mismo matiz (verde saludable, ámbar atención, rojo peligro). La tinta nunca se usa como relleno de chip.
-- **Error vs. destructivo:** el texto de error usa `error-foreground`; `destructive` es solo relleno o borde (con texto blanco encima).
+
+| Token | Claro | Oscuro |
+|---|---|---|
+| `bucket.necesidades` | `#3c5a80` | `#7f9fcb` |
+| `bucket.gustos` | `#7b61a8` | `#a891d6` |
+| `bucket.ahorro` | `#009b7d` | `#2fbf9a` |
+| `estado.bien` | `#1f8a4c` | `#4fbf7f` |
+| `estado.cerca` | `#b7791f` | `#e2a64e` |
+| `estado.sobre` | `#c0392b` | `#f0786b` |
+
+- **Buckets:** Necesidades azul acero (50%), Gustos violeta (30%; el API todavía lo nombra `Deseos`) y Ahorro jade (20%). Son solo relleno, nunca texto. Ahorro como texto usa `bucket.ahorro-text`.
+- **Semáforo:** los estados se muestran como Bien, Cerca y Fuera. `estado.bien` y `estado.cerca` son marca y relleno, no texto; como texto se usan `estado.bien-text` y `estado.cerca-text`. `estado.sobre` sirve también como texto.
+- **Error vs. destructivo:** el texto de error usa `feedback.error-text`; `destructive` es solo relleno, con `primary-foreground` encima.
 - El jade de Ahorro y el verde de ingresos nunca van juntos dentro de un mismo conjunto de categorías.
-- **El color nunca va solo:** en oscuro, Sin categoría y Deseos quedan en la banda de separación para daltonismo 6–8 ΔE (legal solo con codificación secundaria). Todo bucket lleva etiqueta o fila de leyenda; no quitar esa codificación sin volver a medir la paleta.
+- **El color nunca va solo:** todo bucket lleva etiqueta o fila de leyenda. La separación para daltonismo se midió sobre la paleta anterior y no se volvió a medir con esta; no quitar esa codificación secundaria sin medirla.
+
+## Excepción tipográfica de la landing
+- `apps/landing` no usa Inter: el cuerpo va en DM Sans y los títulos en Plus Jakarta Sans, con tinta `#022030`. Los tokens son `--font-sans`, `--font-display` y `--color-on-surface` en `apps/landing/src/styles/theme.css`.
+- La excepción vale solo para la landing. `apps/ios` y `apps/android` siguen en Inter; no propagar esta tipografía a las apps.
