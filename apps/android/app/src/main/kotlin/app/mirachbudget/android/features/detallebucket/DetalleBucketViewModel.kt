@@ -36,6 +36,7 @@ class DetalleBucketViewModel(
     periodo: Periodo,
     private val onReclassified: () -> Unit = {},
     private val onMoved: (suspend (Move) -> Unit)? = null,
+    private val onIgnored: (suspend (IgnoreChange) -> Unit)? = null,
 ) : ViewModel() {
     enum class Failure {
         /** No answer from the server (offline, timeout). */
@@ -75,6 +76,9 @@ class DetalleBucketViewModel(
         /** The month whose similar movements moved too, when the person marked «Aplicar a…». */
         val aplicarAParecidos: Periodo?,
     )
+
+    /** A successful «Ignorar movimiento» / «Volver a contarlo», as [onIgnored] hears it. [ignorado] is the flag the API saved. */
+    data class IgnoreChange(val movement: MovimientoBucket, val ignorado: Boolean)
 
     /**
      * The picked category with a suggested pattern (CLA-03): the sheet adds «Aplicar a “…”» over
@@ -369,16 +373,60 @@ class DetalleBucketViewModel(
         }
     }
 
+    /**
+     * «Ignorar movimiento» or «Volver a contarlo» in the sheet: the opposite of the movement's flag is sent,
+     * independently of any category picked. The API recomputes the totals; the app only reloads.
+     */
+    suspend fun toggleIgnored() {
+        val current = _state.value
+        if (current.reclassifyingId != null || current.pendingChange != null || current.isCheckingSimilar) return
+        val movement = current.sheetMovement ?: return
+        _state.update { it.copy(reclassifyingId = movement.id, sheetNotice = null) }
+        val saved = try {
+            api.ignorarMovimiento(movement.id, !movement.ignorado)
+        } catch (cancelled: CancellationException) {
+            _state.update { it.copy(reclassifyingId = null) }
+            throw cancelled
+        } catch (error: Exception) {
+            _state.update { it.copy(reclassifyingId = null) }
+            handleIgnoreFailure(error)
+            return
+        }
+        _state.update {
+            it.withoutSelection().copy(
+                reclassifyingId = null,
+                sheetMovement = null,
+                announcement = DetalleBucketMessages.ignoredNotice(saved),
+            )
+        }
+        onReclassified()
+        onIgnored?.let { return it(IgnoreChange(movement, saved)) }
+        if (fetch(_state.value.periodo, keepContentOnFailure = true) == false) {
+            _state.update { it.copy(notice = DetalleBucketMessages.REFRESH_FAILED) }
+        }
+    }
+
+    private suspend fun handleIgnoreFailure(error: Exception) {
+        when (error) {
+            is ReclasificarException.MovementNotFound -> movementGone()
+            is SessionExpiredException -> Unit
+            is IOException -> _state.update { it.copy(sheetNotice = DetalleBucketMessages.IGNORE_FAILED_CONNECTION) }
+            else -> _state.update { it.copy(sheetNotice = DetalleBucketMessages.IGNORE_FAILED) }
+        }
+    }
+
+    private suspend fun movementGone() {
+        _state.update { it.withoutSelection().copy(sheetMovement = null, notice = DetalleBucketMessages.MOVEMENT_GONE) }
+        fetch(_state.value.periodo, keepContentOnFailure = true)
+    }
+
     private suspend fun handleMoveFailure(error: Exception) {
         when (error) {
             is ReclasificarException.CategoryNotFound -> {
                 _state.update { it.withoutSelection().copy(sheetNotice = DetalleBucketMessages.CATEGORY_GONE) }
                 loadCatalog()
             }
-            is ReclasificarException.MovementNotFound -> {
-                _state.update { it.withoutSelection().copy(sheetMovement = null, notice = DetalleBucketMessages.MOVEMENT_GONE) }
-                fetch(_state.value.periodo, keepContentOnFailure = true)
-            }
+            is ReclasificarException.MovementNotFound -> movementGone()
             is SessionExpiredException -> Unit
             is IOException -> _state.update { it.copy(sheetNotice = DetalleBucketMessages.MOVE_FAILED_CONNECTION) }
             else -> _state.update { it.copy(sheetNotice = DetalleBucketMessages.MOVE_FAILED) }

@@ -2,7 +2,9 @@ package app.mirachbudget.android.features.movimientos
 
 import app.mirachbudget.android.core.networking.Bucket
 import app.mirachbudget.android.core.networking.Periodo
+import app.mirachbudget.android.core.networking.ReclasificarException
 import app.mirachbudget.android.features.detallebucket.DetalleBucketMessages
+import app.mirachbudget.android.features.detallebucket.DetalleBucketSamples
 import app.mirachbudget.android.features.detallebucket.DetalleBucketSamples.agosto
 import app.mirachbudget.android.features.detallebucket.DetalleBucketSamples.cafe
 import app.mirachbudget.android.features.detallebucket.DetalleBucketSamples.catalog
@@ -218,7 +220,7 @@ class MovimientosViewModelTest {
         assertNull(vm.pane(Bucket.Deseos).state.value.pendingChange)
         assertEquals(listOf(Triple("t1", vestuario.id, null)), api.reclasificarCalls)
         assertNull(vm.pane(Bucket.Deseos).state.value.sheetMovement)
-        assertEquals(MoveNotice("Movido a Gustos · Ropa", Undo("t1", "c-rest")), vm.current.notice)
+        assertEquals(MoveNotice("Movido a Gustos · Ropa", Undo.Move("t1", "c-rest")), vm.current.notice)
         assertNull(vm.current.warning)
         assertEquals(setOf(Bucket.Necesidades, Bucket.Deseos, Bucket.Ahorro), api.bucketDetalleCalls.map { it.first }.toSet())
         assertEquals(3, api.bucketDetalleCalls.size)
@@ -242,7 +244,7 @@ class MovimientosViewModelTest {
         vm.pane(Bucket.Deseos).confirmBucketChange()
 
         assertEquals(listOf(Triple("t1", supermercado.id, null)), api.reclasificarCalls)
-        assertEquals(MoveNotice("Movido a Necesidades · Supermercado", Undo("t1", "c-rest")), vm.current.notice)
+        assertEquals(MoveNotice("Movido a Necesidades · Supermercado", Undo.Move("t1", "c-rest")), vm.current.notice)
     }
 
     @Test
@@ -254,6 +256,99 @@ class MovimientosViewModelTest {
         assertEquals(CatalogState.Loaded(catalog), vm.pane(Bucket.Deseos).state.value.catalog)
         assertEquals(cafe, vm.pane(Bucket.Deseos).state.value.sheetMovement)
         assertNull(vm.pane(Bucket.Necesidades).state.value.sheetMovement)
+    }
+
+    // --- MOV-04: ignore
+
+    @Test
+    fun ignoringReloadsTheThreeBucketsBumpsTheSignalAndOffersUndoWithTheOppositeFlag() = runTest {
+        val vm = loaded()
+        api.bucketDetalleCalls.clear()
+        vm.pane(Bucket.Deseos).beginReclassify(cafe)
+
+        vm.pane(Bucket.Deseos).toggleIgnored()
+
+        assertEquals(listOf("t1" to true), api.ignorarCalls)
+        assertNull(vm.pane(Bucket.Deseos).state.value.sheetMovement)
+        assertEquals(MoveNotice("Movimiento ignorado", Undo.Ignore("t1", false)), vm.current.notice)
+        assertNull(vm.current.warning)
+        assertEquals(3, api.bucketDetalleCalls.size)
+        assertEquals(1, vm.reclassified)
+        assertTrue(api.reclasificarCalls.isEmpty())
+    }
+
+    @Test
+    fun countingAnIgnoredMovementAgainOffersUndoThatIgnoresItAgain() = runTest {
+        val vm = loaded()
+        vm.pane(Bucket.Deseos).beginReclassify(DetalleBucketSamples.ignorado)
+
+        vm.pane(Bucket.Deseos).toggleIgnored()
+
+        assertEquals(listOf("t4" to false), api.ignorarCalls)
+        assertEquals(MoveNotice("Movimiento contado de nuevo", Undo.Ignore("t4", true)), vm.current.notice)
+    }
+
+    @Test
+    fun undoingAnIgnoreSendsTheOppositeFlagReloadsAndBumpsTheSignal() = runTest {
+        val vm = loaded()
+        vm.pane(Bucket.Deseos).beginReclassify(cafe)
+        vm.pane(Bucket.Deseos).toggleIgnored()
+        api.bucketDetalleCalls.clear()
+
+        vm.undo()
+
+        assertEquals(listOf("t1" to true, "t1" to false), api.ignorarCalls)
+        assertNull(vm.current.notice)
+        assertNull(vm.current.warning)
+        assertEquals(3, api.bucketDetalleCalls.size)
+        assertEquals(2, vm.reclassified)
+        assertTrue(api.reclasificarCalls.isEmpty())
+    }
+
+    @Test
+    fun aFailedUndoOfAnIgnoreShowsTheUndoErrorAndKeepsTheData() = runTest {
+        val vm = loaded()
+        vm.pane(Bucket.Deseos).beginReclassify(cafe)
+        vm.pane(Bucket.Deseos).toggleIgnored()
+        api.onIgnorarMovimiento = { _, _ -> throw IOException("offline") }
+        api.bucketDetalleCalls.clear()
+
+        vm.undo()
+
+        assertEquals(MovimientosMessages.UNDO_FAILED_CONNECTION, vm.current.warning)
+        assertNull(vm.current.notice)
+        assertTrue(api.bucketDetalleCalls.isEmpty())
+        assertEquals(1, vm.reclassified)
+    }
+
+    @Test
+    fun ignoringAMovementThatNoLongerExistsClosesTheSheetAndReloadsThatPane() = runTest {
+        val vm = loaded()
+        api.onIgnorarMovimiento = { _, _ -> throw ReclasificarException.MovementNotFound() }
+        vm.pane(Bucket.Deseos).beginReclassify(cafe)
+        api.bucketDetalleCalls.clear()
+
+        vm.pane(Bucket.Deseos).toggleIgnored()
+
+        assertNull(vm.pane(Bucket.Deseos).state.value.sheetMovement)
+        assertEquals("Ese movimiento ya no existe.", vm.pane(Bucket.Deseos).state.value.notice)
+        assertEquals(listOf(Bucket.Deseos), api.bucketDetalleCalls.map { it.first })
+        assertNull(vm.current.notice)
+        assertEquals(0, vm.reclassified)
+    }
+
+    @Test
+    fun aNetworkFailureWhileIgnoringKeepsTheSheetWithTheMessageAndChangesNothing() = runTest {
+        val vm = loaded()
+        api.onIgnorarMovimiento = { _, _ -> throw IOException("offline") }
+        vm.pane(Bucket.Deseos).beginReclassify(cafe)
+
+        vm.pane(Bucket.Deseos).toggleIgnored()
+
+        assertEquals("No pudimos actualizar el movimiento. Revisa tu conexión e inténtalo de nuevo.", vm.pane(Bucket.Deseos).state.value.sheetNotice)
+        assertEquals(cafe, vm.pane(Bucket.Deseos).state.value.sheetMovement)
+        assertNull(vm.current.notice)
+        assertEquals(0, vm.reclassified)
     }
 
     // --- S6: undo

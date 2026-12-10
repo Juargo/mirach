@@ -41,6 +41,8 @@ data class MovimientoBucket(
     val origen: String,
     /** Whole pesos, positive. */
     val monto: Long,
+    /** MOV-04: listed and marked, but left out of every total by the API. */
+    val ignorado: Boolean = false,
 )
 
 /** What `PATCH /api/transacciones/{id}/categoria` answers. */

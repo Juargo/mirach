@@ -22,6 +22,7 @@ import app.mirachbudget.android.core.api.generated.models.ApiCuentaVincularGoogl
 import app.mirachbudget.android.core.api.generated.models.ApiPerfilPatchRequest
 import app.mirachbudget.android.core.api.generated.models.AuthLoginResponse
 import app.mirachbudget.android.core.api.generated.models.PerfilPresupuestoPredefinido
+import app.mirachbudget.android.core.api.generated.models.TransaccionesIgnoradoRequest
 import app.mirachbudget.android.core.session.Session
 import java.io.IOException
 import java.time.Instant
@@ -344,6 +345,16 @@ class GeneratedMirachApi(
             bucket = BucketDetalleMapper.bucket(body.bucket),
             movidos = body.movidos,
         )
+    }
+
+    override suspend fun ignorarMovimiento(transaccionId: String, ignorado: Boolean): Boolean {
+        val sentToken = tokenProvider.token()
+        val response = api.apiTransaccionesIdIgnoradoPatch(transaccionId, TransaccionesIgnoradoRequest(ignorado = ignorado))
+        when (response.code()) {
+            401 -> throw rejection(response, sentToken)
+            404 -> throw ReclasificarException.MovementNotFound()
+        }
+        return response.bodyOrThrow("PATCH /api/transacciones/{id}/ignorado").ignorado
     }
 
     override suspend fun parecidos(transaccionId: String, categoriaId: String, periodo: Periodo): Parecidos {

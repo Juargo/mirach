@@ -38,6 +38,22 @@ object DetalleBucketMessages {
     const val MOVE_FAILED_CONNECTION = "No pudimos mover el movimiento. Revisa tu conexión e inténtalo de nuevo."
     const val MOVE_FAILED = "No pudimos mover el movimiento. Inténtalo de nuevo."
 
+    // --- ignored movements (MOV-04), verbatim from iOS
+    const val IGNORE = "Ignorar movimiento"
+    const val COUNT_AGAIN = "Volver a contarlo"
+    const val IGNORED_MARK = "Ignorado"
+    const val IGNORED_SPOKEN = "ignorado, no cuenta en los totales"
+    const val IGNORED_NOTICE = "Movimiento ignorado"
+    const val COUNTED_NOTICE = "Movimiento contado de nuevo"
+    const val IGNORE_FAILED_CONNECTION = "No pudimos actualizar el movimiento. Revisa tu conexión e inténtalo de nuevo."
+    const val IGNORE_FAILED = "No pudimos actualizar el movimiento. Inténtalo de nuevo."
+
+    /** The sheet's action for [movement]: «Ignorar movimiento», or «Volver a contarlo» when it is already ignored. */
+    fun ignoreAction(movement: MovimientoBucket): String = if (movement.ignorado) COUNT_AGAIN else IGNORE
+
+    /** What a toggle to [ignorado] reports: «Movimiento ignorado» or «Movimiento contado de nuevo». */
+    fun ignoredNotice(ignorado: Boolean): String = if (ignorado) IGNORED_NOTICE else COUNTED_NOTICE
+
     fun loadFailure(failure: DetalleBucketViewModel.Failure): String = when (failure) {
         DetalleBucketViewModel.Failure.Connection -> "Problema de conexión. Revisa tu conexión e inténtalo de nuevo."
         DetalleBucketViewModel.Failure.Server -> "No pudimos cargar los movimientos. Inténtalo de nuevo en unos segundos."
@@ -73,8 +89,10 @@ object DetalleBucketMessages {
 
     fun groupLabel(group: GrupoCategoria): String = "${group.nombre}. ${movements(group.conteo)}. ${Format.spokenExpense(group.subtotal)}"
 
-    fun rowLabel(movement: MovimientoBucket): String =
-        "${movement.descripcion}. ${Format.spokenExpense(movement.monto)}. ${Format.shortDate(movement.fecha)}. ${movement.origen}"
+    fun rowLabel(movement: MovimientoBucket): String {
+        val base = "${movement.descripcion}. ${Format.spokenExpense(movement.monto)}. ${Format.shortDate(movement.fecha)}. ${movement.origen}"
+        return if (movement.ignorado) "$base. $IGNORED_SPOKEN" else base
+    }
 
     /** «Este movimiento pasará de Gustos a Necesidades y cambiará el cálculo del mes.» */
     fun bucketChangeMessage(from: Bucket, to: Bucket): String =
