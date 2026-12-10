@@ -28,6 +28,8 @@ export interface TransaccionIngresoMes {
   readonly descripcion: string;
   readonly origen: string;
   readonly monto: bigint;
+  /** MOV-04: listed with a mark; left out of `total`. */
+  readonly ignorado: boolean;
 }
 
 /**
@@ -66,6 +68,7 @@ function recortarTransaccionIngreso(
     // runtime-safe: una fila hipotética con banco vacío cae a la rama Manual.
     origen: fila.banco || 'Manual',
     monto: fila.abono,
+    ignorado: fila.ignorado,
   };
 }
 
@@ -131,7 +134,11 @@ export class ObtenerIngresosMesUseCase {
     });
 
     // 3. Header (MID-01/05, D-02): Σ abono en BigInt + proyección recortada.
-    const total = rows.reduce((acumulado, fila) => acumulado + fila.abono, 0n);
+    // MOV-04: an ignored income is listed but counts in no total.
+    const total = rows.reduce(
+      (acumulado, fila) => acumulado + (fila.ignorado ? 0n : fila.abono),
+      0n,
+    );
     const transacciones = rows.map(recortarTransaccionIngreso);
 
     this.logger.debug('obtener-ingresos-mes: computed', {

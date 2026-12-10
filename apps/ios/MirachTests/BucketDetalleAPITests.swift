@@ -18,7 +18,7 @@ struct BucketDetalleAPITests {
     }
 
     private func move(id: String = "t-1", fecha: String = "2026-09-02T00:00:00.000Z", monto: String = "118500") -> String {
-        #"{"id":"\#(id)","fecha":"\#(fecha)","descripcion":"RESTAURANT LA PUNTA","origen":"Banco de Chile","monto":"\#(monto)"}"#
+        #"{"id":"\#(id)","fecha":"\#(fecha)","descripcion":"RESTAURANT LA PUNTA","origen":"Banco de Chile","monto":"\#(monto)","ignorado":false}"#
     }
 
     private func body(

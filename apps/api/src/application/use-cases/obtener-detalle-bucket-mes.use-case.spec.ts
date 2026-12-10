@@ -42,6 +42,7 @@ const makeRow = (
   tipoCuenta: 'Cuenta Corriente',
   numeroCuenta: '12345678',
   categoria: null,
+  ignorado: false,
   ...overrides,
 });
 
@@ -428,6 +429,7 @@ describe('ObtenerDetalleBucketMesUseCase', () => {
         descripcion: 'Compra supermercado',
         origen: 'BCI',
         monto: 50000n,
+        ignorado: false,
       });
       const serializedGrupos = JSON.stringify(header.grupos, (_clave, valor) =>
         typeof valor === 'bigint' ? valor.toString() : valor,
@@ -564,5 +566,34 @@ describe('ObtenerDetalleBucketMesUseCase — declared income (#111, rule 1, VIS-
 
     expect(header.porcentajeBp).toBe(5000n);
     expect(header.fuenteIngreso).toBe('detectado');
+  });
+});
+
+describe('ObtenerDetalleBucketMesUseCase — ignored movements (MOV-04)', () => {
+  it('leaves an ignored movement out of the header total and percentage, but lists it', async () => {
+    const readers = makeReaders(
+      [
+        makeRow({ id: 'tx-a', cargo: 100000n }),
+        makeRow({ id: 'tx-b', cargo: 400000n, ignorado: true }),
+      ],
+      [incomeRow(1000000n)],
+    );
+    const uc = makeUseCase(readers);
+
+    const result = await uc.execute({
+      userId: 'user-a',
+      bucket: Bucket.Necesidades,
+      periodo: '2026-07',
+    });
+
+    const detalle = result.getValue();
+    expect(detalle.total).toBe(100000n);
+    // 100.000 of 1.000.000 = 10,00 % = 1000 bp; with the ignored row it would be 5000.
+    expect(detalle.porcentajeBp).toBe(1000n);
+    expect(detalle.totalTransacciones).toBe(2);
+    const ignorada = detalle.grupos
+      .flatMap((g) => g.transacciones)
+      .find((t) => t.id === 'tx-b');
+    expect(ignorada?.ignorado).toBe(true);
   });
 });

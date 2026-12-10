@@ -82,12 +82,12 @@ Reglas de contrato:
 
 ## Pendiente en las apps
 
+- Marcar y desmarcar un movimiento como ignorado y mostrarlo marcado (MOV-04, pantalla 47, #139). El API ya lo ofrece: `PATCH /api/transacciones/{id}/ignorado` y el campo `ignorado` en las listas.
 - Mostrar la cantidad de movimientos en «Desconocido» del mes (`cantidadDesconocido`, MOV-05); el dato ya está en `GET /api/resumen/lectura`, falta definir dónde va.
 
 ## Pendiente en el API
 
 - Brecha 14 (#142): sobregiros marcados y fuera del cálculo (pantalla 47).
-- Brecha 22 (#158): marcar un movimiento como ignorado (MOV-04).
 
 ## Notas por plataforma
 

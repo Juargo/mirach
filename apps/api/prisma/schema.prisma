@@ -336,6 +336,9 @@ model Transaccion {
   // CLA-16: true once the person chose the category by hand (MOV-03). A
   // pattern never moves such a row (POST /api/transacciones/reevaluar).
   clasificacionManual Boolean    @default(false)
+  // MOV-04: an ignored movement stays visible with a mark but counts in no
+  // total or percentage (PATCH /api/transacciones/{id}/ignorado).
+  ignorado    Boolean            @default(false)
   creadoEn    DateTime           @default(now())
 
   // US-005: acota la lectura de detección de duplicados por (accountId,

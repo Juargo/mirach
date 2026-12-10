@@ -38,6 +38,11 @@ const transaccionIngresoMesSchema = z
     monto: z
       .string()
       .describe('BigInt-safe decimal string amount (never a JSON number).'),
+    ignorado: z
+      .boolean()
+      .describe(
+        'MOV-04: an ignored movement is listed with this mark but left out of every total.',
+      ),
   })
   .strict();
 

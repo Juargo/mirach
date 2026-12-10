@@ -50,6 +50,8 @@ export interface DetalleBucketMesDto {
       readonly descripcion: string;
       readonly origen: string;
       readonly monto: string;
+      /** MOV-04: listed with a mark; left out of `subtotal` and `total`. */
+      readonly ignorado: boolean;
     }>;
   }>;
 }
@@ -86,6 +88,7 @@ export function aDetalleBucketMesDto(
         descripcion: tx.descripcion,
         origen: tx.origen,
         monto: String(tx.monto),
+        ignorado: tx.ignorado,
       })),
     })),
   };

@@ -59,6 +59,7 @@ export class PrismaResumenAnualRepository implements IResumenAnualReader {
       where: {
         account: { userId }, // USER ISOLATION — structural
         fecha: { gte: meses[0].ingresoDesde, lt: meses[11].hasta }, // half-open
+        ignorado: false, // MOV-04: an ignored movement counts in no total
       },
       select: { fecha: true, bucketId: true, cargo: true, abono: true },
     });

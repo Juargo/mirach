@@ -70,6 +70,7 @@ export class PrismaMovimientosMesRepository implements IMovimientosMesReader {
         cargo: true,
         abono: true,
         bucketId: true,
+        ignorado: true, // MOV-04: listed with a mark
         categoria: { select: { id: true, nombre: true } },
         account: {
           select: {
@@ -113,6 +114,7 @@ export class PrismaMovimientosMesRepository implements IMovimientosMesReader {
         abono: row.abono,
         bucket,
         categoria,
+        ignorado: row.ignorado,
         banco: row.account.banco,
         tipoCuenta: row.account.tipoCuenta,
         numeroCuenta: this.crypto.decrypt(row.account.numeroCuenta),

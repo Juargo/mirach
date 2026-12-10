@@ -36,6 +36,8 @@ export interface DetalleBucketRow {
      *  (categoria-iconografia CATICO-01/D-04). */
     readonly icono: string | null;
   } | null;
+  /** MOV-04: shown with a mark, but counts in no total or percentage. */
+  readonly ignorado: boolean;
 }
 
 /**

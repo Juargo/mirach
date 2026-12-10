@@ -373,9 +373,12 @@ describe('BucketDetalleMes (e2e) — GET /api/buckets/:bucket/detalle', () => {
         'descripcion',
         'fecha',
         'id',
+        'ignorado',
         'monto',
         'origen',
       ]);
+      // MOV-04: no movement of this fixture is ignored.
+      expect(tx.ignorado).toBe(false);
       expect(typeof tx.fecha).toBe('string');
       expect(() => new Date(tx.fecha as string)).not.toThrow();
       expect(typeof tx.monto).toBe('string');

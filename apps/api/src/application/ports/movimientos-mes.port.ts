@@ -34,6 +34,8 @@ export interface MovimientoMesRow {
     readonly id: string;
     readonly nombre: string;
   } | null;
+  /** MOV-04: shown with a mark, but counts in no total or percentage. */
+  readonly ignorado: boolean;
 }
 
 /**

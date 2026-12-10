@@ -34,6 +34,7 @@ import kotlinx.serialization.Contextual
  * @param descripcion 
  * @param fecha ISO-8601 UTC timestamp.
  * @param id 
+ * @param ignorado MOV-04: an ignored movement is listed with this mark but left out of every total.
  * @param monto BigInt-safe decimal string amount (never a JSON number).
  * @param origen Bank name verbatim, or 'Manual' for a hand-entered movement (D-02). Drives the delete affordance on manual rows (WEB-DEL-01).
  */
@@ -50,6 +51,10 @@ data class BucketDetalleMesResponseGruposInnerTransaccionesInner (
 
     @SerialName(value = "id")
     val id: kotlin.String,
+
+    /* MOV-04: an ignored movement is listed with this mark but left out of every total. */
+    @SerialName(value = "ignorado")
+    val ignorado: kotlin.Boolean,
 
     /* BigInt-safe decimal string amount (never a JSON number). */
     @SerialName(value = "monto")

@@ -34,6 +34,7 @@ const makeRow = (
   tipoCuenta: 'Cuenta Corriente',
   numeroCuenta: '12345678',
   categoria: null,
+  ignorado: false,
   ...overrides,
 });
 
@@ -88,6 +89,7 @@ type EsperadoTransaccion = {
   readonly descripcion: string;
   readonly origen: string;
   readonly monto: bigint;
+  readonly ignorado: boolean;
 };
 
 type EsperadoResultado = {
@@ -387,6 +389,7 @@ describe('ObtenerIngresosMesUseCase', () => {
         descripcion: 'Sueldo',
         origen: 'BancoEstado',
         monto: 1500000n,
+        ignorado: false,
       });
 
       const serializado = conBigInts(header);
@@ -455,5 +458,25 @@ describe('ObtenerIngresosMesUseCase — mes financiero (#111)', () => {
 
     expect(result.getValue().fechaInicio).toBe('2026-02-01');
     expect(result.getValue().fechaFin).toBe('2026-02-28');
+  });
+});
+
+describe('ObtenerIngresosMesUseCase — ignored movements (MOV-04)', () => {
+  it('leaves an ignored income out of the total, but lists it flagged', async () => {
+    const readers = makeReaders([
+      makeRow({ id: 'tx-sueldo', abono: 1500000n }),
+      makeRow({ id: 'tx-traspaso', abono: 300000n, ignorado: true }),
+    ]);
+    const uc = makeUseCase(readers);
+
+    const result = await uc.execute({ userId: 'user-a', periodo: '2026-07' });
+
+    const ingresos = result.getValue();
+    expect(ingresos.total).toBe(1500000n);
+    expect(ingresos.conteo).toBe(2);
+    expect(ingresos.transacciones.map((t) => [t.id, t.ignorado])).toEqual([
+      ['tx-sueldo', false],
+      ['tx-traspaso', true],
+    ]);
   });
 });

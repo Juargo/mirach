@@ -72,6 +72,8 @@ import app.mirachbudget.android.core.api.generated.models.ServerErrorResponse
 import app.mirachbudget.android.core.api.generated.models.ServicioNoDisponibleResponse
 import app.mirachbudget.android.core.api.generated.models.TerminosNoAceptadosResponse
 import app.mirachbudget.android.core.api.generated.models.TransaccionesCategoriaResponse
+import app.mirachbudget.android.core.api.generated.models.TransaccionesIgnoradoRequest
+import app.mirachbudget.android.core.api.generated.models.TransaccionesIgnoradoResponse
 import app.mirachbudget.android.core.api.generated.models.TransaccionesParecidosResponse
 import app.mirachbudget.android.core.api.generated.models.UnauthorizedResponse
 import app.mirachbudget.android.core.api.generated.models.VersionResponse
@@ -870,6 +872,23 @@ interface DefaultApi {
      */
     @PATCH("api/transacciones/{id}/categoria")
     suspend fun apiTransaccionesIdCategoriaPatch(@Path("id") id: kotlin.String, @Body apiTransaccionesIdCategoriaPatchRequest: ApiTransaccionesIdCategoriaPatchRequest? = null): Response<TransaccionesCategoriaResponse>
+
+    /**
+     * PATCH api/transacciones/{id}/ignorado
+     * Mark or unmark a movement as ignored
+     * Authenticated endpoint (MOV-04). An ignored movement stays in the movement lists with &#x60;ignorado: true&#x60; but counts in no total or percentage: the monthly summary and semáforo, the annual summary, the bucket detail and the income total. An ignored income no longer adds to the detected income base; a declared income is unaffected. Any movement can be marked, imported or manual. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+     * Responses:
+     *  - 200: Flag saved.
+     *  - 400: `ignorado` is missing or not a boolean; nothing was saved. `code` BODY_INVALIDO.
+     *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 404: Anti-enumeration: the transaction does not exist or does not belong to the authenticated user.
+     *
+     * @param id Transaction id (raw path param). Existence/ownership is checked by the use case, not this schema.
+     * @param transaccionesIgnoradoRequest  (optional)
+     * @return [TransaccionesIgnoradoResponse]
+     */
+    @PATCH("api/transacciones/{id}/ignorado")
+    suspend fun apiTransaccionesIdIgnoradoPatch(@Path("id") id: kotlin.String, @Body transaccionesIgnoradoRequest: TransaccionesIgnoradoRequest? = null): Response<TransaccionesIgnoradoResponse>
 
     /**
      * GET api/transacciones/{id}/parecidos

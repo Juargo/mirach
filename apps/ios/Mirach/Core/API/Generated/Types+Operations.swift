@@ -14442,6 +14442,268 @@ internal enum Operations {
             }
         }
     }
+    /// Mark or unmark a movement as ignored
+    ///
+    /// Authenticated endpoint (MOV-04). An ignored movement stays in the movement lists with `ignorado: true` but counts in no total or percentage: the monthly summary and semáforo, the annual summary, the bucket detail and the income total. An ignored income no longer adds to the detected income base; a declared income is unaffected. Any movement can be marked, imported or manual. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `PATCH /api/transacciones/{id}/ignorado`.
+    /// - Remark: Generated from `#/paths//api/transacciones/{id}/ignorado/patch`.
+    internal enum patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado {
+        internal static let id: Swift.String = "patch/api/transacciones/{id}/ignorado"
+        internal struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/api/transacciones/{id}/ignorado/PATCH/path`.
+            internal struct Path: Sendable, Hashable {
+                /// Transaction id (raw path param). Existence/ownership is checked by the use case, not this schema.
+                ///
+                /// - Remark: Generated from `#/paths/api/transacciones/{id}/ignorado/PATCH/path/id`.
+                internal var id: Swift.String
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - id: Transaction id (raw path param). Existence/ownership is checked by the use case, not this schema.
+                internal init(id: Swift.String) {
+                    self.id = id
+                }
+            }
+            internal var path: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Input.Path
+            /// - Remark: Generated from `#/paths/api/transacciones/{id}/ignorado/PATCH/header`.
+            internal struct Headers: Sendable, Hashable {
+                internal var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                internal init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            internal var headers: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Input.Headers
+            /// - Remark: Generated from `#/paths/api/transacciones/{id}/ignorado/PATCH/requestBody`.
+            internal enum Body: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/transacciones/{id}/ignorado/PATCH/requestBody/content/application\/json`.
+                case json(Components.Schemas.TransaccionesIgnoradoRequest)
+            }
+            internal var body: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Input.Body?
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            ///   - body:
+            internal init(
+                path: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Input.Path,
+                headers: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Input.Headers = .init(),
+                body: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Input.Body? = nil
+            ) {
+                self.path = path
+                self.headers = headers
+                self.body = body
+            }
+        }
+        internal enum Output: Sendable, Hashable {
+            internal struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/transacciones/{id}/ignorado/PATCH/responses/200/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/transacciones/{id}/ignorado/PATCH/responses/200/content/application\/json`.
+                    case json(Components.Schemas.TransaccionesIgnoradoResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.TransaccionesIgnoradoResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// Flag saved.
+            ///
+            /// - Remark: Generated from `#/paths//api/transacciones/{id}/ignorado/patch/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            internal var ok: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            internal struct BadRequest: Sendable, Hashable {
+                /// Creates a new `BadRequest`.
+                internal init() {}
+            }
+            /// `ignorado` is missing or not a boolean; nothing was saved. `code` BODY_INVALIDO.
+            ///
+            /// - Remark: Generated from `#/paths//api/transacciones/{id}/ignorado/patch/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Output.BadRequest)
+            /// `ignorado` is missing or not a boolean; nothing was saved. `code` BODY_INVALIDO.
+            ///
+            /// - Remark: Generated from `#/paths//api/transacciones/{id}/ignorado/patch/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            internal static var badRequest: Self {
+                .badRequest(.init())
+            }
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            internal var badRequest: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Output.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            internal struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/transacciones/{id}/ignorado/PATCH/responses/401/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/transacciones/{id}/ignorado/PATCH/responses/401/content/application\/json`.
+                    case json(Components.Schemas.UnauthorizedResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.UnauthorizedResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+            ///
+            /// - Remark: Generated from `#/paths//api/transacciones/{id}/ignorado/patch/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            internal var unauthorized: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            internal struct NotFound: Sendable, Hashable {
+                /// Creates a new `NotFound`.
+                internal init() {}
+            }
+            /// Anti-enumeration: the transaction does not exist or does not belong to the authenticated user.
+            ///
+            /// - Remark: Generated from `#/paths//api/transacciones/{id}/ignorado/patch/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Output.NotFound)
+            /// Anti-enumeration: the transaction does not exist or does not belong to the authenticated user.
+            ///
+            /// - Remark: Generated from `#/paths//api/transacciones/{id}/ignorado/patch/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            internal static var notFound: Self {
+                .notFound(.init())
+            }
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            internal var notFound: Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Output.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        internal enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            internal init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            internal var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            internal static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
     /// Suggest a pattern from a transaction
     ///
     /// Authenticated, read-only endpoint (CLA-03): the CONTAINS text suggested from the glosa of the transaction, how many OTHER movements of the periodo would move to `categoriaId` with it (incomes, movements changed by hand and movements already there excluded), and the pattern that already holds the text, if any (CLA-17). `patron` is null when there is nothing to offer. Requires x-api-key + a valid session.

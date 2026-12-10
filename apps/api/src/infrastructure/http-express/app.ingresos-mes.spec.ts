@@ -45,6 +45,7 @@ const INGRESOS_MES_OK: ObtenerIngresosMesResult = {
       descripcion: 'Sueldo',
       origen: 'BCI',
       monto: 1_500_000n,
+      ignorado: false,
     },
     {
       id: 'tx-b',
@@ -52,6 +53,7 @@ const INGRESOS_MES_OK: ObtenerIngresosMesResult = {
       descripcion: 'Freelance',
       origen: 'BancoEstado',
       monto: 900_000n,
+      ignorado: false,
     },
     {
       id: 'tx-c',
@@ -59,6 +61,7 @@ const INGRESOS_MES_OK: ObtenerIngresosMesResult = {
       descripcion: 'Transferencia',
       origen: 'Santander',
       monto: 600_000n,
+      ignorado: false,
     },
   ],
 };
@@ -84,6 +87,7 @@ function fakeReader(
         tipoCuenta: 'CuentaCorriente',
         numeroCuenta: 'ACC-1',
         categoria: null,
+        ignorado: false,
       })),
     ),
   };
@@ -203,6 +207,7 @@ describe('GET /api/ingresos/mes — cadena de auth + aislamiento (US-052)', () =
         descripcion: 'Sueldo',
         origen: 'BCI',
         monto: '1500000',
+        ignorado: false,
       },
       {
         id: 'tx-b',
@@ -210,6 +215,7 @@ describe('GET /api/ingresos/mes — cadena de auth + aislamiento (US-052)', () =
         descripcion: 'Freelance',
         origen: 'BancoEstado',
         monto: '900000',
+        ignorado: false,
       },
       {
         id: 'tx-c',
@@ -217,6 +223,7 @@ describe('GET /api/ingresos/mes — cadena de auth + aislamiento (US-052)', () =
         descripcion: 'Transferencia',
         origen: 'Santander',
         monto: '600000',
+        ignorado: false,
       },
     ]);
   });

@@ -25,6 +25,8 @@ export interface TransaccionDetalleBucketMes {
   /** Monto = cargo del row. El allowlist del use case excluye Ingreso, así
    *  que nunca hay abono aquí (D-08). BigInt hasta el DTO (CA-05). */
   readonly monto: bigint;
+  /** MOV-04: listed with a mark; left out of the subtotal. */
+  readonly ignorado: boolean;
 }
 
 /**
@@ -109,7 +111,13 @@ function recortarTransaccion(
     // ocurrencia — ver `obtener-ingresos-mes.use-case.ts`).
     origen: fila.banco || 'Manual',
     monto: fila.cargo,
+    ignorado: fila.ignorado,
   };
+}
+
+/** MOV-04: an ignored movement counts as 0 in every total. */
+export function cargoQueCuenta(fila: DetalleBucketRow): bigint {
+  return fila.ignorado ? 0n : fila.cargo;
 }
 
 /**
@@ -141,7 +149,7 @@ export function agruparDetallePorCategoria(
     const clave = fila.categoria?.id ?? CLAVE_SIN_CATEGORIA;
     const existente = grupos.get(clave);
     if (existente) {
-      existente.subtotal += fila.cargo;
+      existente.subtotal += cargoQueCuenta(fila);
       existente.transacciones.push(recortarTransaccion(fila));
       continue;
     }
@@ -152,7 +160,7 @@ export function agruparDetallePorCategoria(
       // categoría" como para cualquier fila sin categoría asignada — en
       // ambos casos `?? null` ya produce el `null` que MBD-02 exige.
       icono: fila.categoria?.icono ?? null,
-      subtotal: fila.cargo,
+      subtotal: cargoQueCuenta(fila),
       transacciones: [recortarTransaccion(fila)],
     });
   }

@@ -443,15 +443,18 @@ describe('IngresosMes (e2e) — GET /api/ingresos/mes', () => {
       diaDelMes(10).toISOString(),
     ]);
 
-    // Cada transacción expone EXACTAMENTE {id, fecha, descripcion, origen, monto}.
+    // Cada transacción expone EXACTAMENTE {id, fecha, descripcion, origen, monto, ignorado}.
     for (const tx of res.body.transacciones as Array<Record<string, unknown>>) {
       expect(Object.keys(tx).sort()).toEqual([
         'descripcion',
         'fecha',
         'id',
+        'ignorado',
         'monto',
         'origen',
       ]);
+      // MOV-04: no movement of this fixture is ignored.
+      expect(tx.ignorado).toBe(false);
       expect(typeof tx.fecha).toBe('string');
       expect(typeof tx.monto).toBe('string');
     }

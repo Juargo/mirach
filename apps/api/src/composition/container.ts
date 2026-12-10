@@ -80,6 +80,8 @@ import { PrismaPeriodosConDatosReader } from '../infrastructure/persistence/pris
 import { PrismaMovimientosMesRepository } from '../infrastructure/persistence/prisma-movimientos-mes.repository';
 import { PrismaUltimoPeriodoConDatosReader } from '../infrastructure/persistence/prisma-ultimo-periodo-con-datos.repository';
 import { PrismaReclasificarCategoriaRepository } from '../infrastructure/persistence/prisma-reclasificar-categoria.repository';
+import { PrismaMarcarIgnoradoRepository } from '../infrastructure/persistence/prisma-marcar-ignorado.repository';
+import { MarcarMovimientoIgnoradoUseCase } from '../application/use-cases/marcar-movimiento-ignorado.use-case';
 import { PrismaCatalogoClasificacionRepository } from '../infrastructure/persistence/prisma-catalogo-clasificacion.repository';
 import { PrismaReevaluarCategoriasReader } from '../infrastructure/persistence/prisma-reevaluar-categorias.reader';
 import { PrismaReevaluarCategoriasWriter } from '../infrastructure/persistence/prisma-reevaluar-categorias.writer';
@@ -139,6 +141,8 @@ export interface Container {
   readonly obtenerMovimientosMes: ObtenerMovimientosMesUseCase;
   /** Reclasificación manual — PATCH /api/transacciones/:id/categoria. */
   readonly reclasificarTransaccion: ReclasificarTransaccionUseCase;
+  /** MOV-04 — PATCH /api/transacciones/:id/ignorado. */
+  readonly marcarMovimientoIgnorado: MarcarMovimientoIgnoradoUseCase;
   /** Re-evaluación masiva por patrones — POST /api/transacciones/reevaluar.
    * Re-corre CategorizarTransaccionUseCase con el catálogo ACTUAL del
    * usuario sobre TODAS sus transacciones persistidas. */
@@ -421,6 +425,9 @@ export function createContainer(
   const reclasificarTransaccion = new ReclasificarTransaccionUseCase(
     new PrismaReclasificarCategoriaRepository(prisma),
   );
+  const marcarMovimientoIgnorado = new MarcarMovimientoIgnoradoUseCase(
+    new PrismaMarcarIgnoradoRepository(prisma),
+  );
   // POST /api/transacciones/reevaluar: instancia PROPIA de
   // PrismaCatalogoClasificacionRepository (mismo patrón un-`new`-por-use-case
   // que PrismaResumenMesRepository arriba — stateless, sin costo) en vez de
@@ -516,6 +523,7 @@ export function createContainer(
     listarPeriodosConDatos,
     obtenerMovimientosMes,
     reclasificarTransaccion,
+    marcarMovimientoIgnorado,
     reevaluarCategorias,
     previewIngesta,
     commitIngesta,

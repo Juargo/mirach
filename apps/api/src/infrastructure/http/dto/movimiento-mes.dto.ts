@@ -27,6 +27,8 @@ export interface MovimientoMesItemDto {
   numeroCuenta: string;
   bucket: string;
   categoria: { id: string; nombre: string } | null;
+  /** MOV-04: shown with a mark, counts in no total. */
+  ignorado: boolean;
 }
 
 /**
@@ -63,6 +65,7 @@ export function aMovimientosMesDto(
       numeroCuenta: tx.numeroCuenta,
       bucket: tx.bucket,
       categoria: tx.categoria,
+      ignorado: tx.ignorado,
     })),
   };
 }

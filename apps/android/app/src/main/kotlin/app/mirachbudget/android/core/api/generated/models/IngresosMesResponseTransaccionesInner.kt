@@ -34,6 +34,7 @@ import kotlinx.serialization.Contextual
  * @param descripcion 
  * @param fecha ISO-8601 UTC timestamp.
  * @param id 
+ * @param ignorado MOV-04: an ignored movement is listed with this mark but left out of every total.
  * @param monto BigInt-safe decimal string amount (never a JSON number).
  * @param origen Bank name verbatim ('BCI', 'BancoEstado', ...) or 'Manual' fallback (MID-02 / CA-02).
  */
@@ -50,6 +51,10 @@ data class IngresosMesResponseTransaccionesInner (
 
     @SerialName(value = "id")
     val id: kotlin.String,
+
+    /* MOV-04: an ignored movement is listed with this mark but left out of every total. */
+    @SerialName(value = "ignorado")
+    val ignorado: kotlin.Boolean,
 
     /* BigInt-safe decimal string amount (never a JSON number). */
     @SerialName(value = "monto")

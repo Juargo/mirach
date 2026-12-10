@@ -23,6 +23,8 @@ export interface DetalleBucketTransaccionDto {
   readonly tipoCuenta: string;
   readonly numeroCuenta: string;
   readonly categoria: { readonly id: string; readonly nombre: string } | null;
+  /** MOV-04: shown with a mark, counts in no total. */
+  readonly ignorado: boolean;
 }
 
 /**
@@ -62,6 +64,7 @@ export function aDetalleBucketDto(
       categoria: tx.categoria
         ? { id: tx.categoria.id, nombre: tx.categoria.nombre }
         : null,
+      ignorado: tx.ignorado,
     })),
   };
 }

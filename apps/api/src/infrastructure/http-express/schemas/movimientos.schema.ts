@@ -46,6 +46,11 @@ const movimientoItemSchema = z.object({
   numeroCuenta: z.string(),
   bucket: z.string().describe('Bucket name (Bucket domain enum value).'),
   categoria: categoriaSchema,
+  ignorado: z
+    .boolean()
+    .describe(
+      'MOV-04: an ignored movement is listed with this mark but counts in no total or percentage.',
+    ),
 });
 
 /**
