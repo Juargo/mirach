@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.1](https://github.com/Juargo/mirach/compare/landing-v0.7.0...landing-v0.7.1) (2026-12-10)
+
+
+### Documentation
+
+* bring DESIGN.md and the plans flow up to date ([8bb52f5](https://github.com/Juargo/mirach/commit/8bb52f5788490dd87d60cc04feb6db437c269bfc))
+* **design:** bring DESIGN.md up to date with the Mirach tokens ([ed9d177](https://github.com/Juargo/mirach/commit/ed9d1778e3fc800b6571c0239811348dbe922bb5))
+
 ## [0.7.0](https://github.com/Juargo/mirach/compare/landing-v0.6.0...landing-v0.7.0) (2026-12-08)
 
 
