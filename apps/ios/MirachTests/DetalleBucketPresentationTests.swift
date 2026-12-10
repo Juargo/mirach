@@ -23,6 +23,26 @@ struct DetalleBucketPresentationTests {
             == "Ahorro. Sin gasto. sin porcentaje del ingreso. 0 movimientos. 0 categorías")
     }
 
+    @Test func anIgnoredMovementSaysItDoesNotCountInTheTotals() {
+        let ignored = MovimientoBucket(
+            id: "t", fecha: SampleData.date(day: 0), descripcion: "NETFLIX.COM", origen: "Manual", monto: 15_480, ignorado: true
+        )
+        #expect(DetalleBucketPresentation.rowLabel(ignored)
+            == "NETFLIX.COM. Gasto de $15.480. 3 oct. Manual. ignorado, no cuenta en los totales")
+    }
+
+    @Test func theIgnoreCopyIsTheSpecs() {
+        #expect(DetalleBucketPresentation.ignoredMark == "Ignorado")
+        #expect(DetalleBucketPresentation.ignoreActionTitle(ignored: false) == "Ignorar movimiento")
+        #expect(DetalleBucketPresentation.ignoreActionTitle(ignored: true) == "Volver a contarlo")
+        #expect(DetalleBucketPresentation.ignoredNotice(ignorado: true) == "Movimiento ignorado")
+        #expect(DetalleBucketPresentation.ignoredNotice(ignorado: false) == "Movimiento contado de nuevo")
+        #expect(DetalleBucketPresentation.ignoreFailed(connection: true)
+            == "No pudimos actualizar el movimiento. Revisa tu conexión e inténtalo de nuevo.")
+        #expect(DetalleBucketPresentation.ignoreFailed(connection: false)
+            == "No pudimos actualizar el movimiento. Inténtalo de nuevo.")
+    }
+
     @Test func aRefundInsideTheBucketIsNotReadAsSpend() {
         let refund = MovimientoBucket(id: "t", fecha: SampleData.date(day: 0), descripcion: "DEVOLUCION", origen: "Manual", monto: -5_000)
         #expect(DetalleBucketPresentation.rowLabel(refund) == "DEVOLUCION. Reembolso neto de $5.000. 3 oct. Manual")

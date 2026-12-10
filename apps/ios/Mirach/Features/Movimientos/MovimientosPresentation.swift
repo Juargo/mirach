@@ -45,7 +45,9 @@ enum MovimientosPresentation {
 
     /// «RESTAURANT LA PUNTA. 3 oct. Gasto de $118.500»; the «Mover» button is its own element.
     static func rowLabel(_ movement: MovimientoBucket) -> String {
-        "\(movement.descripcion). \(Format.shortDate(movement.fecha)). \(Format.spokenExpense(movement.monto))"
+        var label = "\(movement.descripcion). \(Format.shortDate(movement.fecha)). \(Format.spokenExpense(movement.monto))"
+        if movement.ignorado { label += ". \(DetalleBucketPresentation.ignoredSpoken)" }
+        return label
     }
 
     /// The «Mover» button names its movement, so a list of them is not a list of «Mover».

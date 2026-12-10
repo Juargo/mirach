@@ -12,7 +12,9 @@ enum IngresosPresentation {
     }
 
     static func rowLabel(_ ingreso: Ingreso) -> String {
-        "\(ingreso.descripcion). \(Format.spokenIncome(ingreso.monto)). "
+        var label = "\(ingreso.descripcion). \(Format.spokenIncome(ingreso.monto)). "
             + "\(Format.shortDate(ingreso.fecha)). \(ingreso.origen)"
+        if ingreso.ignorado { label += ". \(DetalleBucketPresentation.ignoredSpoken)" }
+        return label
     }
 }

@@ -23,9 +23,18 @@ final class MovimientosViewModel {
         let categoriaId: String
     }
 
+    /// What it takes to flip an ignore toggle back: the same PATCH with the opposite value.
+    struct IgnoreUndo: Equatable {
+        let transaccionId: String
+        /// The value to send: the state the movement had before the toggle.
+        let ignorado: Bool
+    }
+
     enum Notice: Equatable {
         /// «Movido a …», with «Deshacer» when it can be undone.
         case moved(String, undo: Undo?)
+        /// «Movimiento ignorado» / «Movimiento contado de nuevo», with «Deshacer».
+        case ignored(String, undo: IgnoreUndo)
         case failure(String)
     }
 
@@ -57,7 +66,8 @@ final class MovimientosViewModel {
         panes = Bucket.allCases.map { bucket in
             DetalleBucketViewModel(
                 api: api, bucket: bucket, periodo: today, onReclassified: onChanged,
-                onMoved: { move in await box.owner?.didMove(move, from: bucket) }
+                onMoved: { move in await box.owner?.didMove(move, from: bucket) },
+                onIgnored: { change in await box.owner?.didIgnore(change, from: bucket) }
             )
         }
         box.owner = self
@@ -189,13 +199,33 @@ final class MovimientosViewModel {
         }
     }
 
-    /// «Deshacer»: the same reclassify call, back to the previous category.
+    /// A pane saved an ignore toggle: say so, and read the other two like after a move.
+    private func didIgnore(_ change: DetalleBucketViewModel.Ignore, from bucket: Bucket) async {
+        notice = .ignored(
+            DetalleBucketPresentation.ignoredNotice(ignorado: change.ignorado),
+            undo: IgnoreUndo(transaccionId: change.movement.id, ignorado: !change.ignorado)
+        )
+        let others = panes.filter { $0.bucket != bucket }
+        await withTaskGroup(of: Void.self) { group in
+            for pane in others { group.addTask { await pane.refresh() } }
+        }
+    }
+
+    /// «Deshacer»: the same call as the change, sent the other way (back to the previous
+    /// category, or the opposite ignore value).
     func undo() async {
-        guard case .moved(_, let undo?) = notice, !isUndoing else { return }
+        guard !isUndoing else { return }
         isUndoing = true
         defer { isUndoing = false }
         do {
-            _ = try await api.reclasificar(transaccionId: undo.transaccionId, categoriaId: undo.categoriaId)
+            switch notice {
+            case .moved(_, let undo?):
+                _ = try await api.reclasificar(transaccionId: undo.transaccionId, categoriaId: undo.categoriaId)
+            case .ignored(_, let undo):
+                _ = try await api.marcarIgnorado(transaccionId: undo.transaccionId, ignorado: undo.ignorado)
+            default:
+                return
+            }
         } catch {
             switch DetalleBucketViewModel.failure(for: error) {
             case nil: break

@@ -36,8 +36,36 @@ enum DetalleBucketPresentation {
     }
 
     static func rowLabel(_ movement: MovimientoBucket) -> String {
-        "\(movement.descripcion). \(Format.spokenExpense(movement.monto)). "
+        var label = "\(movement.descripcion). \(Format.spokenExpense(movement.monto)). "
             + "\(Format.shortDate(movement.fecha)). \(movement.origen)"
+        if movement.ignorado { label += ". \(ignoredSpoken)" }
+        return label
+    }
+
+    // MARK: ignored movements (MOV-04)
+
+    /// The visible mark on an ignored row (color never goes alone).
+    static let ignoredMark = "Ignorado"
+    /// What VoiceOver adds to an ignored row.
+    static let ignoredSpoken = "ignorado, no cuenta en los totales"
+    /// The sheet's action when the movement counts.
+    static let ignoreAction = "Ignorar movimiento"
+    /// The sheet's action when the movement is ignored.
+    static let countAgainAction = "Volver a contarlo"
+
+    static func ignoreActionTitle(ignored: Bool) -> String {
+        ignored ? countAgainAction : ignoreAction
+    }
+
+    /// The notice and the announcement after the toggle; `ignorado` is the new state.
+    static func ignoredNotice(ignorado: Bool) -> String {
+        ignorado ? "Movimiento ignorado" : "Movimiento contado de nuevo"
+    }
+
+    static func ignoreFailed(connection: Bool) -> String {
+        connection
+            ? "No pudimos actualizar el movimiento. Revisa tu conexión e inténtalo de nuevo."
+            : "No pudimos actualizar el movimiento. Inténtalo de nuevo."
     }
 
     /// «Este movimiento pasará de Deseos a Necesidades y cambiará el cálculo del mes».

@@ -285,6 +285,105 @@ struct MovimientosViewModelTests {
         #expect(changed == 2, "the move and the undo both reload the Resumen")
     }
 
+    // MARK: ignore (MOV-04)
+
+    /// Opens the sheet of «Netflix» (t-3) in its pane and taps «Ignorar movimiento».
+    private func ignore(_ vm: MovimientosViewModel, movement: MovimientoBucket? = nil) async {
+        let pane = vm.pane(.deseos)
+        await pane.beginReclassify(movement ?? SampleData.deseosDetalle.grupos[1].transacciones[0])
+        await pane.toggleIgnored()
+    }
+
+    @Test func ignoringAMovementOffersUndoAndReloadsTheThreePanesAndTheResumen() async {
+        let api = fake()
+        var changed = 0
+        let vm = make(api) { changed += 1 }
+        await vm.load()
+
+        await ignore(vm)
+
+        #expect(api.ignorarCalls == [.init(transaccionId: "t-3", ignorado: true)])
+        #expect(api.reclasificarCalls.isEmpty)
+        #expect(vm.notice == .ignored("Movimiento ignorado", undo: .init(transaccionId: "t-3", ignorado: false)))
+        #expect(vm.pane(.deseos).sheetMovement == nil)
+        #expect(calls(api, .necesidades) == 2 && calls(api, .deseos) == 2 && calls(api, .ahorro) == 2)
+        #expect(changed == 1, "the Resumen reads again")
+    }
+
+    @Test func countingAMovementAgainSaysSoAndUndoSendsItBackToIgnored() async {
+        let api = fake()
+        let vm = make(api)
+        await vm.load()
+        var ignored = SampleData.deseosDetalle.grupos[1].transacciones[0]
+        ignored.ignorado = true
+
+        await ignore(vm, movement: ignored)
+
+        #expect(api.ignorarCalls == [.init(transaccionId: "t-3", ignorado: false)])
+        #expect(vm.notice == .ignored("Movimiento contado de nuevo", undo: .init(transaccionId: "t-3", ignorado: true)))
+    }
+
+    @Test func undoingAnIgnoreSendsTheOppositePatchReloadsAndRemovesTheNotice() async {
+        let api = fake()
+        var changed = 0
+        let vm = make(api) { changed += 1 }
+        await vm.load()
+        await ignore(vm)
+
+        await vm.undo()
+
+        #expect(api.ignorarCalls == [.init(transaccionId: "t-3", ignorado: true), .init(transaccionId: "t-3", ignorado: false)])
+        #expect(api.reclasificarCalls.isEmpty)
+        #expect(vm.notice == nil)
+        #expect(calls(api, .necesidades) == 3 && calls(api, .deseos) == 3 && calls(api, .ahorro) == 3)
+        #expect(changed == 2, "the ignore and the undo both reload the Resumen")
+    }
+
+    @Test func aFailedUndoOfAnIgnoreShowsAnErrorAndKeepsTheDataOnScreen() async {
+        let api = fake()
+        var changed = 0
+        let vm = make(api) { changed += 1 }
+        await vm.load()
+        await ignore(vm)
+        api.setIgnorarResults([.failure(URLError(.notConnectedToInternet))])
+        let readsBefore = api.detalleCalls.count
+
+        await vm.undo()
+
+        #expect(vm.notice == .failure("No pudimos deshacer el movimiento. Revisa tu conexión e inténtalo de nuevo."))
+        #expect(api.detalleCalls.count == readsBefore)
+        #expect(changed == 1)
+    }
+
+    @Test func ignoringAMovementThatNoLongerExistsLeavesNoNoticeOfSuccessAndReloadsThePane() async {
+        let api = fake()
+        api.setIgnorarResults([.failure(ReclasificarError.movementNotFound)])
+        var changed = 0
+        let vm = make(api) { changed += 1 }
+        await vm.load()
+
+        await ignore(vm)
+
+        #expect(vm.notice == nil)
+        #expect(vm.displayedNotice == .failure("Ese movimiento ya no existe."))
+        #expect(vm.pane(.deseos).sheetMovement == nil)
+        #expect(calls(api, .deseos) == 2)
+        #expect(changed == 0)
+    }
+
+    @Test func aConnectionFailureWhileIgnoringKeepsTheSheetAndShowsTheMessageInIt() async {
+        let api = fake()
+        api.setIgnorarResults([.failure(URLError(.notConnectedToInternet))])
+        let vm = make(api)
+        await vm.load()
+
+        await ignore(vm)
+
+        #expect(vm.notice == nil)
+        #expect(vm.pane(.deseos).sheetNotice == "No pudimos actualizar el movimiento. Revisa tu conexión e inténtalo de nuevo.")
+        #expect(vm.pane(.deseos).sheetMovement != nil)
+    }
+
     @Test func aMovementFromSinCategoriaHasNoUndo() async {
         let api = fake()
         let vm = make(api)

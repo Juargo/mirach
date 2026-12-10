@@ -96,6 +96,10 @@ protocol MirachAPI: Sendable {
     func reclasificar(
         transaccionId: String, categoriaId: String, aplicarAParecidos: Periodo?
     ) async throws -> Reclasificacion
+    /// `PATCH /api/transacciones/{id}/ignorado` with `{"ignorado": ...}` (MOV-04): marks the movement
+    /// as ignored (it counts in no total) or counts it again. Answers the stored state. Throws
+    /// `ReclasificarError.movementNotFound` for the 404.
+    func marcarIgnorado(transaccionId: String, ignorado: Bool) async throws -> Bool
     /// `GET /api/transacciones/{id}/parecidos`: the suggested text for moving the movement to
     /// `categoriaId` and how many other movements of `periodo` would follow it.
     func parecidos(transaccionId: String, categoriaId: String, periodo: Periodo) async throws -> Parecidos
@@ -172,6 +176,10 @@ extension MirachAPI {
     }
 
     func parecidos(transaccionId: String, categoriaId: String, periodo: Periodo) async throws -> Parecidos {
+        throw APIError.badStatus(501)
+    }
+
+    func marcarIgnorado(transaccionId: String, ignorado: Bool) async throws -> Bool {
         throw APIError.badStatus(501)
     }
 

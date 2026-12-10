@@ -40,6 +40,9 @@ struct MovimientoBucket: Equatable, Sendable, Identifiable {
     let origen: String
     /// Whole pesos; negative when it is a refund inside a spend bucket.
     let monto: Int
+    /// MOV-04: the movement stays in the list but counts in no total. The API decides; the app
+    /// only marks the row.
+    var ignorado: Bool = false
 }
 
 /// Result of `PATCH /api/transacciones/{id}/categoria`: where the movement landed.

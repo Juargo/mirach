@@ -20,6 +20,13 @@ struct IngresosPresentationTests {
         #expect(IngresosPresentation.rowLabel(income) == "SUELDO EMPRESA. Ingreso de $1.650.000. 3 oct. Banco de Chile")
     }
 
+    @Test func anIgnoredIncomeSaysItDoesNotCountInTheTotals() {
+        var income = SampleData.ingresosSeptiembre.transacciones[0]
+        income.ignorado = true
+        #expect(IngresosPresentation.rowLabel(income)
+            == "SUELDO EMPRESA. Ingreso de $1.650.000. 3 oct. Banco de Chile. ignorado, no cuenta en los totales")
+    }
+
     @Test func theHeaderReadsTotalAndCount() {
         #expect(IngresosPresentation.headerLabel(SampleData.ingresosSeptiembre) == "Ingreso. Ingreso de $1.720.000. 2 movimientos")
     }

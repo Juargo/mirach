@@ -80,6 +80,30 @@ extension OpenAPIMirachAPI {
         }
     }
 
+    func marcarIgnorado(transaccionId: String, ignorado: Bool) async throws -> Bool {
+        let sentToken = currentToken()
+        do {
+            let input = Operations.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado.Input(
+                path: .init(id: transaccionId), body: .json(.init(ignorado: ignorado))
+            )
+            switch try await client.patch_sol_api_sol_transacciones_sol__lcub_id_rcub__sol_ignorado(input) {
+            case .ok(let ok):
+                return try ok.body.json.ignorado
+            case .badRequest:
+                // The app always sends a boolean: a 400 is a bug, not a user error.
+                throw APIError.badStatus(400)
+            case .notFound:
+                throw ReclasificarError.movementNotFound
+            case .unauthorized(let unauthorized):
+                throw rejection(code: try unauthorized.body.json.code, sentToken: sentToken)
+            case .undocumented(let statusCode, _):
+                throw APIError.badStatus(statusCode)
+            }
+        } catch let error as ClientError {
+            throw error.underlyingError
+        }
+    }
+
     func parecidos(transaccionId: String, categoriaId: String, periodo: Periodo) async throws -> Parecidos {
         let sentToken = currentToken()
         do {
