@@ -83,6 +83,7 @@ describe('bucketsResponseSchema (sync guarantee)', () => {
             nombre: 'Supermercado',
             icono: 'shopping-cart',
           },
+          ignorado: false,
         },
       ],
     });

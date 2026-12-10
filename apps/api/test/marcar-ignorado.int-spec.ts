@@ -9,6 +9,13 @@ import { BUCKET_IDS } from '../src/infrastructure/persistence/bucket-ids';
 import { USER_ID_FIJO } from '../src/infrastructure/persistence/constants';
 import { crearCatalogoParaUsuario } from './support/catalogo.fixture';
 import { categoriaIdDe } from './helpers/categoria-fixture';
+import { PrismaResumenMesRepository } from '../src/infrastructure/persistence/prisma-resumen-mes.repository';
+import { PrismaResumenAnualRepository } from '../src/infrastructure/persistence/prisma-resumen-anual.repository';
+import { PrismaLecturaMesRepository } from '../src/infrastructure/persistence/prisma-lectura-mes.repository';
+import { PrismaUltimoPeriodoConDatosReader } from '../src/infrastructure/persistence/prisma-ultimo-periodo-con-datos.repository';
+import { PeriodoMes } from '../src/domain/value-objects/periodo-mes';
+import { PeriodoAnio } from '../src/domain/value-objects/periodo-anio';
+import { DiaCorte } from '../src/domain/value-objects/mes-financiero';
 
 /**
  * Integration tests for PrismaMarcarIgnoradoRepository (MOV-04) — two-user
@@ -195,5 +202,123 @@ describe('PrismaMarcarIgnoradoRepository (integration — real dev DB)', () => {
 
     expect(reclasificado.isOk()).toBe(true);
     expect(await ignoradoDe(tx.id)).toBe(true);
+  });
+
+  describe('read paths leave ignored movements out of every total (S4, S5, S7)', () => {
+    // March 2026: no other test in this file writes that month.
+    const MARZO = new Date('2026-03-15T00:00:00.000Z');
+
+    const crearFila = (data: {
+      cargo: bigint;
+      abono: bigint;
+      bucket: Bucket | null;
+      ignorado: boolean;
+      fecha?: Date;
+    }) =>
+      prisma.transaccion.create({
+        data: {
+          accountId: accountIdA,
+          ingestaId: ingestaIdA,
+          fecha: data.fecha ?? MARZO,
+          cargo: data.cargo,
+          abono: data.abono,
+          categoriaId: null,
+          bucketId: data.bucket === null ? null : BUCKET_IDS[data.bucket],
+          descripcion: 'Test tx',
+          ignorado: data.ignorado,
+        },
+      });
+
+    beforeAll(async () => {
+      await crearFila({
+        cargo: 100000n,
+        abono: 0n,
+        bucket: Bucket.Necesidades,
+        ignorado: false,
+      });
+      await crearFila({
+        cargo: 400000n,
+        abono: 0n,
+        bucket: Bucket.Necesidades,
+        ignorado: true,
+      });
+      await crearFila({
+        cargo: 0n,
+        abono: 1000000n,
+        bucket: Bucket.Ingreso,
+        ignorado: false,
+      });
+      await crearFila({
+        cargo: 0n,
+        abono: 300000n,
+        bucket: Bucket.Ingreso,
+        ignorado: true,
+      });
+      // Two movements left to classify; one of them is ignored.
+      await crearFila({
+        cargo: 5000n,
+        abono: 0n,
+        bucket: null,
+        ignorado: false,
+      });
+      await crearFila({
+        cargo: 7000n,
+        abono: 0n,
+        bucket: null,
+        ignorado: true,
+      });
+    });
+
+    it('S4/S5: the monthly sums skip ignored spending and ignored income', async () => {
+      const filas = await new PrismaResumenMesRepository(prisma).sumarPorBucket(
+        TEST_USER_ID_A,
+        PeriodoMes.crear('2026-03').getValue(),
+      );
+      const de = (bucket: Bucket) => filas.find((f) => f.bucket === bucket)!;
+
+      expect(de(Bucket.Necesidades).totalCargo).toBe(100000n);
+      expect(de(Bucket.Necesidades).cantidadCargos).toBe(1);
+      expect(de(Bucket.Ingreso).totalAbono).toBe(1000000n);
+    });
+
+    it('S4: the annual sums skip ignored movements', async () => {
+      const filas = await new PrismaResumenAnualRepository(
+        prisma,
+      ).sumarPorBucketAnual(
+        TEST_USER_ID_A,
+        PeriodoAnio.crear(2026).getValue(),
+        DiaCorte.CALENDARIO,
+      );
+      const marzo = (bucket: Bucket) =>
+        filas.find((f) => f.mes === '2026-03' && f.bucket === bucket)!;
+
+      expect(marzo(Bucket.Necesidades).totalCargo).toBe(100000n);
+      expect(marzo(Bucket.Ingreso).totalAbono).toBe(1000000n);
+    });
+
+    it('S4: an ignored movement is not counted as left to classify', async () => {
+      const lectura = await new PrismaLecturaMesRepository(prisma).leer(
+        TEST_USER_ID_A,
+        PeriodoMes.crear('2026-03').getValue(),
+      );
+
+      expect(lectura.cantidadDesconocido).toBe(1);
+    });
+
+    it('S7: a month whose only movements are ignored still has data', async () => {
+      await crearFila({
+        cargo: 9000n,
+        abono: 0n,
+        bucket: Bucket.Deseos,
+        ignorado: true,
+        fecha: new Date('2026-11-10T00:00:00.000Z'),
+      });
+
+      const ultimo = await new PrismaUltimoPeriodoConDatosReader(
+        prisma,
+      ).ultimoPeriodoConDatos(TEST_USER_ID_A, DiaCorte.CALENDARIO);
+
+      expect(ultimo?.valor).toBe('2026-11');
+    });
   });
 });

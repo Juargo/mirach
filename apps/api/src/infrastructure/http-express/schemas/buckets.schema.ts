@@ -55,6 +55,11 @@ const bucketTransaccionSchema = z.object({
   tipoCuenta: z.string(),
   numeroCuenta: z.string(),
   categoria: categoriaSchema,
+  ignorado: z
+    .boolean()
+    .describe(
+      'MOV-04: an ignored movement is listed with this mark but counts in no total or percentage.',
+    ),
 });
 
 /**

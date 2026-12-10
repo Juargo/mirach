@@ -76,6 +76,7 @@ describe('movimientosResponseSchema (sync guarantee)', () => {
           numeroCuenta: '****1234',
           bucket: Bucket.Necesidades,
           categoria: { id: 'cat-1', nombre: 'Supermercado' },
+          ignorado: false,
         },
       ],
     });
@@ -104,6 +105,7 @@ describe('movimientosResponseSchema (sync guarantee)', () => {
           numeroCuenta: '****5678',
           bucket: Bucket.Ingreso,
           categoria: null,
+          ignorado: false,
         },
       ],
     });

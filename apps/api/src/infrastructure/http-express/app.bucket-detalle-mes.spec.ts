@@ -46,6 +46,7 @@ const DETALLE_MES_OK: ObtenerDetalleBucketMesResult = {
           descripcion: 'Jumbo',
           origen: 'BCI',
           monto: 90_000n,
+          ignorado: false,
         },
         {
           id: 'tx-2',
@@ -53,6 +54,7 @@ const DETALLE_MES_OK: ObtenerDetalleBucketMesResult = {
           descripcion: 'Santa Isabel',
           origen: 'BCI',
           monto: 40_000n,
+          ignorado: false,
         },
         {
           id: 'tx-3',
@@ -60,6 +62,7 @@ const DETALLE_MES_OK: ObtenerDetalleBucketMesResult = {
           descripcion: 'Mercado',
           origen: 'Manual',
           monto: 20_000n,
+          ignorado: false,
         },
       ],
     },
@@ -76,6 +79,7 @@ const DETALLE_MES_OK: ObtenerDetalleBucketMesResult = {
           descripcion: 'Giro',
           origen: 'BCI',
           monto: 60_000n,
+          ignorado: false,
         },
         {
           id: 'tx-5',
@@ -83,6 +87,7 @@ const DETALLE_MES_OK: ObtenerDetalleBucketMesResult = {
           descripcion: 'Cuota',
           origen: 'Manual',
           monto: 40_000n,
+          ignorado: false,
         },
       ],
     },

@@ -180,6 +180,10 @@
                       "id": {
                         "type": "string"
                       },
+                      "ignorado": {
+                        "description": "MOV-04: an ignored movement is listed with this mark but left out of every total.",
+                        "type": "boolean"
+                      },
                       "monto": {
                         "description": "BigInt-safe decimal string amount (never a JSON number).",
                         "type": "string"
@@ -194,7 +198,8 @@
                       "fecha",
                       "descripcion",
                       "origen",
-                      "monto"
+                      "monto",
+                      "ignorado"
                     ],
                     "type": "object"
                   },
@@ -663,6 +668,10 @@
                 "id": {
                   "type": "string"
                 },
+                "ignorado": {
+                  "description": "MOV-04: an ignored movement is listed with this mark but counts in no total or percentage.",
+                  "type": "boolean"
+                },
                 "numeroCuenta": {
                   "type": "string"
                 },
@@ -679,7 +688,8 @@
                 "banco",
                 "tipoCuenta",
                 "numeroCuenta",
-                "categoria"
+                "categoria",
+                "ignorado"
               ],
               "type": "object"
             },
@@ -937,6 +947,10 @@
                 "id": {
                   "type": "string"
                 },
+                "ignorado": {
+                  "description": "MOV-04: an ignored movement is listed with this mark but left out of every total.",
+                  "type": "boolean"
+                },
                 "monto": {
                   "description": "BigInt-safe decimal string amount (never a JSON number).",
                   "type": "string"
@@ -951,7 +965,8 @@
                 "fecha",
                 "descripcion",
                 "origen",
-                "monto"
+                "monto",
+                "ignorado"
               ],
               "type": "object"
             },
@@ -1078,6 +1093,10 @@
                 "id": {
                   "type": "string"
                 },
+                "ignorado": {
+                  "description": "MOV-04: an ignored movement is listed with this mark but counts in no total or percentage.",
+                  "type": "boolean"
+                },
                 "numeroCuenta": {
                   "type": "string"
                 },
@@ -1095,7 +1114,8 @@
                 "tipoCuenta",
                 "numeroCuenta",
                 "bucket",
-                "categoria"
+                "categoria",
+                "ignorado"
               ],
               "type": "object"
             },

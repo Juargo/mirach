@@ -27,6 +27,7 @@ const makeRow = (
   tipoCuenta: 'Cuenta Corriente',
   numeroCuenta: '12345678',
   categoria: null,
+  ignorado: false,
   ...overrides,
 });
 
@@ -96,6 +97,7 @@ describe('agruparDetallePorCategoria', () => {
       descripcion: 'Compra supermercado',
       origen: 'BCI',
       monto: 90000n,
+      ignorado: false,
     });
     // La PII de CUENTA del row de entrada (tipoCuenta/numeroCuenta) jamás
     // llega al output — el stringify es solo para inspeccionar claves, no el
@@ -428,5 +430,52 @@ describe('agruparDetallePorCategoria', () => {
 
     expect(grupos[0].subtotal).toBe(120000n);
     expect(grupos[0].subtotal).not.toBe(1050000n);
+  });
+});
+
+describe('agruparDetallePorCategoria — ignored movements (MOV-04)', () => {
+  it('keeps an ignored row in its group, flagged, but leaves it out of the subtotal', () => {
+    const grupos = agruparDetallePorCategoria([
+      makeRow({
+        id: 'tx-a',
+        cargo: 30000n,
+        categoria: conCategoria('c1', 'Super'),
+      }),
+      makeRow({
+        id: 'tx-b',
+        cargo: 20000n,
+        categoria: conCategoria('c1', 'Super'),
+        ignorado: true,
+      }),
+    ]);
+
+    expect(grupos).toHaveLength(1);
+    expect(grupos[0].subtotal).toBe(30000n);
+    expect(grupos[0].conteo).toBe(2);
+    expect(grupos[0].transacciones.map((t) => [t.id, t.ignorado])).toEqual([
+      ['tx-a', false],
+      ['tx-b', true],
+    ]);
+  });
+
+  it('a group with only ignored rows is listed with subtotal 0', () => {
+    const grupos = agruparDetallePorCategoria([
+      makeRow({
+        id: 'tx-a',
+        cargo: 30000n,
+        categoria: conCategoria('c1', 'Super'),
+      }),
+      makeRow({
+        id: 'tx-b',
+        cargo: 99000n,
+        categoria: conCategoria('c2', 'Viajes'),
+        ignorado: true,
+      }),
+    ]);
+
+    expect(grupos.map((g) => [g.nombre, g.subtotal])).toEqual([
+      ['Super', 30000n],
+      ['Viajes', 0n],
+    ]);
   });
 });

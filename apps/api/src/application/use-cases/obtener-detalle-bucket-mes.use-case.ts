@@ -14,6 +14,7 @@ import { ILogger } from '../ports/logger.port';
 import { IPerfilPresupuestoReader } from '../ports/perfil-presupuesto.port';
 import {
   agruparDetallePorCategoria,
+  cargoQueCuenta,
   GrupoDetalleCategoria,
 } from '../services/agrupar-detalle-por-categoria';
 import { resolverPeriodo } from './resolver-periodo';
@@ -137,7 +138,11 @@ export class ObtenerDetalleBucketMesUseCase {
     );
 
     const grupos = agruparDetallePorCategoria(rows);
-    const total = rows.reduce((acumulado, fila) => acumulado + fila.cargo, 0n);
+    // MOV-04: an ignored movement is listed but counts in no total.
+    const total = rows.reduce(
+      (acumulado, fila) => acumulado + cargoQueCuenta(fila),
+      0n,
+    );
 
     // 5. Header (MBD-01/03/05, D-04/D-05): metaBp null ⇒ porcentajeBp null
     //    (SinCategoria); si hay meta, % single-shot round-half-up vs los

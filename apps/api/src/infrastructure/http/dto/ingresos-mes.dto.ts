@@ -30,6 +30,8 @@ export interface IngresosMesDto {
     readonly descripcion: string;
     readonly origen: string;
     readonly monto: string;
+    /** MOV-04: listed with a mark; left out of `total`. */
+    readonly ignorado: boolean;
   }>;
 }
 
@@ -53,6 +55,7 @@ export function aIngresosMesDto(
       descripcion: tx.descripcion,
       origen: tx.origen,
       monto: String(tx.monto),
+      ignorado: tx.ignorado,
     })),
   };
 }

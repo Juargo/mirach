@@ -26,6 +26,7 @@ const makeRow = (
   bucket: Bucket.Deseos,
   categoria: null,
   ...overrides,
+  ignorado: false,
 });
 
 describe('ObtenerMovimientosMesUseCase', () => {

@@ -39,6 +39,7 @@ export class PrismaLecturaMesRepository implements ILecturaMesReader {
       by: ['bucketId'],
       where: {
         ...where,
+        ignorado: false, // MOV-04: an ignored movement is not left to classify
         OR: [
           { categoria: { esInterna: true } },
           { categoriaId: null, bucketId: null },

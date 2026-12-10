@@ -26,6 +26,7 @@ const makeRow = (
   numeroCuenta: '12345678',
   categoria: null,
   ...overrides,
+  ignorado: false,
 });
 
 describe('ObtenerDetalleBucketUseCase', () => {
