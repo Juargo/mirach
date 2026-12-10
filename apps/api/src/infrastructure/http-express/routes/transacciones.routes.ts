@@ -1,6 +1,7 @@
 import type { Router } from 'express';
 import { ReclasificarTransaccionUseCase } from '../../../application/use-cases/reclasificar-transaccion.use-case';
 import { ReevaluarCategoriasUseCase } from '../../../application/use-cases/reevaluar-categorias.use-case';
+import { MarcarMovimientoIgnoradoUseCase } from '../../../application/use-cases/marcar-movimiento-ignorado.use-case';
 import { CategoriaDesconocidaError } from '../../../domain/errors/categoria-desconocida.error';
 import { TransaccionNoEncontradaError } from '../../../domain/errors/transaccion-no-encontrada.error';
 import { CategorizacionFallidaError } from '../../../domain/errors/categorizacion-fallida.error';
@@ -240,6 +241,50 @@ export function registrarReevaluarCategorias(
       }
 
       res.status(200).json(aReevaluarCategoriasDto(result.getValue()));
+    } catch (err) {
+      next(err);
+    }
+  });
+}
+
+/**
+ * registrarMarcarIgnorado — `PATCH /api/transacciones/:id/ignorado` (MOV-04).
+ *
+ * Body `{ ignorado: boolean }`, validated at the edge: anything but a boolean
+ * is 400 `BODY_INVALIDO` and the use case is not called. A movement that
+ * does not exist or is not the caller's is 404 with the same message as the
+ * reclassification (anti-enumeration). Any movement can be marked, imported
+ * or manual.
+ */
+export function registrarMarcarIgnorado(
+  router: Router,
+  marcarIgnorado: MarcarMovimientoIgnoradoUseCase,
+): void {
+  router.patch('/transacciones/:id/ignorado', async (req, res, next) => {
+    try {
+      const raw: unknown = (req.body as { ignorado?: unknown } | undefined)
+        ?.ignorado;
+      if (typeof raw !== 'boolean') {
+        res.status(400).json(BODY_INVALIDO);
+        return;
+      }
+
+      const result = await marcarIgnorado.execute({
+        userId: req.userId!, // guaranteed by the session middleware
+        transaccionId: req.params.id,
+        ignorado: raw,
+      });
+
+      if (result.isFail()) {
+        responderErrorTraducido(res, {
+          status: 404,
+          message: MENSAJE_TRANSACCION_NO_ENCONTRADA,
+        });
+        return;
+      }
+
+      const { id, ignorado } = result.getValue();
+      res.status(200).json({ id, ignorado });
     } catch (err) {
       next(err);
     }

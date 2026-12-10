@@ -83,6 +83,8 @@ import {
   transaccionesCategoriaPathParamsSchema,
   transaccionesCategoriaRequestSchema,
   transaccionesCategoriaResponseSchema,
+  transaccionesIgnoradoRequestSchema,
+  transaccionesIgnoradoResponseSchema,
   transaccionesParecidosQuerySchema,
   transaccionesParecidosResponseSchema,
 } from './transacciones-categoria.schema';
@@ -841,6 +843,42 @@ const authAppleTokenOperation: ZodOpenApiOperationObject = {
  * boundary validation is wired in, to preserve the exact existing
  * reclassification behavior on this sensitive endpoint.
  */
+/** `PATCH /api/transacciones/:id/ignorado` (MOV-04). */
+const transaccionesIgnoradoOperation: ZodOpenApiOperationObject = {
+  summary: 'Mark or unmark a movement as ignored',
+  description:
+    'Authenticated endpoint (MOV-04). An ignored movement stays in the movement lists with ' +
+    '`ignorado: true` but counts in no total or percentage: the monthly summary and semáforo, ' +
+    'the annual summary, the bucket detail and the income total. An ignored income no longer ' +
+    'adds to the detected income base; a declared income is unaffected. Any movement can be ' +
+    'marked, imported or manual. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).',
+  requestParams: {
+    path: transaccionesCategoriaPathParamsSchema,
+  },
+  requestBody: {
+    content: {
+      'application/json': { schema: transaccionesIgnoradoRequestSchema },
+    },
+  },
+  responses: {
+    '401': respuesta401Protegida,
+    '200': {
+      description: 'Flag saved.',
+      content: {
+        'application/json': { schema: transaccionesIgnoradoResponseSchema },
+      },
+    },
+    '400': {
+      description:
+        '`ignorado` is missing or not a boolean; nothing was saved. `code` BODY_INVALIDO.',
+    },
+    '404': {
+      description:
+        'Anti-enumeration: the transaction does not exist or does not belong to the authenticated user.',
+    },
+  },
+};
+
 const transaccionesCategoriaOperation: ZodOpenApiOperationObject = {
   summary: 'Reclassify a transaction',
   description:
@@ -2276,6 +2314,9 @@ const paths: ZodOpenApiPathsObject = {
   '/api/auth/logout': { post: authLogoutOperation },
   '/api/transacciones/{id}/categoria': {
     patch: transaccionesCategoriaOperation,
+  },
+  '/api/transacciones/{id}/ignorado': {
+    patch: transaccionesIgnoradoOperation,
   },
   '/api/transacciones/{id}/parecidos': {
     get: transaccionesParecidosOperation,

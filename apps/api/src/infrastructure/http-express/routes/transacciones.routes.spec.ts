@@ -3,8 +3,10 @@ import request from 'supertest';
 import {
   registrarTransacciones,
   registrarReevaluarCategorias,
+  registrarMarcarIgnorado,
   type AprendizajeTransacciones,
 } from './transacciones.routes';
+import type { MarcarMovimientoIgnoradoUseCase } from '../../../application/use-cases/marcar-movimiento-ignorado.use-case';
 import { CategoriaInternaProtegidaError } from '../../../domain/errors/categoria-interna-protegida.error';
 import { errorMiddleware } from '../middleware/error.middleware';
 import { Result } from '../../../shared/result';
@@ -405,5 +407,93 @@ describe('registrarTransacciones — GET /api/transacciones/:id/parecidos (CLA-0
 
     expect(res.status).toBe(404);
     expect(res.body.code).toBe('TRANSACCION_NO_ENCONTRADA');
+  });
+});
+
+function probeIgnorado(
+  uc: Pick<MarcarMovimientoIgnoradoUseCase, 'execute'>,
+): Express {
+  const app = express();
+  app.use(express.json());
+  const router = express.Router();
+  router.use((req, _res, next) => {
+    req.userId = 'user-x';
+    next();
+  });
+  registrarMarcarIgnorado(router, uc as MarcarMovimientoIgnoradoUseCase);
+  app.use('/api', router);
+  app.use(errorMiddleware);
+  return app;
+}
+
+describe('registrarMarcarIgnorado — PATCH /api/transacciones/:id/ignorado (MOV-04)', () => {
+  it('200 with { id, ignorado } and calls the use case with userId, id and the flag', async () => {
+    const uc = {
+      execute: vi
+        .fn()
+        .mockResolvedValue(Result.ok({ id: 'tx-1', ignorado: true })),
+    };
+    const res = await request(probeIgnorado(uc))
+      .patch('/api/transacciones/tx-1/ignorado')
+      .send({ ignorado: true });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ id: 'tx-1', ignorado: true });
+    expect(uc.execute).toHaveBeenCalledWith({
+      userId: 'user-x',
+      transaccionId: 'tx-1',
+      ignorado: true,
+    });
+  });
+
+  it('200 when unmarking with ignorado false', async () => {
+    const uc = {
+      execute: vi
+        .fn()
+        .mockResolvedValue(Result.ok({ id: 'tx-1', ignorado: false })),
+    };
+    const res = await request(probeIgnorado(uc))
+      .patch('/api/transacciones/tx-1/ignorado')
+      .send({ ignorado: false });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ id: 'tx-1', ignorado: false });
+  });
+
+  it.each([
+    ['missing', {}],
+    ['a string', { ignorado: 'true' }],
+    ['a number', { ignorado: 1 }],
+    ['null', { ignorado: null }],
+  ])(
+    '400 BODY_INVALIDO when ignorado is %s, without calling the use case',
+    async (_caso, body) => {
+      const uc = { execute: vi.fn() };
+      const res = await request(probeIgnorado(uc))
+        .patch('/api/transacciones/tx-1/ignorado')
+        .send(body);
+
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe('BODY_INVALIDO');
+      expect(uc.execute).not.toHaveBeenCalled();
+    },
+  );
+
+  it('404 with the reclassification message when the movement is not the caller’s', async () => {
+    const uc = {
+      execute: vi
+        .fn()
+        .mockResolvedValue(
+          Result.fail(new TransaccionNoEncontradaError('tx-1')),
+        ),
+    };
+    const res = await request(probeIgnorado(uc))
+      .patch('/api/transacciones/tx-1/ignorado')
+      .send({ ignorado: true });
+
+    expect(res.status).toBe(404);
+    expect(res.body.message).toBe(
+      'La transacción no existe o no pertenece al usuario autenticado.',
+    );
   });
 });

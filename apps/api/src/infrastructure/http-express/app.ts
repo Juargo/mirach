@@ -31,6 +31,7 @@ import {
 import {
   registrarTransacciones,
   registrarReevaluarCategorias,
+  registrarMarcarIgnorado,
 } from './routes/transacciones.routes';
 import { registrarIngestas } from './routes/ingesta.routes';
 import { registrarAuthPublic, registrarAuthMe } from './routes/auth.routes';
@@ -280,6 +281,7 @@ export function createApp(container: Container, env: Env): Express {
     container.catalogo,
   );
   registrarReevaluarCategorias(protectedApi, container.reevaluarCategorias);
+  registrarMarcarIgnorado(protectedApi, container.marcarMovimientoIgnorado);
   registrarIngestas(protectedApi, {
     eliminarIngesta: container.eliminarIngesta,
     listarIngestas: container.listarIngestas,

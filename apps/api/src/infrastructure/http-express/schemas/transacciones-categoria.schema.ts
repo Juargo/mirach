@@ -124,3 +124,27 @@ export const transaccionesParecidosResponseSchema = z
     description:
       'Suggested pattern for a reclassification and how many other movements would follow it (CLA-03).',
   });
+
+/** `PATCH /api/transacciones/{id}/ignorado` body (MOV-04). */
+export const transaccionesIgnoradoRequestSchema = z
+  .object({
+    ignorado: z
+      .boolean()
+      .describe('true marks the movement as ignored; false unmarks it.'),
+  })
+  .meta({
+    id: 'TransaccionesIgnoradoRequest',
+    description:
+      'PATCH /api/transacciones/:id/ignorado — mark or unmark a movement as ignored (MOV-04).',
+  });
+
+export const transaccionesIgnoradoResponseSchema = z
+  .object({
+    id: z.string().describe('Transaction id.'),
+    ignorado: z.boolean().describe('The flag as saved.'),
+  })
+  .meta({
+    id: 'TransaccionesIgnoradoResponse',
+    description:
+      'PATCH /api/transacciones/:id/ignorado — the movement and its saved flag (MOV-04).',
+  });
