@@ -27,8 +27,6 @@ Reglas de contrato:
 - `GET /api/config` solo pide la `x-api-key`. Entrega en `planGratis` los límites del plan gratis (PLA-08), además de la versión mínima por plataforma y los flags.
 - El webhook no está en `openapi.json`, porque ese archivo genera los clientes de las apps. Se autentica con su propio secreto y responde 404 mientras no esté configurado (ADR-012 §1).
 - Antes de activar el cobro, sin `PLUS_BILLING_STARTS_AT` o con una fecha futura, toda cuenta tiene Plus con origen `lanzamiento`. Al activarlo, la prueba de 30 días se deriva de la cuenta y no se guarda (ADR-015 §3, PLA-02).
-
-## Pendiente en el API
-
-- La validación del límite de bancos del plan gratis en `preview` y `commit` (IMP-24). El límite ya se publica en `GET /api/config` (`bancosMaximos`), pero la importación todavía no lo aplica.
-- El límite de meses del plan gratis (PLA-01). `GET /api/config` ya publica `soloMesActual`, pero las consultas todavía no lo aplican.
+- Los límites del plan gratis se aplican en el servidor y responden `403` con el código `PLAN_PLUS_REQUERIDO`:
+  - Bancos (IMP-24): `preview` y `commit` rechazan un banco nuevo cuando la cuenta ya llegó a `bancosMaximos`.
+  - Meses (PLA-01): las consultas por período y la creación de movimientos rechazan un mes anterior a la ventana de `mesesVisibles` meses financieros. `soloMesActual` se mantiene para las apps instaladas.

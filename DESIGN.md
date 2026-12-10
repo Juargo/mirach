@@ -4,7 +4,7 @@
 **Creative North Star: "Precisión legible"**
 Una app financiera densa y estructurada que se comporta como un instrumento de precisión, sin castigar la vista.
 
-La fuente de verdad de los valores es `design/tokens.json`, que a su vez se toma de Figma («Mirach-UI», colección de variables «Mirach», modos Claro y Oscuro). No se edita un valor en `tokens.json` sin cambiarlo antes en Figma. Las apps nativas no escriben colores a mano: consumen código generado desde ese archivo (`apps/ios/scripts/generate-tokens.sh`, `apps/android/scripts/generate-tokens.sh`), y CI falla si el generado quedó desactualizado.
+La fuente de verdad de los valores es `design/tokens.json`: un cambio de color, tipografía o espaciado se hace ahí. Figma ya no se usa; los valores de `tokens.json` salieron del archivo «Mirach-UI», pero hoy mandan sobre él. Las apps nativas no escriben colores a mano: consumen código generado desde ese archivo (`apps/ios/scripts/generate-tokens.sh`, `apps/android/scripts/generate-tokens.sh`), y CI falla si el generado quedó desactualizado.
 
 Hay dos temas, claro y oscuro. Las apps siguen el tema del sistema; no hay selector dentro de la app.
 
