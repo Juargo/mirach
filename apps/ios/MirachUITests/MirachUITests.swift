@@ -237,6 +237,40 @@ final class MirachUITests: XCTestCase {
         XCTAssertTrue(element(app, "detalle.sheet").waitForExistence(timeout: 10))
     }
 
+    @MainActor
+    func testIgnoringAMovementMarksItsRowAndUndoCountsItAgain() {
+        let app = launch([savedSession])
+        XCTAssertTrue(app.staticTexts["resumen.month"].waitForExistence(timeout: 10))
+        app.tabBars.buttons["Movimientos"].tap()
+        element(app, "movimientos.header.Deseos").tap()
+        let move = app.buttons["movimientos.move.t-d1"]
+        XCTAssertTrue(move.waitForExistence(timeout: 10))
+        XCTAssertFalse(element(app, "movimientos.ignored.t-d1").exists)
+
+        move.tap()
+        let ignore = app.buttons["detalle.sheet.ignore"]
+        XCTAssertTrue(ignore.waitForExistence(timeout: 10))
+        XCTAssertEqual(ignore.label, "Ignorar movimiento")
+        ignore.tap()
+
+        let notice = element(app, "movimientos.notice")
+        XCTAssertTrue(notice.waitForExistence(timeout: 10))
+        XCTAssertEqual(notice.label, "Movimiento ignorado")
+        XCTAssertFalse(element(app, "detalle.sheet").exists, "the sheet closes")
+        XCTAssertTrue(element(app, "movimientos.ignored.t-d1").waitForExistence(timeout: 10))
+        XCTAssertEqual(element(app, "movimientos.ignored.t-d1").label, "Ignorado")
+        XCTAssertTrue(element(app, "movimientos.row.t-d1").label.hasSuffix("ignorado, no cuenta en los totales"))
+
+        let undo = app.buttons["movimientos.undo"]
+        XCTAssertEqual(undo.label, "Deshacer")
+        undo.tap()
+
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: element(app, "movimientos.ignored.t-d1"))
+        waitForExpectations(timeout: 10)
+        XCTAssertFalse(element(app, "movimientos.notice").exists, "undoing leaves no notice")
+        XCTAssertFalse(element(app, "movimientos.row.t-d1").label.contains("ignorado"))
+    }
+
     // MARK: Perfil
 
     private func openPerfilTab(_ app: XCUIApplication) {

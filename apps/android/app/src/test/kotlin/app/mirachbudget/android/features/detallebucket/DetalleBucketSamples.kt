@@ -20,6 +20,8 @@ object DetalleBucketSamples {
     val ropa = MovimientoBucket("t2", Instant.parse("2026-09-07T12:00:00Z"), "TIENDA ROPA", "BCI", 25_990)
     val suelto = MovimientoBucket("t3", Instant.parse("2026-09-09T12:00:00Z"), "SIN NOMBRE", "BCI", 1_000)
 
+    val ignorado = MovimientoBucket("t4", Instant.parse("2026-09-11T12:00:00Z"), "PAGO REPETIDO", "BCI", 7_000, ignorado = true)
+
     val restaurantes = CategoriaCatalogo("c-rest", "Restaurantes", Bucket.Deseos, "utensils")
     val vestuario = CategoriaCatalogo("c-ropa", "Ropa", Bucket.Deseos, "shirt")
     val supermercado = CategoriaCatalogo("c-super", "Supermercado", Bucket.Necesidades, "shopping-cart")

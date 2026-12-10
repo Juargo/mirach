@@ -16,6 +16,15 @@ class MovimientosMessagesTest {
     }
 
     @Test
+    fun anIgnoredMovementIsReadWithTheMarkAndACountedOneIsNot() {
+        assertEquals(
+            "PAGO REPETIDO. $7.000. 11 sep. ignorado, no cuenta en los totales",
+            MovimientosMessages.movementLabel(app.mirachbudget.android.features.detallebucket.DetalleBucketSamples.ignorado),
+        )
+        assertEquals("CAFE CENTRAL. $4.500. 5 sep", MovimientosMessages.movementLabel(cafe))
+    }
+
+    @Test
     fun aPaneHeaderSaysWhetherItsMovementsAreShowing() {
         assertEquals("Abierto", MovimientosMessages.paneState(isOpen = true))
         assertEquals("Cerrado", MovimientosMessages.paneState(isOpen = false))

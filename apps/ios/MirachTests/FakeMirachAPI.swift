@@ -33,6 +33,11 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
         var aplicarAParecidos: Periodo? = nil
     }
 
+    struct IgnorarCall: Equatable {
+        let transaccionId: String
+        let ignorado: Bool
+    }
+
     struct ParecidosCall: Equatable {
         let transaccionId: String
         let categoriaId: String
@@ -131,6 +136,8 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
     ]
     private var _reclasificarCalls: [ReclasificarCall] = []
     private var _reclasificarGate: Gate?
+    private var ignorarResults: [Result<Bool, any Error>] = []
+    private var _ignorarCalls: [IgnorarCall] = []
     private var ingresosResults: [Result<IngresosMes, any Error>] = [.success(SampleData.ingresosSeptiembre)]
     private var _ingresosCalls: [Periodo] = []
     private var _ingresosGate: Gate?
@@ -671,6 +678,23 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
 
     func reclasificar(transaccionId: String, categoriaId: String) async throws -> Reclasificacion {
         try await reclasificar(transaccionId: transaccionId, categoriaId: categoriaId, aplicarAParecidos: nil)
+    }
+
+    /// Answers for the next `marcarIgnorado` calls, in order; the last one repeats. By default the
+    /// call answers the value it was sent, like the server.
+    func setIgnorarResults(_ results: [Result<Bool, any Error>]) {
+        lock.withLock { ignorarResults = results }
+    }
+
+    var ignorarCalls: [IgnorarCall] { lock.withLock { _ignorarCalls } }
+
+    func marcarIgnorado(transaccionId: String, ignorado: Bool) async throws -> Bool {
+        let result = lock.withLock { () -> Result<Bool, any Error> in
+            _ignorarCalls.append(IgnorarCall(transaccionId: transaccionId, ignorado: ignorado))
+            guard !ignorarResults.isEmpty else { return .success(ignorado) }
+            return ignorarResults.count > 1 ? ignorarResults.removeFirst() : ignorarResults[0]
+        }
+        return try result.get()
     }
 
     /// Answers for the next `parecidos` calls, in order; the last one repeats. Nothing to offer by default.

@@ -27,6 +27,26 @@ class DetalleBucketMessagesTest {
     }
 
     @Test
+    fun theIgnoredCopyIsTheSpecOne() {
+        assertEquals("Ignorar movimiento", DetalleBucketMessages.ignoreAction(cafe))
+        assertEquals("Volver a contarlo", DetalleBucketMessages.ignoreAction(DetalleBucketSamples.ignorado))
+        assertEquals("Ignorado", DetalleBucketMessages.IGNORED_MARK)
+        assertEquals("Movimiento ignorado", DetalleBucketMessages.ignoredNotice(true))
+        assertEquals("Movimiento contado de nuevo", DetalleBucketMessages.ignoredNotice(false))
+        assertEquals("No pudimos actualizar el movimiento. Revisa tu conexión e inténtalo de nuevo.", DetalleBucketMessages.IGNORE_FAILED_CONNECTION)
+        assertEquals("No pudimos actualizar el movimiento. Inténtalo de nuevo.", DetalleBucketMessages.IGNORE_FAILED)
+    }
+
+    @Test
+    fun anIgnoredRowIsReadWithTheMarkAndACountedOneIsNot() {
+        assertEquals(
+            "PAGO REPETIDO. Gasto de $7.000. 11 sep. BCI. ignorado, no cuenta en los totales",
+            DetalleBucketMessages.rowLabel(DetalleBucketSamples.ignorado),
+        )
+        assertEquals("CAFE CENTRAL. Gasto de $4.500. 5 sep. Banco de Chile", DetalleBucketMessages.rowLabel(cafe))
+    }
+
+    @Test
     fun countsUseTheSingularForOne() {
         assertEquals("1 movimiento", DetalleBucketMessages.movements(1))
         assertEquals("3 movimientos", DetalleBucketMessages.movements(3))

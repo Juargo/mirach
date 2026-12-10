@@ -38,7 +38,10 @@ struct MovimientosView: View {
             }
         }
         .onChange(of: viewModel.notice) {
-            if case .moved(let text, _)? = viewModel.notice { AccessibilityNotification.Announcement(text).post() }
+            switch viewModel.notice {
+            case .moved(let text, _)?, .ignored(let text, _)?: AccessibilityNotification.Announcement(text).post()
+            case .failure?, nil: break
+            }
         }
     }
 
@@ -128,13 +131,13 @@ private struct NoticeStrip: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(text)
                 .accessibilityIdentifier("movimientos.notice")
-            if case .moved(_, .some) = notice {
+            if hasUndo {
                 Button(MovimientosPresentation.undo, action: undo)
                     .mirachText(.etiqueta)
                     .foregroundStyle(Color.Mirach.Base.foreground)
                     .frame(minWidth: 44, minHeight: 44)
                     .disabled(isUndoing)
-                    .accessibilityHint("Devuelve el movimiento a su categoría anterior")
+                    .accessibilityHint(undoHint)
                     .accessibilityIdentifier("movimientos.undo")
             }
         }
@@ -148,9 +151,21 @@ private struct NoticeStrip: View {
         if case .failure = notice { true } else { false }
     }
 
+    private var hasUndo: Bool {
+        switch notice {
+        case .moved(_, .some), .ignored: true
+        case .moved(_, nil), .failure: false
+        }
+    }
+
+    /// Only a move says where it goes back to; an ignore toggle has no extra hint.
+    private var undoHint: String {
+        if case .moved = notice { "Devuelve el movimiento a su categoría anterior" } else { "" }
+    }
+
     private var text: String {
         switch notice {
-        case .moved(let text, _), .failure(let text): text
+        case .moved(let text, _), .ignored(let text, _), .failure(let text): text
         }
     }
 }
@@ -324,9 +339,15 @@ private struct MovementRow: View {
             Text(movement.descripcion)
                 .mirachText(.cuerpo)
                 .foregroundStyle(Color.Mirach.Base.foreground)
-            Text(Format.shortDate(movement.fecha))
-                .mirachText(.etiqueta)
-                .foregroundStyle(Color.Mirach.Base.mutedForeground)
+            HStack(spacing: MirachSpacing.s) {
+                Text(Format.shortDate(movement.fecha))
+                if movement.ignorado {
+                    Text(DetalleBucketPresentation.ignoredMark)
+                        .accessibilityIdentifier("movimientos.ignored.\(movement.id)")
+                }
+            }
+            .mirachText(.etiqueta)
+            .foregroundStyle(Color.Mirach.Base.mutedForeground)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
@@ -338,7 +359,8 @@ private struct MovementRow: View {
         Text(Format.money(movement.monto))
             .mirachText(.cuerpoDestacado)
             .mirachFigures()
-            .foregroundStyle(Color.Mirach.Base.foreground)
+            // An ignored movement counts in no total: the amount is muted next to the «Ignorado» text.
+            .foregroundStyle(movement.ignorado ? Color.Mirach.Base.mutedForeground : Color.Mirach.Base.foreground)
             .accessibilityHidden(true)
     }
 

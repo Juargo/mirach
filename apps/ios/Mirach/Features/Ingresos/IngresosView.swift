@@ -180,14 +180,22 @@ private struct IngresoRow: View {
             .mirachFigures()
             .lineLimit(1)
             .minimumScaleFactor(0.6)
-            .foregroundStyle(Color.Mirach.Ingreso.text)
+            // An ignored income counts in no total: its amount is muted (the «Ignorado» text says why).
+            .foregroundStyle(ingreso.ignorado ? Color.Mirach.Base.mutedForeground : Color.Mirach.Ingreso.text)
     }
 
     private var subtitle: some View {
-        Text("\(Format.shortDate(ingreso.fecha)) · \(ingreso.origen)")
-            .mirachText(.etiqueta)
-            // Wrap at word boundaries instead of truncating.
-            .fixedSize(horizontal: false, vertical: true)
-            .foregroundStyle(Color.Mirach.Base.mutedForeground)
+        HStack(spacing: MirachSpacing.s) {
+            Text("\(Format.shortDate(ingreso.fecha)) · \(ingreso.origen)")
+                // Wrap at word boundaries instead of truncating.
+                .fixedSize(horizontal: false, vertical: true)
+            if ingreso.ignorado {
+                Text(DetalleBucketPresentation.ignoredMark)
+                    .fixedSize()
+                    .accessibilityIdentifier("ingresos.ignored.\(ingreso.id)")
+            }
+        }
+        .mirachText(.etiqueta)
+        .foregroundStyle(Color.Mirach.Base.mutedForeground)
     }
 }

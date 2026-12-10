@@ -487,6 +487,133 @@ struct DetalleBucketViewModelTests {
         #expect(viewModel.sheetNotice == nil && viewModel.notice == nil)
     }
 
+    // MARK: ignore (MOV-04)
+
+    @Test func ignoringSendsTheFlagClosesTheSheetAnnouncesAndReadsTheListAndTheResumenAgain() async {
+        let api = FakeMirachAPI()
+        api.setDetalleResults([.success(SampleData.deseosDetalle), .success(SampleData.deseosVacio)])
+        let changes = CallCounter()
+        let viewModel = make(api, reclassified: { changes.bump() })
+        await viewModel.load()
+        await viewModel.beginReclassify(firstMovement)
+
+        await viewModel.toggleIgnored()
+
+        #expect(api.ignorarCalls == [.init(transaccionId: "t-1", ignorado: true)])
+        #expect(api.reclasificarCalls.isEmpty)
+        #expect(viewModel.sheetMovement == nil)
+        #expect(viewModel.reclassifyingId == nil)
+        #expect(viewModel.announcement == "Movimiento ignorado")
+        #expect(api.detalleCalls.count == 2)
+        #expect(viewModel.state == .loaded(SampleData.deseosVacio))
+        #expect(changes.count == 1)
+    }
+
+    @Test func anIgnoredMovementIsCountedAgainWithTheOppositeFlag() async {
+        let api = FakeMirachAPI()
+        let changes = CallCounter()
+        let viewModel = make(api, reclassified: { changes.bump() })
+        await viewModel.load()
+        var ignored = firstMovement
+        ignored.ignorado = true
+        await viewModel.beginReclassify(ignored)
+
+        await viewModel.toggleIgnored()
+
+        #expect(api.ignorarCalls == [.init(transaccionId: "t-1", ignorado: false)])
+        #expect(viewModel.announcement == "Movimiento contado de nuevo")
+        #expect(viewModel.sheetMovement == nil)
+        #expect(api.detalleCalls.count == 2)
+        #expect(changes.count == 1)
+    }
+
+    @Test func theIgnoreToggleTellsTheScreenThatHostsItWithTheNewState() async {
+        let api = FakeMirachAPI()
+        let seen = IgnoreBox()
+        let viewModel = DetalleBucketViewModel(
+            api: api, bucket: .deseos, periodo: sept, onIgnored: { seen.add($0) }
+        )
+        await viewModel.load()
+        await viewModel.beginReclassify(firstMovement)
+
+        await viewModel.toggleIgnored()
+
+        #expect(seen.all == [.init(movement: firstMovement, ignorado: true)])
+    }
+
+    @Test func ignoringAMovementThatNoLongerExistsClosesTheSheetAndReloadsTheList() async {
+        let api = FakeMirachAPI()
+        api.setIgnorarResults([.failure(ReclasificarError.movementNotFound)])
+        let changes = CallCounter()
+        let viewModel = make(api, reclassified: { changes.bump() })
+        await viewModel.load()
+        await viewModel.beginReclassify(firstMovement)
+
+        await viewModel.toggleIgnored()
+
+        #expect(viewModel.notice == "Ese movimiento ya no existe.")
+        #expect(viewModel.sheetMovement == nil)
+        #expect(viewModel.announcement == nil)
+        #expect(api.detalleCalls.count == 2)
+        #expect(changes.count == 0)
+    }
+
+    @Test func aConnectionFailureWhileIgnoringKeepsTheSheetWithAMessage() async {
+        let api = FakeMirachAPI()
+        api.setIgnorarResults([.failure(URLError(.notConnectedToInternet))])
+        let changes = CallCounter()
+        let viewModel = make(api, reclassified: { changes.bump() })
+        await viewModel.load()
+        await viewModel.beginReclassify(firstMovement)
+
+        await viewModel.toggleIgnored()
+
+        #expect(viewModel.sheetNotice == "No pudimos actualizar el movimiento. Revisa tu conexión e inténtalo de nuevo.")
+        #expect(viewModel.sheetMovement == firstMovement)
+        #expect(viewModel.reclassifyingId == nil)
+        #expect(viewModel.announcement == nil)
+        #expect(api.detalleCalls.count == 1)
+        #expect(changes.count == 0)
+    }
+
+    @Test func anyOtherFailureWhileIgnoringSaysTryAgain() async {
+        let api = FakeMirachAPI()
+        api.setIgnorarResults([.failure(APIError.badStatus(500))])
+        let viewModel = make(api)
+        await viewModel.load()
+        await viewModel.beginReclassify(firstMovement)
+
+        await viewModel.toggleIgnored()
+
+        #expect(viewModel.sheetNotice == "No pudimos actualizar el movimiento. Inténtalo de nuevo.")
+        #expect(viewModel.sheetMovement == firstMovement)
+    }
+
+    @Test func aRejectedSessionWhileIgnoringShowsNoMessage() async {
+        let api = FakeMirachAPI()
+        api.setIgnorarResults([.failure(APIError.sessionExpired)])
+        let viewModel = make(api)
+        await viewModel.load()
+        await viewModel.beginReclassify(firstMovement)
+
+        await viewModel.toggleIgnored()
+
+        #expect(viewModel.sheetNotice == nil && viewModel.notice == nil)
+    }
+
+    @Test func aFailedReloadAfterIgnoringKeepsTheListAndSaysSo() async {
+        let api = FakeMirachAPI()
+        let viewModel = make(api)
+        await viewModel.load()
+        api.setDetalleResults([.failure(URLError(.timedOut))])
+        await viewModel.beginReclassify(firstMovement)
+
+        await viewModel.toggleIgnored()
+
+        #expect(viewModel.state == .loaded(SampleData.deseosDetalle))
+        #expect(viewModel.notice == "No se pudo actualizar la lista.")
+    }
+
     @Test func aFailedReloadAfterMovingKeepsTheListAndSaysSo() async {
         let api = FakeMirachAPI()
         let viewModel = make(api)
@@ -720,6 +847,13 @@ struct DetalleBucketViewModelTests {
         #expect(viewModel.suggestion == nil)
         #expect(api.reclasificarCalls.isEmpty)
     }
+}
+
+private final class IgnoreBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _all: [DetalleBucketViewModel.Ignore] = []
+    func add(_ item: DetalleBucketViewModel.Ignore) { lock.withLock { _all.append(item) } }
+    var all: [DetalleBucketViewModel.Ignore] { lock.withLock { _all } }
 }
 
 private final class CallCounter: @unchecked Sendable {

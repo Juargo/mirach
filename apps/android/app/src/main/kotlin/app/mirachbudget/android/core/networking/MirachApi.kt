@@ -162,6 +162,13 @@ interface MirachApi {
      */
     suspend fun reclasificar(transaccionId: String, categoriaId: String, aplicarAParecidos: Periodo? = null): Reclasificacion
 
+    /**
+     * `PATCH /api/transacciones/{id}/ignorado` (MOV-04): [ignorado] `true` leaves the movement out of every
+     * total, `false` counts it again. Returns the flag as the API saved it. Throws
+     * [ReclasificarException.MovementNotFound] on 404 and [SessionExpiredException] on 401.
+     */
+    suspend fun ignorarMovimiento(transaccionId: String, ignorado: Boolean): Boolean
+
     /** `GET /api/transacciones/{id}/parecidos`: what «Aplicar a …» would do. Throws [ReclasificarException] for 404. */
     suspend fun parecidos(transaccionId: String, categoriaId: String, periodo: Periodo): Parecidos
 

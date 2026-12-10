@@ -55,6 +55,13 @@ final class DetalleBucketViewModel {
         let appliedToSimilar: Bool
     }
 
+    /// A toggle of «Ignorar movimiento» that went through, for a screen that offers to undo it.
+    struct Ignore: Equatable {
+        let movement: MovimientoBucket
+        /// The state the movement is in now.
+        let ignorado: Bool
+    }
+
     let bucket: Bucket
     private(set) var state: State = .loading
     /// The month on screen (or being loaded).
@@ -95,6 +102,8 @@ final class DetalleBucketViewModel {
     private let onReclassified: @MainActor () -> Void
     /// Awaited after a successful move, before the list is read again.
     private let onMoved: @MainActor (Move) async -> Void
+    /// Awaited after a successful ignore toggle, before the list is read again.
+    private let onIgnored: @MainActor (Ignore) async -> Void
     /// Bumped on every detail request so a late answer for an older choice is dropped.
     private var generation = 0
     private var needsLoad = true
@@ -104,10 +113,12 @@ final class DetalleBucketViewModel {
     init(
         api: any MirachAPI, bucket: Bucket, periodo: Periodo,
         onReclassified: @escaping @MainActor () -> Void = {},
-        onMoved: @escaping @MainActor (Move) async -> Void = { _ in }
+        onMoved: @escaping @MainActor (Move) async -> Void = { _ in },
+        onIgnored: @escaping @MainActor (Ignore) async -> Void = { _ in }
     ) {
         self.api = api
         self.onMoved = onMoved
+        self.onIgnored = onIgnored
         self.bucket = bucket
         self.periodo = periodo
         self.onReclassified = onReclassified
@@ -374,6 +385,49 @@ final class DetalleBucketViewModel {
             sheetNotice = "No pudimos mover el movimiento. Revisa tu conexión e inténtalo de nuevo."
         default:
             sheetNotice = "No pudimos mover el movimiento. Inténtalo de nuevo."
+        }
+    }
+
+    // MARK: ignore a movement (MOV-04)
+
+    /// The sheet's «Ignorar movimiento» / «Volver a contarlo»: the opposite of what the movement
+    /// is now. The totals are the API's: the list and the Resumen are read again, never computed.
+    func toggleIgnored() async {
+        guard reclassifyingId == nil, pendingChange == nil, let movement = sheetMovement else { return }
+        let target = !movement.ignorado
+        reclassifyingId = movement.id
+        sheetNotice = nil
+        do {
+            _ = try await api.marcarIgnorado(transaccionId: movement.id, ignorado: target)
+        } catch {
+            reclassifyingId = nil
+            await handleIgnoreFailure(error)
+            return
+        }
+        reclassifyingId = nil
+        sheetMovement = nil
+        clearSelection()
+        announcement = DetalleBucketPresentation.ignoredNotice(ignorado: target)
+        await onIgnored(Ignore(movement: movement, ignorado: target))
+        onReclassified()
+        if await fetch(periodo: periodo, keepingContentOnFailure: true) == false {
+            notice = "No se pudo actualizar la lista."
+        }
+    }
+
+    private func handleIgnoreFailure(_ error: any Error) async {
+        switch error {
+        case ReclasificarError.movementNotFound:
+            sheetMovement = nil
+            clearSelection()
+            notice = "Ese movimiento ya no existe."
+            await fetch(periodo: periodo, keepingContentOnFailure: true)
+        case APIError.sessionExpired, is CancellationError:
+            break
+        case is URLError:
+            sheetNotice = DetalleBucketPresentation.ignoreFailed(connection: true)
+        default:
+            sheetNotice = DetalleBucketPresentation.ignoreFailed(connection: false)
         }
     }
 

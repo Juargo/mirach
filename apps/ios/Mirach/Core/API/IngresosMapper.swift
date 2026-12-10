@@ -16,7 +16,8 @@ enum IngresosMapper {
                     fecha: try IngestaMapper.date(item.fecha),
                     descripcion: item.descripcion,
                     origen: item.origen,
-                    monto: try money(item.monto)
+                    monto: try money(item.monto),
+                    ignorado: item.ignorado
                 )
             }
         )

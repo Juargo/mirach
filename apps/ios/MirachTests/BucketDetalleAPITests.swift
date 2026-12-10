@@ -17,8 +17,10 @@ struct BucketDetalleAPITests {
         #"{"categoriaId":\#(id ?? "null"),"nombre":"\#(nombre)","icono":\#(icono),"subtotal":"\#(subtotal)","conteo":2,"transacciones":[\#(moves)]}"#
     }
 
-    private func move(id: String = "t-1", fecha: String = "2026-09-02T00:00:00.000Z", monto: String = "118500") -> String {
-        #"{"id":"\#(id)","fecha":"\#(fecha)","descripcion":"RESTAURANT LA PUNTA","origen":"Banco de Chile","monto":"\#(monto)","ignorado":false}"#
+    private func move(
+        id: String = "t-1", fecha: String = "2026-09-02T00:00:00.000Z", monto: String = "118500", ignorado: Bool = false
+    ) -> String {
+        #"{"id":"\#(id)","fecha":"\#(fecha)","descripcion":"RESTAURANT LA PUNTA","origen":"Banco de Chile","monto":"\#(monto)","ignorado":\#(ignorado)}"#
     }
 
     private func body(
@@ -216,6 +218,63 @@ struct BucketDetalleAPITests {
         await #expect(throws: APIError.badStatus(500)) {
             _ = try await api(.json("{}", status: .internalServerError)).reclasificar(transaccionId: "t", categoriaId: "c")
         }
+    }
+
+    // MARK: ignore (MOV-04)
+
+    @Test func theIgnoredFlagOfEachMovementIsMapped() async throws {
+        let moves = move(id: "t-1") + "," + move(id: "t-2", ignorado: true)
+        let detalle = try await api(.json(body(groups: [group(moves: moves)]))).bucketDetalle(
+            bucket: .deseos, periodo: Periodo("2026-09")!
+        )
+
+        #expect(detalle.grupos[0].transacciones.map(\.ignorado) == [false, true])
+    }
+
+    @Test func ignoringSendsTheFlagToTheMovementAndAnswersTheStoredState() async throws {
+        let transport = FakeTransport.json(#"{"id":"t-1","ignorado":true}"#)
+
+        let stored = try await api(transport).marcarIgnorado(transaccionId: "t-1", ignorado: true)
+
+        #expect(stored == true)
+        #expect(transport.requests.map(\.method) == [.patch])
+        #expect(transport.requests.map(\.path) == ["/api/transacciones/t-1/ignorado"])
+        let sent = try JSONSerialization.jsonObject(with: Data(try #require(transport.bodies.first).utf8)) as? NSDictionary
+        #expect(sent == ["ignorado": true])
+    }
+
+    @Test func countingAgainSendsFalse() async throws {
+        let transport = FakeTransport.json(#"{"id":"t-1","ignorado":false}"#)
+
+        let stored = try await api(transport).marcarIgnorado(transaccionId: "t-1", ignorado: false)
+
+        #expect(stored == false)
+        let sent = try JSONSerialization.jsonObject(with: Data(try #require(transport.bodies.first).utf8)) as? NSDictionary
+        #expect(sent == ["ignorado": false])
+    }
+
+    @Test func ignoringAMovementThatDoesNotExistIsMovementNotFound() async {
+        await #expect(throws: ReclasificarError.movementNotFound) {
+            _ = try await api(.json("{}", status: .notFound)).marcarIgnorado(transaccionId: "t", ignorado: true)
+        }
+        await #expect(throws: APIError.badStatus(500)) {
+            _ = try await api(.json("{}", status: .internalServerError)).marcarIgnorado(transaccionId: "t", ignorado: true)
+        }
+    }
+
+    @Test func aRejectedSessionWhileIgnoringNotifiesWithTheTokenSent() async {
+        let seen = TokenBox()
+        let transport = FakeTransport.json(#"{"message":"x","code":"SESION_INVALIDA"}"#, status: .unauthorized)
+        let api = OpenAPIMirachAPI(
+            serverURL: serverURL, transport: transport,
+            currentToken: { "tok-sent" }, onSessionExpired: { seen.add($0) }
+        )
+
+        await #expect(throws: APIError.sessionExpired) {
+            _ = try await api.marcarIgnorado(transaccionId: "t-1", ignorado: true)
+        }
+
+        #expect(seen.tokens == ["tok-sent"])
     }
 
     @Test func reclassifyRefusesAnAnswerInABucketTheAppDoesNotKnow() async {

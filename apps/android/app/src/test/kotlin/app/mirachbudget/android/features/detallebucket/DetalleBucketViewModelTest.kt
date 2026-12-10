@@ -453,6 +453,100 @@ class DetalleBucketViewModelTest {
         assertEquals(2, api.bucketDetalleCalls.size)
     }
 
+    // --- MOV-04: ignore from the sheet
+
+    @Test
+    fun ignoringSendsTrueClosesTheSheetAnnouncesAndReloadsTheDetail() = runTest {
+        val vm = sheet(cafe)
+
+        vm.toggleIgnored()
+
+        assertEquals(listOf("t1" to true), api.ignorarCalls)
+        assertNull(vm.current.sheetMovement)
+        assertNull(vm.current.reclassifyingId)
+        assertEquals("Movimiento ignorado", vm.current.announcement)
+        assertNull(vm.current.notice)
+        assertEquals(2, api.bucketDetalleCalls.size)
+        assertEquals(1, reclassified)
+        assertTrue(api.reclasificarCalls.isEmpty())
+    }
+
+    @Test
+    fun anIgnoredMovementIsCountedAgainSendingFalse() = runTest {
+        val vm = sheet(DetalleBucketSamples.ignorado)
+
+        vm.toggleIgnored()
+
+        assertEquals(listOf("t4" to false), api.ignorarCalls)
+        assertNull(vm.current.sheetMovement)
+        assertEquals("Movimiento contado de nuevo", vm.current.announcement)
+        assertEquals(1, reclassified)
+    }
+
+    @Test
+    fun ignoringDoesNotNeedACategoryPicked() = runTest {
+        val vm = sheet(cafe)
+        assertNull(vm.current.selection)
+
+        vm.toggleIgnored()
+
+        assertEquals(1, api.ignorarCalls.size)
+    }
+
+    @Test
+    fun ignoringAMovementThatNoLongerExistsClosesTheSheetAndReloadsTheDetail() = runTest {
+        api.onIgnorarMovimiento = { _, _ -> throw ReclasificarException.MovementNotFound() }
+        val vm = sheet(cafe)
+
+        vm.toggleIgnored()
+
+        assertNull(vm.current.sheetMovement)
+        assertEquals("Ese movimiento ya no existe.", vm.current.notice)
+        assertNull(vm.current.announcement)
+        assertEquals(2, api.bucketDetalleCalls.size)
+        assertEquals(0, reclassified)
+    }
+
+    @Test
+    fun aConnectionFailureWhileIgnoringKeepsTheSheetOpenWithAMessage() = runTest {
+        api.onIgnorarMovimiento = { _, _ -> throw IOException("offline") }
+        val vm = sheet(cafe)
+
+        vm.toggleIgnored()
+
+        assertEquals("No pudimos actualizar el movimiento. Revisa tu conexión e inténtalo de nuevo.", vm.current.sheetNotice)
+        assertEquals(cafe, vm.current.sheetMovement)
+        assertNull(vm.current.reclassifyingId)
+        assertNull(vm.current.announcement)
+        assertEquals(1, api.bucketDetalleCalls.size)
+        assertEquals(0, reclassified)
+    }
+
+    @Test
+    fun anyOtherFailureWhileIgnoringSaysToTryAgain() = runTest {
+        api.onIgnorarMovimiento = { _, _ -> throw ApiException(500) }
+        val vm = sheet(cafe)
+
+        vm.toggleIgnored()
+
+        assertEquals("No pudimos actualizar el movimiento. Inténtalo de nuevo.", vm.current.sheetNotice)
+        assertEquals(cafe, vm.current.sheetMovement)
+        assertEquals(0, reclassified)
+    }
+
+    @Test
+    fun anExpiredSessionWhileIgnoringShowsNothing() = runTest {
+        api.onIgnorarMovimiento = { _, _ -> throw SessionExpiredException() }
+        val vm = sheet(cafe)
+
+        vm.toggleIgnored()
+
+        assertNull(vm.current.sheetNotice)
+        assertNull(vm.current.notice)
+        assertNull(vm.current.reclassifyingId)
+        assertEquals(0, reclassified)
+    }
+
     @Test
     fun aConnectionFailureKeepsTheSheetAndTheSelectionWithAMessage() = runTest {
         api.onReclasificar = { _, _, _ -> throw IOException("offline") }

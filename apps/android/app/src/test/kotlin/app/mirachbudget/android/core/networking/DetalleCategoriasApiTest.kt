@@ -111,6 +111,65 @@ class DetalleCategoriasApiTest {
         assertEquals(listOf("tok-sent"), expired)
     }
 
+    @Test
+    fun theIgnoredFlagOfEachMovementIsMapped() = runBlocking<Unit> {
+        json(
+            200,
+            """{"bucket":"Deseos","periodo":"2026-09","fechaInicio":"2026-09-01","fechaFin":"2026-09-30",""" +
+                """"fuenteIngreso":"detectado","total":"0","porcentajeBp":null,"metaBp":null,"totalTransacciones":2,""" +
+                """"totalCategorias":1,"grupos":[{"categoriaId":"c-s","nombre":"Ropa","icono":null,"subtotal":"0","conteo":2,""" +
+                """"transacciones":[{"id":"t-1","fecha":"2026-09-14T00:00:00.000Z","descripcion":"A","origen":"BCI","monto":"100","ignorado":true},""" +
+                """{"id":"t-2","fecha":"2026-09-15T00:00:00.000Z","descripcion":"B","origen":"BCI","monto":"200","ignorado":false}]}]}""",
+        )
+
+        val movements = api().bucketDetalle(Bucket.Deseos, Periodo(2026, 9)).grupos.single().transacciones
+
+        assertEquals(listOf("t-1" to true, "t-2" to false), movements.map { it.id to it.ignorado })
+    }
+
+    // --- PATCH /api/transacciones/{id}/ignorado
+
+    @Test
+    fun ignoringSendsTheFlagInTheBodyAndReturnsWhatTheApiSaved() = runBlocking<Unit> {
+        json(200, """{"id":"t-1","ignorado":true}""")
+
+        val saved = api().ignorarMovimiento("t-1", true)
+
+        val r = request()
+        assertEquals("PATCH", r.method)
+        assertEquals("/api/transacciones/t-1/ignorado", r.url.encodedPath)
+        assertEquals("Bearer tok-sent", r.headers["Authorization"])
+        assertEquals(Json.parseToJsonElement("""{"ignorado":true}"""), Json.parseToJsonElement(r.body!!.utf8()))
+        assertEquals(true, saved)
+        assertEquals(emptyList<String>(), expired)
+    }
+
+    @Test
+    fun countingAMovementAgainSendsFalseAndReturnsFalse() = runBlocking<Unit> {
+        json(200, """{"id":"t-1","ignorado":false}""")
+
+        val saved = api().ignorarMovimiento("t-1", false)
+
+        assertEquals(Json.parseToJsonElement("""{"ignorado":false}"""), sentJson())
+        assertEquals(false, saved)
+    }
+
+    @Test
+    fun ignoringAMissingMovementIsMovementNotFound() = runBlocking<Unit> {
+        json(404, error("TRANSACCION_NO_ENCONTRADA"))
+
+        assertThrows(ReclasificarException.MovementNotFound::class.java) { runBlocking { api().ignorarMovimiento("t-1", true) } }
+        assertEquals(emptyList<String>(), expired)
+    }
+
+    @Test
+    fun anExpiredSessionWhileIgnoringIsReportedOnce() = runBlocking<Unit> {
+        json(401, error("SESION_INVALIDA"))
+
+        assertThrows(SessionExpiredException::class.java) { runBlocking { api().ignorarMovimiento("t-1", true) } }
+        assertEquals(listOf("tok-sent"), expired)
+    }
+
     // --- PATCH /api/transacciones/{id}/categoria
 
     @Test

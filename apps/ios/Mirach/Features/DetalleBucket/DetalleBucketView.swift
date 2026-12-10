@@ -332,7 +332,8 @@ private struct MovementRow: View {
             .mirachFigures()
             .lineLimit(1)
             .minimumScaleFactor(0.6)
-            .foregroundStyle(Color.Mirach.Feedback.expenseText)
+            // An ignored movement counts in no total: its amount is muted (the «Ignorado» text says why).
+            .foregroundStyle(movement.ignorado ? Color.Mirach.Base.mutedForeground : Color.Mirach.Feedback.expenseText)
     }
 
     /// Date and origin, then what the row does: the tag says it can be moved (VoiceOver gets a hint).
@@ -341,6 +342,11 @@ private struct MovementRow: View {
             Text("\(Format.shortDate(movement.fecha)) · \(movement.origen)")
                 // Wrap at word boundaries instead of truncating.
                 .fixedSize(horizontal: false, vertical: true)
+            if movement.ignorado {
+                Text(DetalleBucketPresentation.ignoredMark)
+                    .fixedSize()
+                    .accessibilityIdentifier("detalle.ignored.\(movement.id)")
+            }
             Spacer(minLength: 0)
             if isMoving {
                 ProgressView()
@@ -377,6 +383,18 @@ struct SaveFooter: View {
             .disabled(!viewModel.canSave)
             .accessibilityHint(DetalleBucketPresentation.saveHint(viewModel.selection))
             .accessibilityIdentifier("detalle.saveCategory")
+            // Apart from the category choice: it does not wait for «Guardar» (MOV-04).
+            if let movement = viewModel.sheetMovement {
+                Button { Task { await viewModel.toggleIgnored() } } label: {
+                    Label(DetalleBucketPresentation.ignoreActionTitle(ignored: movement.ignorado), systemImage: "eye.slash")
+                        .mirachText(.cuerpo)
+                        .foregroundStyle(Color.Mirach.Base.foreground)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("detalle.sheet.ignore")
+            }
         }
     }
 }

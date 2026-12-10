@@ -13,9 +13,9 @@ struct IngresosAPITests {
 
     private func item(
         id: String = "i-1", fecha: String = "2026-09-02T00:00:00.000Z", descripcion: String = "SUELDO EMPRESA",
-        origen: String = "Banco de Chile", monto: String = "1650000"
+        origen: String = "Banco de Chile", monto: String = "1650000", ignorado: Bool = false
     ) -> String {
-        #"{"id":"\#(id)","fecha":"\#(fecha)","descripcion":"\#(descripcion)","origen":"\#(origen)","monto":"\#(monto)","ignorado":false}"#
+        #"{"id":"\#(id)","fecha":"\#(fecha)","descripcion":"\#(descripcion)","origen":"\#(origen)","monto":"\#(monto)","ignorado":\#(ignorado)}"#
     }
 
     private func body(total: String = "1650000", conteo: Int = 1, items: [String]? = nil) -> String {
@@ -33,6 +33,14 @@ struct IngresosAPITests {
         #expect(income.origen == "Banco de Chile")
         #expect(income.monto == 1_650_000)
         #expect(income.fecha == Date(timeIntervalSince1970: 1_788_307_200))
+    }
+
+    @Test func theIgnoredFlagOfEachIncomeIsMapped() async throws {
+        let ingresos = try await api(.json(body(
+            conteo: 2, items: [item(id: "i-1"), item(id: "i-2", ignorado: true)]
+        ))).ingresosMes(periodo: sept)
+
+        #expect(ingresos.transacciones.map(\.ignorado) == [false, true])
     }
 
     @Test func theMonthIsTheOneThatWasAskedForBecauseTheResponseHasNone() async throws {

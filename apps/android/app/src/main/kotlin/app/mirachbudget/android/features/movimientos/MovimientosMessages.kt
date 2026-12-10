@@ -4,6 +4,7 @@ import app.mirachbudget.android.core.formatting.Format
 import app.mirachbudget.android.core.networking.Bucket
 import app.mirachbudget.android.core.networking.BucketDetalle
 import app.mirachbudget.android.core.networking.MovimientoBucket
+import app.mirachbudget.android.features.detallebucket.DetalleBucketMessages
 import app.mirachbudget.android.features.resumen.label
 
 /**
@@ -40,6 +41,8 @@ object MovimientosMessages {
     fun moveLabel(movement: MovimientoBucket): String = "$MOVE ${movement.descripcion}"
 
     /** A movement as TalkBack reads it: description, amount and date. */
-    fun movementLabel(movement: MovimientoBucket): String =
-        "${movement.descripcion}. ${Format.money(movement.monto)}. ${Format.shortDate(movement.fecha)}"
+    fun movementLabel(movement: MovimientoBucket): String {
+        val base = "${movement.descripcion}. ${Format.money(movement.monto)}. ${Format.shortDate(movement.fecha)}"
+        return if (movement.ignorado) "$base. ${DetalleBucketMessages.IGNORED_SPOKEN}" else base
+    }
 }

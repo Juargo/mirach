@@ -297,10 +297,16 @@ private fun MovementRow(movement: MovimientoBucket, enabled: Boolean, onMove: ()
         Column(it.semantics(mergeDescendants = true) { contentDescription = MovimientosMessages.movementLabel(movement) }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(movement.descripcion, style = MirachTextStyles.cuerpo, color = colors.base.foreground)
             Text(Format.shortDate(movement.fecha), style = MirachTextStyles.etiqueta, color = colors.base.mutedForeground)
+            // Color never goes alone: the muted amount comes with this word.
+            if (movement.ignorado) Text(DetalleBucketMessages.IGNORED_MARK, style = MirachTextStyles.etiqueta, color = colors.base.mutedForeground)
         }
     }
     val amount: @Composable () -> Unit = {
-        Text(Format.money(movement.monto), style = MirachTextStyles.cuerpoDestacado.mirachFigures(), color = colors.base.foreground)
+        Text(
+            Format.money(movement.monto),
+            style = MirachTextStyles.cuerpoDestacado.mirachFigures(),
+            color = if (movement.ignorado) colors.base.mutedForeground else colors.base.foreground,
+        )
     }
     val button: @Composable () -> Unit = { MoveButton(movement, enabled, onMove) }
     Column {

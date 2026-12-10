@@ -13,6 +13,8 @@ final class StubLedger: @unchecked Sendable {
         /// The stub catalog id, or `nil` for «Sin categoría».
         var categoriaId: String?
         var bucket: Bucket
+        /// MOV-04: listed, but counted in no total.
+        var ignorado = false
     }
 
     private let lock = NSLock()
@@ -34,7 +36,7 @@ final class StubLedger: @unchecked Sendable {
     private static let monthStart = Date(timeIntervalSince1970: 1_788_220_800) // 2026-09-01 UTC
 
     func total(_ bucket: Bucket) -> Int {
-        lock.withLock { entries.filter { $0.bucket == bucket }.reduce(0) { $0 + $1.monto } }
+        lock.withLock { entries.filter { $0.bucket == bucket && !$0.ignorado }.reduce(0) { $0 + $1.monto } }
     }
 
     /// Movements of this month in a category (the stub's «all history»).
@@ -69,6 +71,15 @@ final class StubLedger: @unchecked Sendable {
         }
     }
 
+    /// MOV-04: marks or unmarks a movement; `false` when it does not exist (the 404).
+    func setIgnored(id: String, _ ignorado: Bool) -> Bool {
+        lock.withLock {
+            guard let index = entries.firstIndex(where: { $0.id == id }) else { return false }
+            entries[index].ignorado = ignorado
+            return true
+        }
+    }
+
     func detalle(bucket: Bucket, periodo: Periodo, categories: [CategoriaCatalogo]) -> BucketDetalle {
         let mine = lock.withLock { periodo.apiValue == "2026-09" ? entries.filter { $0.bucket == bucket } : [] }
         let byCategory = Dictionary(grouping: mine, by: \.categoriaId)
@@ -77,12 +88,14 @@ final class StubLedger: @unchecked Sendable {
             let moves = items.sorted { $0.monto > $1.monto }.map {
                 MovimientoBucket(
                     id: $0.id, fecha: Self.monthStart.addingTimeInterval(Double($0.day) * 86_400),
-                    descripcion: $0.descripcion, origen: $0.origen, monto: $0.monto
+                    descripcion: $0.descripcion, origen: $0.origen, monto: $0.monto, ignorado: $0.ignorado
                 )
             }
+            // Like the API: an ignored movement is listed but adds to no subtotal or total.
             return GrupoCategoria(
                 categoriaId: id, nombre: name, icono: categories.first { $0.id == id }?.icono,
-                subtotal: moves.reduce(0) { $0 + $1.monto }, conteo: moves.count, transacciones: moves
+                subtotal: moves.filter { !$0.ignorado }.reduce(0) { $0 + $1.monto }, conteo: moves.count,
+                transacciones: moves
             )
         }
         // Like the API: biggest subtotal first, «Sin categoría» always last.
@@ -100,6 +113,12 @@ final class StubLedger: @unchecked Sendable {
 extension StubMirachAPI {
     func bucketDetalle(bucket: Bucket, periodo: Periodo) async throws -> BucketDetalle {
         ledger.detalle(bucket: bucket, periodo: periodo, categories: try await categorias().categorias)
+    }
+
+    /// MOV-04: an unknown movement is a 404; the answer is the stored state.
+    func marcarIgnorado(transaccionId: String, ignorado: Bool) async throws -> Bool {
+        guard ledger.setIgnored(id: transaccionId, ignorado) else { throw ReclasificarError.movementNotFound }
+        return ignorado
     }
 
     /// An id outside the catalog is refused like the server does (400); an unknown movement is a 404.

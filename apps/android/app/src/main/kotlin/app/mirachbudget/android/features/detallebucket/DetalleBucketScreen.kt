@@ -241,6 +241,16 @@ private fun SaveFooter(viewModel: DetalleBucketViewModel, state: DetalleBucketVi
         Column(Modifier.semantics(mergeDescendants = true) { stateDescription = DetalleBucketMessages.saveHint(state.selection) }) {
             MirachPrimaryButton(DetalleBucketMessages.SAVE, onClick = { scope.launch { viewModel.save() } }, enabled = state.canSave)
         }
+        // Not a category choice: it only flips the movement's ignored flag.
+        state.sheetMovement?.let { movement ->
+            TextButton(
+                onClick = { scope.launch { viewModel.toggleIgnored() } },
+                enabled = !state.isSheetBusy && state.pendingChange == null,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(DetalleBucketMessages.ignoreAction(movement), style = MirachTextStyles.boton)
+            }
+        }
     }
 }
 
@@ -387,7 +397,12 @@ private fun MovementRow(movement: MovimientoBucket, isMoving: Boolean, isEnabled
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             val amount: @Composable () -> Unit = {
-                Text(Format.expense(movement.monto), style = MirachTextStyles.cuerpoDestacado.mirachFigures(), maxLines = 1, color = colors.feedback.expenseText)
+                Text(
+                    Format.expense(movement.monto),
+                    style = MirachTextStyles.cuerpoDestacado.mirachFigures(),
+                    maxLines = 1,
+                    color = if (movement.ignorado) colors.base.mutedForeground else colors.feedback.expenseText,
+                )
             }
             if (isLargeText()) {
                 Text(movement.descripcion, style = MirachTextStyles.cuerpo, color = colors.base.foreground)
@@ -398,6 +413,8 @@ private fun MovementRow(movement: MovimientoBucket, isMoving: Boolean, isEnabled
                     amount()
                 }
             }
+            // Color never goes alone: the muted amount comes with this word.
+            if (movement.ignorado) Text(DetalleBucketMessages.IGNORED_MARK, style = MirachTextStyles.etiqueta, color = colors.base.mutedForeground)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(DetalleBucketMessages.rowSubtitle(movement), style = MirachTextStyles.etiqueta, color = colors.base.mutedForeground, modifier = Modifier.weight(1f))
                 if (isMoving) {

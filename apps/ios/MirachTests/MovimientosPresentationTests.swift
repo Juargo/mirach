@@ -49,4 +49,13 @@ struct MovimientosPresentationTests {
         )
         #expect(MovimientosPresentation.rowLabel(movement) == "NETFLIX.COM. 3 oct. Gasto de $15.480")
     }
+
+    @Test func anIgnoredMovementSaysItDoesNotCountInTheTotals() {
+        let movement = MovimientoBucket(
+            id: "t", fecha: Date(timeIntervalSince1970: 1_790_985_600), descripcion: "NETFLIX.COM", origen: "Manual",
+            monto: 15_480, ignorado: true
+        )
+        #expect(MovimientosPresentation.rowLabel(movement)
+            == "NETFLIX.COM. 3 oct. Gasto de $15.480. ignorado, no cuenta en los totales")
+    }
 }

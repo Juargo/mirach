@@ -65,6 +65,7 @@ class FakeMirachApi : MirachApi {
     var onEliminarCartola: suspend (String) -> Unit = {}
     var onBucketDetalle: suspend (Bucket, Periodo) -> BucketDetalle = { _, _ -> error("bucketDetalle() not scripted") }
     var onReclasificar: suspend (String, String, Periodo?) -> Reclasificacion = { _, _, _ -> error("reclasificar() not scripted") }
+    var onIgnorarMovimiento: suspend (String, Boolean) -> Boolean = { _, ignorado -> ignorado }
     var onParecidos: suspend (String, String, Periodo) -> Parecidos = { _, _, _ -> error("parecidos() not scripted") }
     var onActualizarCategoria: suspend (String, CategoriaCambios) -> CategoriaCatalogo =
         { _, _ -> error("actualizarCategoria() not scripted") }
@@ -109,6 +110,8 @@ class FakeMirachApi : MirachApi {
     val bucketDetalleCalls = mutableListOf<Pair<Bucket, Periodo>>()
     /** One entry per call: movement, category and `aplicarAParecidos`, as sent. */
     val reclasificarCalls = mutableListOf<Triple<String, String, Periodo?>>()
+    /** One entry per call: movement and the flag sent. */
+    val ignorarCalls = mutableListOf<Pair<String, Boolean>>()
     val parecidosCalls = mutableListOf<Triple<String, String, Periodo>>()
     val actualizarCategoriaCalls = mutableListOf<Pair<String, CategoriaCambios>>()
     val eliminarCategoriaCalls = mutableListOf<String>()
@@ -261,6 +264,11 @@ class FakeMirachApi : MirachApi {
     override suspend fun reclasificar(transaccionId: String, categoriaId: String, aplicarAParecidos: Periodo?): Reclasificacion {
         reclasificarCalls += Triple(transaccionId, categoriaId, aplicarAParecidos)
         return onReclasificar(transaccionId, categoriaId, aplicarAParecidos)
+    }
+
+    override suspend fun ignorarMovimiento(transaccionId: String, ignorado: Boolean): Boolean {
+        ignorarCalls += transaccionId to ignorado
+        return onIgnorarMovimiento(transaccionId, ignorado)
     }
 
     override suspend fun parecidos(transaccionId: String, categoriaId: String, periodo: Periodo): Parecidos {

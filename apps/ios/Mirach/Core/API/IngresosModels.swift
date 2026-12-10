@@ -21,4 +21,6 @@ struct Ingreso: Equatable, Sendable, Identifiable {
     let origen: String
     /// Whole pesos, as the API sends it.
     let monto: Int
+    /// MOV-04: listed, but counted in no total.
+    var ignorado: Bool = false
 }
