@@ -279,6 +279,8 @@ describe('PrismaMarcarIgnoradoRepository (integration — real dev DB)', () => {
       expect(de(Bucket.Necesidades).totalCargo).toBe(100000n);
       expect(de(Bucket.Necesidades).cantidadCargos).toBe(1);
       expect(de(Bucket.Ingreso).totalAbono).toBe(1000000n);
+      // The unclassified rows fold into Deseos; only the 5000 one counts.
+      expect(de(Bucket.Deseos).totalCargo).toBe(5000n);
     });
 
     it('S4: the annual sums skip ignored movements', async () => {
@@ -294,6 +296,7 @@ describe('PrismaMarcarIgnoradoRepository (integration — real dev DB)', () => {
 
       expect(marzo(Bucket.Necesidades).totalCargo).toBe(100000n);
       expect(marzo(Bucket.Ingreso).totalAbono).toBe(1000000n);
+      expect(marzo(Bucket.Deseos).totalCargo).toBe(5000n);
     });
 
     it('S4: an ignored movement is not counted as left to classify', async () => {
@@ -303,6 +306,7 @@ describe('PrismaMarcarIgnoradoRepository (integration — real dev DB)', () => {
       );
 
       expect(lectura.cantidadDesconocido).toBe(1);
+      expect(lectura.totalDesconocidoGustos).toBe(5000n);
     });
 
     it('S7: a month whose only movements are ignored still has data', async () => {
