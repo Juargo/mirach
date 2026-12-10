@@ -5,6 +5,7 @@ import app.mirachbudget.android.core.networking.Bucket
 import app.mirachbudget.android.core.networking.CartolaRow
 import app.mirachbudget.android.core.networking.NuevaCategoria
 import app.mirachbudget.android.features.subircartola.SubirCartolaViewModel.PreviewRefresh
+import app.mirachbudget.android.features.subircartola.SubirCartolaViewModel.Step
 
 /**
  * Display rules of the "Subir cartola" screens that are not composables, so they can be unit
@@ -37,4 +38,7 @@ internal object SubirCartolaDisplay {
 
     /** «cartola.pdf · 1,2 MB»; the size comes already formatted by the system. */
     fun fileLine(filename: String, size: String): String = "$filename · $size"
+
+    /** S4: the «¿Cómo descargo mi cartola?» link shows only on the empty upload screen. */
+    fun offersBankGuide(step: Step): Boolean = step is Step.Inicial
 }

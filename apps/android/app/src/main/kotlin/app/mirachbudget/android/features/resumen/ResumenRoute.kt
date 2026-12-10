@@ -31,10 +31,12 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.mirachbudget.android.core.design.Aviso
 import app.mirachbudget.android.core.design.InfoPanel
 import app.mirachbudget.android.core.design.MirachTextStyles
 import app.mirachbudget.android.core.design.MirachTheme
 import app.mirachbudget.android.core.design.mirachFigures
+import app.mirachbudget.android.features.subircartola.SubirCartolaMessages
 import app.mirachbudget.android.core.networking.Bucket
 import app.mirachbudget.android.core.networking.Periodo
 import app.mirachbudget.android.core.networking.VersionInfo
@@ -63,6 +65,9 @@ fun ResumenRoute(
     onOpenCategory: ((String) -> Unit)? = null,
     /** Bumped when the catalog changes elsewhere; an open bucket detail reads its month again. */
     catalogRevision: Int = 0,
+    /** The bank of a statement whose preview finished while the Subir tab was hidden (S1). */
+    statementReadyBank: String? = null,
+    onReviewStatement: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val periodos by viewModel.periodos.collectAsStateWithLifecycle()
@@ -124,6 +129,15 @@ fun ResumenRoute(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                statementReadyBank?.let { banco ->
+                    Aviso(
+                        message = SubirCartolaMessages.statementReady(banco),
+                        action = SubirCartolaMessages.STATEMENT_READY_ACTION,
+                        onClick = onReviewStatement,
+                        modifier = Modifier.testTag("resumen.avisoCartolaLista"),
+                        bordered = true,
+                    )
+                }
                 // PLA-09. It gains its link once the plans screen exists.
                 avisoFinDePrueba?.let { aviso ->
                     InfoPanel(Modifier.testTag("resumen.avisoPrueba")) {

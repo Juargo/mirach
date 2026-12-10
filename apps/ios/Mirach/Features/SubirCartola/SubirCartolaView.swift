@@ -45,6 +45,7 @@ struct SubirCartolaView: View {
             .navigationDestination(for: CartolasSubidasRoute.self) { _ in
                 CartolasSubidasView(api: api, onChange: onCartolaDeleted)
             }
+            .navigationDestination(for: GuiaBancoRoute.self) { _ in GuiaBancoListView() }
             // The system document picker, limited to the two formats the API reads. The URL it
             // returns is only readable inside a "security-scoped" window; staging handles that.
             .fileImporter(isPresented: $isPickingFile, allowedContentTypes: Self.allowedTypes) { result in
@@ -203,6 +204,10 @@ struct SubirCartolaView: View {
             .accessibilityIdentifier("subir.chooseFile")
 
             importsLink
+
+            NavigationLink(value: GuiaBancoRoute()) { Text(SubirCartolaViewModel.guideLink) }
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("subir.guide")
 
             if let testFixtureURL {
                 Button("Usar archivo de prueba") { Task { await viewModel.chooseFile(testFixtureURL) } }

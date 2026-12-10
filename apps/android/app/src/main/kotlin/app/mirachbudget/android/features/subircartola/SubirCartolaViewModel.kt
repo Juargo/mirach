@@ -168,6 +168,11 @@ class SubirCartolaViewModel(
          * busy, or refused while the consent is shown. Cleared with [dismissSharedFileNotice].
          */
         val sharedFileNotice: String? = null,
+        /**
+         * The bank of a preview that finished while the Subir tab was hidden: the Resumen offers
+         * «Revisar ›» for it. `null` when nothing is waiting.
+         */
+        val statementReadyBank: String? = null,
     ) {
         val loadedCatalog: CatalogoCategorias? get() = (catalog as? CatalogState.Loaded)?.catalog
     }
@@ -195,6 +200,14 @@ class SubirCartolaViewModel(
     private var generation = 0
 
     private val step: Step get() = _state.value.step
+
+    private var uploadTabVisible = true
+
+    /** The shell tells whether the Subir tab is selected; opening it dismisses the notice. */
+    fun setUploadTabVisible(visible: Boolean) {
+        uploadTabVisible = visible
+        if (visible) _state.update { it.copy(statementReadyBank = null) }
+    }
 
     // --- consent (PRI-02)
 
@@ -496,6 +509,7 @@ class SubirCartolaViewModel(
             return
         }
         setStep(Step.Decidiendo(result))
+        if (!uploadTabVisible) _state.update { it.copy(statementReadyBank = result.banco) }
         // The catalog arrives after the decision shows: «Subir tal cual» never waits for it.
         loadCatalog(mine)
     }
@@ -734,6 +748,7 @@ class SubirCartolaViewModel(
         _state.update {
             it.copy(
                 stagedFile = null,
+                statementReadyBank = null,
                 catalog = CatalogState.Loading,
                 edits = emptyMap(),
                 reviewNotice = null,
@@ -745,7 +760,8 @@ class SubirCartolaViewModel(
         }
     }
 
-    private fun setStep(next: Step) = _state.update { it.copy(step = next) }
+    /** Any step change ends the wait of a pending preview, so its notice goes with it. */
+    private fun setStep(next: Step) = _state.update { it.copy(step = next, statementReadyBank = null) }
 
     private fun isDecidingOrReviewing() = step is Step.Decidiendo || step is Step.Revisando
 

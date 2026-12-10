@@ -55,6 +55,9 @@ extension SubirCartolaViewModel {
     /// deleted after reading it.
     nonisolated static let initialPrivacyMessage =
         "No pedimos claves de tu banco. Borramos el archivo apenas terminamos de leerlo."
+
+    /// Screen 17 (IMP-08): optional link on the initial screen to the per-bank download guide.
+    nonisolated static let guideLink = "¿Cómo descargo mi cartola?"
 }
 
 /// The explanation of the free plan's bank limit (IMP-24, S16). The number and the names come
