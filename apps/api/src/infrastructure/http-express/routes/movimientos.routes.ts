@@ -1,6 +1,11 @@
 import type { Router } from 'express';
 import { ObtenerMovimientosMesUseCase } from '../../../application/use-cases/obtener-movimientos-mes.use-case';
 import { RegistrarMovimientoManualUseCase } from '../../../application/use-cases/registrar-movimiento-manual.use-case';
+import { ExportarMovimientosUseCase } from '../../../application/use-cases/exportar-movimientos.use-case';
+import {
+  aCsvMovimientos,
+  nombreArchivoExportacion,
+} from '../../http/csv/movimientos-csv';
 import { EliminarMovimientoManualUseCase } from '../../../application/use-cases/eliminar-movimiento-manual.use-case';
 import { PeriodoInvalidoError } from '../../../domain/errors/periodo-invalido.error';
 import { MovimientoManualInvalidoError } from '../../../domain/errors/movimiento-manual-invalido.error';
@@ -64,6 +69,38 @@ export function registrarMovimientos(
       }
 
       res.status(200).json(aMovimientosMesDto(result.getValue()));
+    } catch (err) {
+      next(err);
+    }
+  });
+}
+
+/**
+ * registrarExportarMovimientos — GET /api/movimientos/exportar (PRI-04, #327).
+ *
+ * Every movement of the authenticated user as a CSV download, on every plan:
+ * no period and no free-plan window (exporting is the user's right over their
+ * own data). `userId` only comes from the session middleware; query
+ * parameters are ignored. `ahora` names the file and is injectable for tests.
+ */
+export function registrarExportarMovimientos(
+  router: Router,
+  exportarMovimientos: ExportarMovimientosUseCase,
+  ahora: () => Date = () => new Date(),
+): void {
+  router.get('/movimientos/exportar', async (req, res, next) => {
+    try {
+      const result = await exportarMovimientos.execute({
+        userId: req.userId!, // guaranteed by the session middleware
+      });
+      res
+        .status(200)
+        .type('text/csv; charset=utf-8')
+        .set(
+          'Content-Disposition',
+          `attachment; filename="${nombreArchivoExportacion(ahora())}"`,
+        )
+        .send(aCsvMovimientos(result.getValue()));
     } catch (err) {
       next(err);
     }

@@ -78,6 +78,7 @@ import { PrismaResumenAnualRepository } from '../infrastructure/persistence/pris
 import { PrismaDetalleBucketRepository } from '../infrastructure/persistence/prisma-detalle-bucket.repository';
 import { PrismaPeriodosConDatosReader } from '../infrastructure/persistence/prisma-periodos-con-datos.repository';
 import { PrismaMovimientosMesRepository } from '../infrastructure/persistence/prisma-movimientos-mes.repository';
+import { ExportarMovimientosUseCase } from '../application/use-cases/exportar-movimientos.use-case';
 import { PrismaUltimoPeriodoConDatosReader } from '../infrastructure/persistence/prisma-ultimo-periodo-con-datos.repository';
 import { PrismaReclasificarCategoriaRepository } from '../infrastructure/persistence/prisma-reclasificar-categoria.repository';
 import { PrismaMarcarIgnoradoRepository } from '../infrastructure/persistence/prisma-marcar-ignorado.repository';
@@ -139,6 +140,7 @@ export interface Container {
   /** Lista mensual consolidada — GET /api/movimientos. */
   readonly listarPeriodosConDatos: ListarPeriodosConDatosUseCase;
   readonly obtenerMovimientosMes: ObtenerMovimientosMesUseCase;
+  readonly exportarMovimientos: ExportarMovimientosUseCase;
   /** Reclasificación manual — PATCH /api/transacciones/:id/categoria. */
   readonly reclasificarTransaccion: ReclasificarTransaccionUseCase;
   /** MOV-04 — PATCH /api/transacciones/:id/ignorado. */
@@ -416,11 +418,16 @@ export function createContainer(
     perfilPresupuesto,
     ventanaPlanGratis,
   );
+  const movimientosReader = new PrismaMovimientosMesRepository(prisma, crypto);
   const obtenerMovimientosMes = new ObtenerMovimientosMesUseCase(
-    new PrismaMovimientosMesRepository(prisma, crypto),
+    movimientosReader,
     new PrismaUltimoPeriodoConDatosReader(prisma),
     logger,
     perfilPresupuesto,
+  );
+  const exportarMovimientos = new ExportarMovimientosUseCase(
+    movimientosReader,
+    logger,
   );
   const reclasificarTransaccion = new ReclasificarTransaccionUseCase(
     new PrismaReclasificarCategoriaRepository(prisma),
@@ -522,6 +529,7 @@ export function createContainer(
     obtenerIngresosMes,
     listarPeriodosConDatos,
     obtenerMovimientosMes,
+    exportarMovimientos,
     reclasificarTransaccion,
     marcarMovimientoIgnorado,
     reevaluarCategorias,

@@ -27,6 +27,9 @@ function fakeContainer(): Container {
           Result.ok({ periodo: '2026-07', transacciones: [] }),
         ),
     },
+    exportarMovimientos: {
+      execute: vi.fn().mockResolvedValue(Result.ok([])),
+    },
     ventanaPlanGratis: ventanaPlanGratisDoble(),
     shutdown: async () => {},
   } as unknown as Container;
@@ -55,5 +58,36 @@ describe('GET /api/movimientos — cadena de auth + aislamiento', () => {
       userId: 'user-de-sesion',
       periodo: undefined,
     });
+  });
+});
+
+describe('GET /api/movimientos/exportar — auth chain and isolation (PRI-04)', () => {
+  const KEY = 'k'.repeat(64);
+  const testEnv = buildTestEnv({ API_KEY: KEY });
+
+  it('401 with the api key but no session', async () => {
+    const c = fakeContainer();
+    const res = await request(createApp(c, testEnv))
+      .get('/api/movimientos/exportar')
+      .set('x-api-key', KEY);
+
+    expect(res.status).toBe(401);
+    expect(c.exportarMovimientos.execute).not.toHaveBeenCalled();
+  });
+
+  it('200 CSV with a session; only the session userId reaches the use case', async () => {
+    const c = fakeContainer();
+    const res = await request(createApp(c, testEnv))
+      .get('/api/movimientos/exportar?userId=otro')
+      .set('x-api-key', KEY)
+      .set('Authorization', 'Bearer token-valido');
+
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toBe('text/csv; charset=utf-8');
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(c.exportarMovimientos.execute).toHaveBeenCalledWith({
+      userId: 'user-de-sesion',
+    });
+    expect(c.obtenerMovimientosMes.execute).not.toHaveBeenCalled();
   });
 });
