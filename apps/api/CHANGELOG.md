@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.17.0](https://github.com/Juargo/mirach/compare/api-v0.16.1...api-v0.17.0) (2026-12-11)
+
+
+### Features
+
+* **api:** export every movement as a CSV file (PRI-04) ([8d33082](https://github.com/Juargo/mirach/commit/8d330821720681acfea5f31a9902a2543e267345)), closes [#327](https://github.com/Juargo/mirach/issues/327)
+* **api:** leave ignored movements out of every total (MOV-04) ([f0c8747](https://github.com/Juargo/mirach/commit/f0c874720925c752a0206fdf253c6313bfa666f2)), closes [#158](https://github.com/Juargo/mirach/issues/158)
+* **api:** mark and unmark a movement as ignored (MOV-04) ([0bad7df](https://github.com/Juargo/mirach/commit/0bad7df87de6a6249a073343a121f85916889894)), closes [#158](https://github.com/Juargo/mirach/issues/158)
+
 ## [0.16.1](https://github.com/Juargo/mirach/compare/api-v0.16.0...api-v0.16.1) (2026-12-09)
 
 
