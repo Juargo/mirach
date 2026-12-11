@@ -44,7 +44,7 @@ jobs:
       # Pinned to a commit SHA (not the mutable @v4 tag) — this step holds
       # contents/pull-requests/issues write, so we match the repo's supply-chain
       # posture (ADR-021). Bump the SHA deliberately when upgrading.
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+      - uses: googleapis/release-please-action@21a2b05a5faf3c5fea4996318c611f7d506ce848 # v5.0.1
         id: rp
         with:
           token: ${{ secrets.GITHUB_TOKEN }}

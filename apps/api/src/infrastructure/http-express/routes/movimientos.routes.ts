@@ -115,10 +115,12 @@ export function registrarExportarMovimientos(
  * layer-honesty gate). Business rules (fecha ≤ today, money positivity/overflow,
  * categoriaId catalog membership) stay in the domain and use case.
  *
- * Error mapping (exhaustive `never` guard, D-09):
- *   - MovimientoManualInvalidoError  → 400 (scrubbed — no amounts in message)
- *   - CategoriaFueraDeCatalogoError  → 400 (scrubbed)
- *   - BucketCategoriaNoConcuerdaError → 400 (scrubbed)
+ * Error mapping (exhaustive `never` guard, D-09). Every 400 is `{ message, code }`
+ * so the apps can mark the field that failed (MOV-02, #157):
+ *   - Zod shape failure               → 400 BODY_INVALIDO
+ *   - MovimientoManualInvalidoError  → 400 with its own code (FECHA_FUTURA, …) (scrubbed — no amounts in message)
+ *   - CategoriaFueraDeCatalogoError  → 400 CATEGORIA_FUERA_DE_CATALOGO (scrubbed)
+ *   - BucketCategoriaNoConcuerdaError → 400 BUCKET_CATEGORIA_NO_CONCUERDA (scrubbed)
  *   - PersistenciaFallidaError        → 500
  *
  * Success: 201 Created + RegistrarMovimientoManualResponseDto (D-12).
@@ -134,7 +136,10 @@ export function registrarMovimientoManual(
       // Amounts, fecha business rules, and catalog membership are NOT validated here.
       const parsed = registrarMovimientoManualSchema.safeParse(req.body);
       if (!parsed.success) {
-        res.status(400).json({ message: 'Cuerpo de la petición inválido.' });
+        res.status(400).json({
+          message: 'Cuerpo de la petición inválido.',
+          code: 'BODY_INVALIDO',
+        });
         return;
       }
 
@@ -170,15 +175,21 @@ export function registrarMovimientoManual(
         const error = result.getError();
 
         if (error instanceof MovimientoManualInvalidoError) {
-          res.status(400).json({ message: error.message });
+          res.status(400).json({ message: error.message, code: error.code });
           return;
         }
         if (error instanceof CategoriaFueraDeCatalogoError) {
-          res.status(400).json({ message: error.message });
+          res.status(400).json({
+            message: error.message,
+            code: 'CATEGORIA_FUERA_DE_CATALOGO',
+          });
           return;
         }
         if (error instanceof BucketCategoriaNoConcuerdaError) {
-          res.status(400).json({ message: error.message });
+          res.status(400).json({
+            message: error.message,
+            code: 'BUCKET_CATEGORIA_NO_CONCUERDA',
+          });
           return;
         }
         if (error instanceof PersistenciaFallidaError) {

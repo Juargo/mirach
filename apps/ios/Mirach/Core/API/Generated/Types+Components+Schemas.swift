@@ -1632,6 +1632,33 @@ extension Components {
                 case sinGastar
             }
         }
+        /// Error body of POST /api/movimientos 400. `message` is a fixed text with no amounts or ids (ADR-013).
+        ///
+        /// - Remark: Generated from `#/components/schemas/MovimientoManualErrorResponse`.
+        internal struct MovimientoManualErrorResponse: Codable, Hashable, Sendable {
+            /// BODY_INVALIDO (shape: stray or missing fields, monto as a JSON number, fecha not YYYY-MM-DD); FECHA_FUTURA; DESCRIPCION_VACIA; DESCRIPCION_LARGA; MONTO_INVALIDO; MONTO_OVERFLOW; SIN_MONTOS; MONTO_NEGATIVO; CARGO_Y_ABONO (unreachable, kept for exhaustiveness); CATEGORIA_FUERA_DE_CATALOGO (categoriaId is not in the caller's catalog); BUCKET_CATEGORIA_NO_CONCUERDA (the category belongs to another bucket).
+            ///
+            /// - Remark: Generated from `#/components/schemas/MovimientoManualErrorResponse/code`.
+            internal var code: Swift.String
+            /// - Remark: Generated from `#/components/schemas/MovimientoManualErrorResponse/message`.
+            internal var message: Swift.String
+            /// Creates a new `MovimientoManualErrorResponse`.
+            ///
+            /// - Parameters:
+            ///   - code: BODY_INVALIDO (shape: stray or missing fields, monto as a JSON number, fecha not YYYY-MM-DD); FECHA_FUTURA; DESCRIPCION_VACIA; DESCRIPCION_LARGA; MONTO_INVALIDO; MONTO_OVERFLOW; SIN_MONTOS; MONTO_NEGATIVO; CARGO_Y_ABONO (unreachable, kept for exhaustiveness); CATEGORIA_FUERA_DE_CATALOGO (categoriaId is not in the caller's catalog); BUCKET_CATEGORIA_NO_CONCUERDA (the category belongs to another bucket).
+            ///   - message:
+            internal init(
+                code: Swift.String,
+                message: Swift.String
+            ) {
+                self.code = code
+                self.message = message
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case code
+                case message
+            }
+        }
         /// GET /api/movimientos — monthly transaction list (US-014).
         ///
         /// - Remark: Generated from `#/components/schemas/MovimientosMesResponse`.
