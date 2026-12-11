@@ -25,6 +25,7 @@ import {
 } from './routes/webhooks-revenuecat.routes';
 import {
   registrarMovimientos,
+  registrarExportarMovimientos,
   registrarMovimientoManual,
   registrarEliminarMovimientoManual,
 } from './routes/movimientos.routes';
@@ -269,6 +270,8 @@ export function createApp(container: Container, env: Env): Express {
   registrarBucketDetalleMes(protectedApi, container.obtenerDetalleBucketMes);
   registrarIngresosMes(protectedApi, container.obtenerIngresosMes);
   registrarPeriodos(protectedApi, container.listarPeriodosConDatos);
+  // Before any `/movimientos/:id` route, so `exportar` is never read as an id.
+  registrarExportarMovimientos(protectedApi, container.exportarMovimientos);
   registrarMovimientos(protectedApi, container.obtenerMovimientosMes);
   registrarMovimientoManual(protectedApi, container.registrarMovimientoManual);
   registrarEliminarMovimientoManual(

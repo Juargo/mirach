@@ -2,6 +2,7 @@ import {
   IMovimientosMesReader,
   MovimientoMesRow,
 } from '../../application/ports/movimientos-mes.port';
+import type { IExportarMovimientosReader } from '../../application/ports/exportar-movimientos.port';
 import { Bucket } from '../../domain/value-objects/bucket';
 import { PeriodoMes } from '../../domain/value-objects/periodo-mes';
 import { filtroFechaPeriodo } from './periodo-filtro';
@@ -48,7 +49,9 @@ import { appLogger } from '../logging/app-logger';
  * `account.numeroCuenta` también se descifra acá, mismo motivo — el port
  * (`MovimientoMesRow`) sigue siendo plaintext-facing.
  */
-export class PrismaMovimientosMesRepository implements IMovimientosMesReader {
+export class PrismaMovimientosMesRepository
+  implements IMovimientosMesReader, IExportarMovimientosReader
+{
   constructor(
     private readonly prisma: PrismaClient,
     private readonly crypto: ICryptoService,
@@ -58,10 +61,25 @@ export class PrismaMovimientosMesRepository implements IMovimientosMesReader {
     userId: string,
     periodo: PeriodoMes,
   ): Promise<ReadonlyArray<MovimientoMesRow>> {
+    return this.leer(userId, filtroFechaPeriodo(periodo)); // income window (#111)
+  }
+
+  /**
+   * Every movement of the user, with no period (PRI-04 export, #327). Same
+   * isolation, decryption and folds as the monthly read.
+   */
+  async findTodos(userId: string): Promise<ReadonlyArray<MovimientoMesRow>> {
+    return this.leer(userId, {});
+  }
+
+  private async leer(
+    userId: string,
+    filtroFecha: ReturnType<typeof filtroFechaPeriodo> | Record<string, never>,
+  ): Promise<ReadonlyArray<MovimientoMesRow>> {
     const rows = await this.prisma.transaccion.findMany({
       where: {
         account: { userId },
-        ...filtroFechaPeriodo(periodo), // income window (#111)
+        ...filtroFecha,
       },
       select: {
         id: true,

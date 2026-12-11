@@ -268,6 +268,36 @@ const resumenAnualOperation: ZodOpenApiOperationObject = {
   },
 };
 
+const exportarMovimientosOperation: ZodOpenApiOperationObject = {
+  summary: 'Export every movement as CSV',
+  description:
+    'Authenticated endpoint (PRI-04). Returns every movement of the user as a CSV download, on ' +
+    'every plan: no period and no free-plan window. UTF-8 with BOM, `;` as separator and CRLF ' +
+    'line ends. Header row `Fecha;Descripción;Monto;Bloque;Categoría;Origen;Ignorado`: `Fecha` is ' +
+    '`YYYY-MM-DD`; `Monto` is an integer of pesos, negative for a debit; `Bloque` is `Necesidades`, ' +
+    '`Gustos`, `Ahorro` or `Ingreso`; `Categoría` may be empty; `Origen` is the bank or `Manual`; ' +
+    '`Ignorado` is `Sí` or `No`. Ordered by date. A text field that starts like a spreadsheet ' +
+    "formula is prefixed with `'`. A user without movements gets only the header. The file name " +
+    'comes in `Content-Disposition` as `mirach-movimientos-YYYY-MM-DD.csv`. Requires x-api-key + ' +
+    'a valid session (RNF-SEC-006, per-user isolation).',
+  responses: {
+    '401': respuesta401Protegida,
+    '200': {
+      description: 'The CSV file.',
+      headers: {
+        'Content-Disposition': {
+          description:
+            'attachment; filename="mirach-movimientos-YYYY-MM-DD.csv"',
+          schema: { type: 'string' },
+        },
+      },
+      content: {
+        'text/csv': { schema: z.string() },
+      },
+    },
+  },
+};
+
 const movimientosOperation: ZodOpenApiOperationObject = {
   summary: 'Monthly transaction list',
   description:
@@ -2304,6 +2334,7 @@ const paths: ZodOpenApiPathsObject = {
     get: movimientosOperation,
     post: registrarMovimientoManualOperation,
   },
+  '/api/movimientos/exportar': { get: exportarMovimientosOperation },
   '/api/movimientos/{id}': { delete: eliminarMovimientoManualOperation },
   '/api/buckets/{bucket}': { get: bucketsOperation },
   '/api/ingestas': { get: ingestasOperation },

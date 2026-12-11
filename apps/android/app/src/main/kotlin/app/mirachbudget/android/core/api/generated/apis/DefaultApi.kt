@@ -549,6 +549,19 @@ interface DefaultApi {
     suspend fun apiIngresosMesGet(@Query("periodo") periodo: kotlin.String? = null): Response<IngresosMesResponse>
 
     /**
+     * GET api/movimientos/exportar
+     * Export every movement as CSV
+     * Authenticated endpoint (PRI-04). Returns every movement of the user as a CSV download, on every plan: no period and no free-plan window. UTF-8 with BOM, &#x60;;&#x60; as separator and CRLF line ends. Header row &#x60;Fecha;Descripción;Monto;Bloque;Categoría;Origen;Ignorado&#x60;: &#x60;Fecha&#x60; is &#x60;YYYY-MM-DD&#x60;; &#x60;Monto&#x60; is an integer of pesos, negative for a debit; &#x60;Bloque&#x60; is &#x60;Necesidades&#x60;, &#x60;Gustos&#x60;, &#x60;Ahorro&#x60; or &#x60;Ingreso&#x60;; &#x60;Categoría&#x60; may be empty; &#x60;Origen&#x60; is the bank or &#x60;Manual&#x60;; &#x60;Ignorado&#x60; is &#x60;Sí&#x60; or &#x60;No&#x60;. Ordered by date. A text field that starts like a spreadsheet formula is prefixed with &#x60;&#39;&#x60;. A user without movements gets only the header. The file name comes in &#x60;Content-Disposition&#x60; as &#x60;mirach-movimientos-YYYY-MM-DD.csv&#x60;. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+     * Responses:
+     *  - 200: The CSV file.
+     *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *
+     * @return [kotlin.String]
+     */
+    @GET("api/movimientos/exportar")
+    suspend fun apiMovimientosExportarGet(): Response<kotlin.String>
+
+    /**
      * GET api/movimientos
      * Monthly transaction list
      * Authenticated endpoint returning the consolidated monthly transaction list (US-014). Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation). Ordering: transactions by &#x60;fecha&#x60; ascending, ties by &#x60;id&#x60; ascending.
