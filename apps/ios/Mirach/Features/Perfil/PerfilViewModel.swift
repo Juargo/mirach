@@ -46,6 +46,19 @@ final class PerfilViewModel {
         case failed(DeleteFailure)
     }
 
+    /// "Exportar mis datos" (PRI-04).
+    enum ExportState: Equatable {
+        case idle
+        case exporting
+        case failed(Failure)
+    }
+
+    /// The file the share sheet is about to show.
+    struct ExportedFile: Identifiable, Equatable {
+        let url: URL
+        var id: URL { url }
+    }
+
     enum RevokeState: Equatable {
         case idle
         case revoking
@@ -89,6 +102,9 @@ final class PerfilViewModel {
     /// Whether the `cartolas` consent is in force; `nil` while unknown (loading, or its check failed).
     private(set) var cartolasConsent: Bool?
     private(set) var revokeState: RevokeState = .idle
+    private(set) var exportState: ExportState = .idle
+    /// Set when the download is saved: the view presents the share sheet for it.
+    var exportedFile: ExportedFile?
     /// `nil` while the plan is unknown (loading, or its check failed): the section is not shown.
     private(set) var plan: PlanCuenta?
     /// The revocation confirmation is on screen.
@@ -110,6 +126,8 @@ final class PerfilViewModel {
     private let session: SessionController
     private let makeNonce: @Sendable () -> String
     private let googleSignIn: (any GoogleSignInLauncher)?
+    private let exportStore: ExportFileStore
+    private let now: @Sendable () -> Date
     /// The raw nonce of the Apple attempt in progress. Single-use.
     private var pendingNonce: String?
     private var pendingCredential: PendingCredential?
@@ -118,8 +136,12 @@ final class PerfilViewModel {
         api: any MirachAPI,
         session: SessionController,
         makeNonce: @escaping @Sendable () -> String = AppleNonce.random,
-        googleSignIn: (any GoogleSignInLauncher)? = nil
+        googleSignIn: (any GoogleSignInLauncher)? = nil,
+        exportStore: ExportFileStore = ExportFileStore(),
+        now: @escaping @Sendable () -> Date = Date.init
     ) {
+        self.exportStore = exportStore
+        self.now = now
         self.api = api
         self.session = session
         self.makeNonce = makeNonce
@@ -268,6 +290,36 @@ final class PerfilViewModel {
             case nil: revokeState = .idle
             }
         }
+    }
+
+    // MARK: export (PRI-04)
+
+    var isExporting: Bool { exportState == .exporting }
+
+    /// "Exportar mis datos": downloads the CSV, saves it as received and hands the file to the
+    /// share sheet. A second tap while one export is out does nothing.
+    func exportData() async {
+        guard !isExporting, !isBusyWithSession else { return }
+        exportState = .exporting
+        do {
+            let data = try await api.exportarMovimientos()
+            let url = try exportStore.write(data, on: now())
+            exportState = .idle
+            exportedFile = ExportedFile(url: url)
+        } catch {
+            switch Self.failure(for: error) {
+            case .connection?: exportState = .failed(.connection)
+            case .server?: exportState = .failed(.server)
+            // A 401 (the relay signs out) or a cancellation: no message of its own.
+            case nil: exportState = .idle
+            }
+        }
+    }
+
+    /// The share sheet closed (shared or not): the temporary file goes away.
+    func finishExport() {
+        if let file = exportedFile { exportStore.remove(file.url) }
+        exportedFile = nil
     }
 
     // MARK: name

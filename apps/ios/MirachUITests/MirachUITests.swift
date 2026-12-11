@@ -377,6 +377,24 @@ final class MirachUITests: XCTestCase {
     }
 
     @MainActor
+    func testExportingTheDataOpensTheShareSheet() {
+        let app = launch([savedSession])
+        openPerfilTab(app)
+        let export = app.buttons["perfil.export"]
+        XCTAssertTrue(export.waitForExistence(timeout: 10))
+        XCTAssertTrue(export.label.contains("Exportar mis datos"))
+        XCTAssertTrue(export.label.contains("Descarga tus movimientos en un archivo CSV."))
+        XCTAssertTrue(app.buttons["perfil.delete"].exists)
+
+        export.tap()
+
+        // The sheet we present around the system share UI. The system's own
+        // identifiers inside it change between iOS versions (CI runs an older
+        // one than local), so only our identifier is asserted.
+        XCTAssertTrue(element(app, "perfil.export.share").waitForExistence(timeout: 15), "the share sheet is presented")
+    }
+
+    @MainActor
     func testDeleteAccountIsReachableAtTheLargestTextSize() {
         let app = launch([savedSession, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         openPerfilTab(app)

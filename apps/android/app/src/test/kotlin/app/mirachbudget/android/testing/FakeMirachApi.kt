@@ -62,6 +62,8 @@ class FakeMirachApi : MirachApi {
     var onAceptarConsentimientoCartolas: suspend () -> Unit = {}
     var onRevocarConsentimientoCartolas: suspend () -> Unit = {}
     var onCartolasSubidas: suspend () -> List<CartolaSubida> = { error("cartolasSubidas() not scripted") }
+    var onExportarMovimientos: suspend () -> ByteArray = { error("exportarMovimientos() not scripted") }
+    var exportCalls = 0
     var onEliminarCartola: suspend (String) -> Unit = {}
     var onBucketDetalle: suspend (Bucket, Periodo) -> BucketDetalle = { _, _ -> error("bucketDetalle() not scripted") }
     var onReclasificar: suspend (String, String, Periodo?) -> Reclasificacion = { _, _, _ -> error("reclasificar() not scripted") }
@@ -189,6 +191,11 @@ class FakeMirachApi : MirachApi {
     override suspend fun logout() {
         logoutCalls++
         onLogout()
+    }
+
+    override suspend fun exportarMovimientos(): ByteArray {
+        exportCalls++
+        return onExportarMovimientos()
     }
 
     override suspend fun deleteAccount(confirmacion: String) {

@@ -25,6 +25,22 @@ extension PerfilViewModel {
         }
     }
 
+    // MARK: export my data (PRI-04); the same words as Android.
+
+    static let exportTitle = "Exportar mis datos"
+    static let exportDetail = "Descarga tus movimientos en un archivo CSV."
+    static let exportBusyValue = "Preparando el archivo…"
+    static let exportConnectionMessage = "No pudimos exportar tus datos. Revisa tu conexión e inténtalo de nuevo."
+    static let exportGenericMessage = "No pudimos exportar tus datos. Inténtalo de nuevo."
+
+    var exportFailureMessage: String? {
+        guard case .failed(let failure) = exportState else { return nil }
+        switch failure {
+        case .connection: return Self.exportConnectionMessage
+        case .server: return Self.exportGenericMessage
+        }
+    }
+
     // MARK: back up the data (ADR-013, S7)
 
     static let linkTitle = "Respalda tus datos"

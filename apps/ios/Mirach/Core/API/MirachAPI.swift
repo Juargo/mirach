@@ -49,6 +49,9 @@ protocol MirachAPI: Sendable {
     /// `DELETE /api/cuenta` with `{"confirmacion": confirmation}`. Throws `CuentaError` for the
     /// 400 the catalog names.
     func deleteAccount(confirmation: String) async throws
+    /// `GET /api/movimientos/exportar` (PRI-04): every movement as the CSV the server built. The
+    /// bytes are returned untouched (BOM included); the app never parses them.
+    func exportarMovimientos() async throws -> Data
     /// `GET /api/resumen`. `nil` lets the API resolve the latest month with movements.
     func resumen(periodo: Periodo?) async throws -> ResumenMes
     /// `GET /api/resumen/lectura`: what the Inicio says about the month `resumen` returns for the
@@ -140,6 +143,10 @@ protocol MirachAPI: Sendable {
 /// working and the learning features (CLA-03, CLA-15) report themselves unavailable, which the
 /// screens treat as "nothing to offer". `OpenAPIMirachAPI` implements every one of them.
 extension MirachAPI {
+    func exportarMovimientos() async throws -> Data {
+        throw APIError.badStatus(501)
+    }
+
     func signInAnonymously() async throws -> Session {
         throw APIError.badStatus(501)
     }

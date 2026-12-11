@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
@@ -26,9 +27,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -38,6 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -93,6 +97,7 @@ fun PerfilRoute(
     // drops it: the sign-in and the merge must not be cancelled half way, so they outlive the screen.
     val accountScope = viewModel.viewModelScope
     val activity = LocalContext.current
+    val exportDelivery = remember(activity) { AndroidExportDelivery(activity) }
     var confirmingDeletion by rememberSaveable { mutableStateOf(false) }
     // The percentages screen is pushed over the tab, as Categorías opens a category.
     var openedPresupuesto by rememberSaveable { mutableStateOf(false) }
@@ -167,6 +172,7 @@ fun PerfilRoute(
                         state = state,
                         offersSignOut = sections.signOut,
                         onSignOut = { scope.launch { viewModel.signOut() } },
+                        onExport = { scope.launch { viewModel.exportData(exportDelivery) } },
                         onDelete = { confirmingDeletion = true },
                     )
                 }
@@ -355,7 +361,13 @@ private fun RevokeConsentDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun SessionSection(state: PerfilViewModel.State, offersSignOut: Boolean, onSignOut: () -> Unit, onDelete: () -> Unit) {
+private fun SessionSection(
+    state: PerfilViewModel.State,
+    offersSignOut: Boolean,
+    onSignOut: () -> Unit,
+    onExport: () -> Unit,
+    onDelete: () -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(MirachSpacing.s)) {
         HorizontalDivider(color = MirachTheme.colors.base.border, modifier = Modifier.padding(bottom = MirachSpacing.s))
         // Not offered to an anonymous account: signing out would lose its data (ADR-013).
@@ -366,10 +378,38 @@ private fun SessionSection(state: PerfilViewModel.State, offersSignOut: Boolean,
                 enabled = !state.isBusyWithSession,
             )
         }
+        ExportRow(state = state, onClick = onExport)
         // Easy to find, as Google Play requires, and clearly separate from signing out.
         MirachSecondaryButton(onClick = onDelete, enabled = !state.isBusyWithSession) {
             Text("Eliminar cuenta", color = MirachTheme.colors.feedback.errorText)
         }
+    }
+}
+
+/** "Exportar mis datos" (PRI-04): a row with its explanation; busy while the file is prepared. */
+@Composable
+private fun ExportRow(state: PerfilViewModel.State, onClick: () -> Unit) {
+    val exporting = state.export == PerfilViewModel.ExportState.Exporting
+    Column(verticalArrangement = Arrangement.spacedBy(MirachSpacing.xs)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(enabled = state.canExport, role = Role.Button, onClick = onClick)
+                .heightIn(min = 48.dp)
+                .padding(vertical = MirachSpacing.s)
+                .semantics(mergeDescendants = true) {
+                    if (exporting) stateDescription = PerfilMessages.EXPORT_PREPARING
+                },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MirachSpacing.s),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MirachSpacing.xs)) {
+                Text(PerfilMessages.EXPORT_ROW, style = MirachTextStyles.cuerpo, color = MirachTheme.colors.base.foreground)
+                Text(PerfilMessages.EXPORT_TEXT, style = MirachTextStyles.etiqueta, color = MirachTheme.colors.base.mutedForeground)
+            }
+            if (exporting) CircularProgressIndicator(Modifier.size(24.dp))
+        }
+        (state.export as? PerfilViewModel.ExportState.Failed)?.let { ResultText(PerfilMessages.export(it.failure), isError = true) }
     }
 }
 

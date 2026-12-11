@@ -131,6 +131,12 @@ interface MirachApi {
     /** `POST /api/categorias` with at most one «contains» pattern. Throws [CategoriaException] for the 400 and 409 the catalog names. */
     suspend fun crearCategoria(nueva: NuevaCategoria): CategoriaCatalogo
 
+    /**
+     * `GET /api/movimientos/exportar` (PRI-04): the CSV exactly as the server sent it (UTF-8 with
+     * BOM), never parsed. Throws [SessionExpiredException] on 401 and [ApiException] otherwise.
+     */
+    suspend fun exportarMovimientos(): ByteArray
+
     /** `GET /api/consentimientos`: whether the statement-processing consent is in force. */
     suspend fun consentimientos(): Consentimientos
 

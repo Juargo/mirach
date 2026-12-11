@@ -52,6 +52,7 @@ class GeneratedMirachApi(
     private val api: DefaultApi,
     private val cuenta: CuentaApi,
     private val presupuesto: PerfilPresupuestoApi,
+    private val export: MovimientosExportApi,
     private val tokenProvider: AuthTokenProvider = AuthTokenProvider.None,
     private val onSessionExpired: (String) -> Unit = {},
 ) : MirachApi {
@@ -267,6 +268,14 @@ class GeneratedMirachApi(
         }
         val created = response.bodyOrThrow("POST /api/categorias")
         return IngestaMapper.category(created) ?: throw IngestaMapper.malformed("bucket ${created.bucket}")
+    }
+
+    override suspend fun exportarMovimientos(): ByteArray {
+        val sentToken = tokenProvider.token()
+        val response = export.apiMovimientosExportarGet()
+        if (response.code() == 401) throw rejection(response, sentToken)
+        // The bytes as they came: the generated `Response<String>` would drop the BOM (see MovimientosExportApi).
+        return response.bodyOrThrow("GET /api/movimientos/exportar").bytes()
     }
 
     override suspend fun consentimientos(): Consentimientos {
