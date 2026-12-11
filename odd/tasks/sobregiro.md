@@ -15,8 +15,8 @@ Branch: `feat/sobregiro`. Delivery: one PR to `main` (`single-pr`); the migratio
 
 ## Tasks
 
-- [ ] T1 (S2, S3) domain rule, migration, schema, mapper sets the flag at ingest, unit tests. Route: inline. Risk: item 1 (migration).
-- [ ] T2 (S4, S5) read paths skip overdraft credits, lists and CSV expose the flag, openapi, client regeneration. Route: inline, depends on T1.
+- [x] T1 (S2, S3) domain rule, migration, schema, mapper sets the flag at ingest, unit tests. Route: inline. Risk: item 1 (migration). Commit: 0134afdc.
+- [x] T2 (S4, S5) read paths skip overdraft credits, lists and CSV expose the flag, openapi, client regeneration. Route: inline, depends on T1. Commits: feat(api) read paths and chore(clients) in `git log`.
 - [ ] T3 (S6) backfill script with dry-run and its unit test. Route: inline. Risk: item 1 (changes stored data).
 - [ ] T4 (S1-S7) docs, independent verifier, PR. Route: inline + delegated verifier (items 1).
 
@@ -25,3 +25,5 @@ Branch: `feat/sobregiro`. Delivery: one PR to `main` (`single-pr`); the migratio
 - L1 (2026-12-10, user): "sigamos con el siguiente issue". I picked #142 because #139's remaining overdraft half depends on it.
 - L2 (2026-12-10, user) Scope question for #142; answer: "Solo sobregiros (Recommended)".
 - L3 (2026-12-10) Mapping found no real overdraft-credit glosa for any bank; today such a credit counts as Ingreso because the Ingreso rule runs before the catalog. Proposed detection `sobregiro` / `linea de credito` on credits only. User: "no tengo, usa tu propuesta".
+- L4 (2026-12-10) T1 done. RED observed (`Transaccion.esSobregiro is not a function`, 6 tests), then GREEN. The only insert path for imported rows is `PrismaIngestaRepository.persistirProcesada` through `aPersistencia`; manual movements use their own `create` and are never marked.
+- L5 (2026-12-10) T2 done. RED on the income total test, then GREEN: unit 354 files / 4093 tests, `tsc`, `lint:ci`, `openapi:check`. Sums skip `sobregiro` in `prisma-resumen-mes` (also the detected income base), `prisma-resumen-anual` and the income total of `obtener-ingresos-mes`. The flag is exposed in the month list, `GET /api/buckets/:bucket`, the income detail and the CSV (new last column `Sobregiro`). Not touched: `bucket-detalle-mes` and `lectura-mes`, which only read spending (charges), where an overdraft credit never lands. `test/sobregiro.int-spec.ts` covers persistence, both sums and the list (runs in CI only). Clients regenerated; iOS `IngresosAPITests` fixture got `"sobregiro":false`. Android `testDebugUnitTest` exit 0; iOS `MirachTests` 1046 passed.

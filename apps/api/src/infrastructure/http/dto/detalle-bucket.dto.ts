@@ -25,6 +25,8 @@ export interface DetalleBucketTransaccionDto {
   readonly categoria: { readonly id: string; readonly nombre: string } | null;
   /** MOV-04: shown with a mark, counts in no total. */
   readonly ignorado: boolean;
+  /** Rule 15: an overdraft credit, shown with a mark, counts in no total. */
+  readonly sobregiro: boolean;
 }
 
 /**
@@ -65,6 +67,7 @@ export function aDetalleBucketDto(
         ? { id: tx.categoria.id, nombre: tx.categoria.nombre }
         : null,
       ignorado: tx.ignorado,
+      sobregiro: tx.sobregiro,
     })),
   };
 }

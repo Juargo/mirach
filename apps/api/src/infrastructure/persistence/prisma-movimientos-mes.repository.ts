@@ -89,6 +89,7 @@ export class PrismaMovimientosMesRepository
         abono: true,
         bucketId: true,
         ignorado: true, // MOV-04: listed with a mark
+        sobregiro: true, // rule 15: listed with a mark
         categoria: { select: { id: true, nombre: true } },
         account: {
           select: {
@@ -133,6 +134,7 @@ export class PrismaMovimientosMesRepository
         bucket,
         categoria,
         ignorado: row.ignorado,
+        sobregiro: row.sobregiro,
         banco: row.account.banco,
         tipoCuenta: row.account.tipoCuenta,
         numeroCuenta: this.crypto.decrypt(row.account.numeroCuenta),

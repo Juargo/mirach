@@ -22,6 +22,7 @@ const ENCABEZADO = [
   'Categoría',
   'Origen',
   'Ignorado',
+  'Sobregiro',
 ] as const;
 
 /** The 30% bucket is `Deseos` in the API and «Gustos» for the user. */
@@ -59,6 +60,7 @@ function linea(fila: MovimientoMesRow): string {
     texto(fila.categoria?.nombre ?? ''),
     texto(fila.banco || 'Manual'),
     fila.ignorado ? 'Sí' : 'No',
+    fila.sobregiro ? 'Sí' : 'No',
   ].join(SEPARADOR);
 }
 

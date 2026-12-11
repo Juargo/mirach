@@ -17,6 +17,7 @@ const FILA: MovimientoMesRow = {
   bucket: Bucket.Necesidades,
   categoria: null,
   ignorado: false,
+  sobregiro: false,
 };
 
 function logger(): ILogger {

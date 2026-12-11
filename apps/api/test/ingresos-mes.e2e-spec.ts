@@ -443,7 +443,7 @@ describe('IngresosMes (e2e) — GET /api/ingresos/mes', () => {
       diaDelMes(10).toISOString(),
     ]);
 
-    // Cada transacción expone EXACTAMENTE {id, fecha, descripcion, origen, monto, ignorado}.
+    // Cada transacción expone EXACTAMENTE {id, fecha, descripcion, origen, monto, ignorado, sobregiro}.
     for (const tx of res.body.transacciones as Array<Record<string, unknown>>) {
       expect(Object.keys(tx).sort()).toEqual([
         'descripcion',
@@ -452,9 +452,12 @@ describe('IngresosMes (e2e) — GET /api/ingresos/mes', () => {
         'ignorado',
         'monto',
         'origen',
+        'sobregiro',
       ]);
       // MOV-04: no movement of this fixture is ignored.
       expect(tx.ignorado).toBe(false);
+      // Rule 15: no movement of this fixture is an overdraft credit.
+      expect(tx.sobregiro).toBe(false);
       expect(typeof tx.fecha).toBe('string');
       expect(typeof tx.monto).toBe('string');
     }
