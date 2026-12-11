@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.18.0](https://github.com/Juargo/mirach/compare/api-v0.17.0...api-v0.18.0) (2026-12-11)
+
+
+### Features
+
+* **api:** backfill the sobregiro flag on stored movements ([0757866](https://github.com/Juargo/mirach/commit/07578664208f1238ed2a9dee7f03f6a1de668a53)), refs [#142](https://github.com/Juargo/mirach/issues/142)
+* **api:** leave overdraft credits out of every total ([60b640d](https://github.com/Juargo/mirach/commit/60b640d3de8efe753ecbd04853211241b4acc6a1)), refs [#142](https://github.com/Juargo/mirach/issues/142)
+* **api:** leave overdraft credits out of the calculation (rule 15) ([1ccccbf](https://github.com/Juargo/mirach/commit/1ccccbfb18544f5212dec3b188ef05afdb96216a))
+* **api:** list the date and amount of each overdraft the backfill marks ([edb5baa](https://github.com/Juargo/mirach/commit/edb5baa5b40ef9e90388b4131c015a1772fbf113))
+* **api:** list the date and amount of each overdraft the backfill marks ([1524079](https://github.com/Juargo/mirach/commit/1524079ffad3ca65f8f2ffe2ac012d55a2fb0056)), refs [#142](https://github.com/Juargo/mirach/issues/142)
+* **api:** mark overdraft credits when an import is persisted ([0134afd](https://github.com/Juargo/mirach/commit/0134afdc2bef12917e02b2e0e95c647ed9cbc66c)), refs [#142](https://github.com/Juargo/mirach/issues/142)
+
 ## [0.17.0](https://github.com/Juargo/mirach/compare/api-v0.16.1...api-v0.17.0) (2026-12-11)
 
 
