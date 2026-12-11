@@ -23,4 +23,9 @@ struct Ingreso: Equatable, Sendable, Identifiable {
     let monto: Int
     /// MOV-04: listed, but counted in no total.
     var ignorado: Bool = false
+    /// Rule 15: an automatic credit from the overdraft line. Listed with its mark, counted in no total.
+    var sobregiro: Bool = false
+
+    /// Ignored or an overdraft credit: shown muted, because it counts in no total.
+    var outsideTotals: Bool { ignorado || sobregiro }
 }

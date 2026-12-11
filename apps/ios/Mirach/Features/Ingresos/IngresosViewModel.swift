@@ -1,7 +1,8 @@
 import Foundation
 import Observation
 
-/// State of "Ingresos del mes": the incomes of one month at a time. Read-only.
+/// State of "Ingresos del mes": the incomes of one month at a time, and ignoring one of them
+/// (MOV-04). The totals are the API's: after a change the list is read again, never computed.
 @MainActor
 @Observable
 final class IngresosViewModel {
@@ -30,14 +31,37 @@ final class IngresosViewModel {
     /// Set when a pull to refresh failed and the list on screen is the previous answer.
     private(set) var refreshNotice: String?
 
+    /// «Deshacer» of an ignore toggle: the same call with the value the income had before.
+    struct IgnoreUndo: Equatable {
+        let transaccionId: String
+        let ignorado: Bool
+    }
+
+    /// What the last ignore toggle (or its undo) said: «Movimiento ignorado» with «Deshacer», or
+    /// what went wrong.
+    struct Notice: Equatable {
+        let text: String
+        var undo: IgnoreUndo?
+        var isFailure = false
+    }
+
+    /// The income whose actions are showing (a tap on its row).
+    private(set) var chosen: Ingreso?
+    private(set) var notice: Notice?
+    /// A toggle or its undo is on its way; another one waits.
+    private(set) var isUpdating = false
+
     private let api: any MirachAPI
+    /// Called after a change went through, so the Resumen reads its figures again.
+    private let onChanged: @MainActor () -> Void
     /// Bumped on every request so a late answer for an older choice is dropped.
     private var generation = 0
     private var needsLoad = true
 
-    init(api: any MirachAPI, periodo: Periodo) {
+    init(api: any MirachAPI, periodo: Periodo, onChanged: @escaping @MainActor () -> Void = {}) {
         self.api = api
         self.periodo = periodo
+        self.onChanged = onChanged
     }
 
     /// The next older month that has data (the list is most recent first), if any.
@@ -78,6 +102,77 @@ final class IngresosViewModel {
         state = .loading
         refreshNotice = nil
         await fetch(periodo: periodo)
+    }
+
+    // MARK: ignore an income (MOV-04)
+
+    func choose(_ ingreso: Ingreso) {
+        guard !isUpdating else { return }
+        chosen = ingreso
+    }
+
+    func dismissChoice() {
+        chosen = nil
+    }
+
+    /// «Ignorar movimiento» / «Volver a contarlo»: the opposite of what `ingreso` is now. It takes
+    /// the income itself because the dialog clears `chosen` as it closes, before this runs.
+    func toggleIgnored(_ ingreso: Ingreso) async {
+        guard !isUpdating else { return }
+        let target = !ingreso.ignorado
+        chosen = nil
+        notice = nil
+        isUpdating = true
+        defer { isUpdating = false }
+        do {
+            _ = try await api.marcarIgnorado(transaccionId: ingreso.id, ignorado: target)
+        } catch {
+            await handleIgnoreFailure(error)
+            return
+        }
+        notice = Notice(
+            text: DetalleBucketPresentation.ignoredNotice(ignorado: target),
+            undo: IgnoreUndo(transaccionId: ingreso.id, ignorado: ingreso.ignorado)
+        )
+        onChanged()
+        await fetch(periodo: periodo, keepingContentOnFailure: true)
+    }
+
+    /// «Deshacer»: the same call as the toggle, sent the other way.
+    func undo() async {
+        guard !isUpdating, let undo = notice?.undo else { return }
+        isUpdating = true
+        defer { isUpdating = false }
+        do {
+            _ = try await api.marcarIgnorado(transaccionId: undo.transaccionId, ignorado: undo.ignorado)
+        } catch {
+            switch Self.failure(for: error) {
+            case nil: break
+            case .connection?: notice = Notice(text: MovimientosPresentation.undoFailed(connection: true), isFailure: true)
+            case .server?: notice = Notice(text: MovimientosPresentation.undoFailed(connection: false), isFailure: true)
+            case .plusRequired?: notice = Notice(text: PlusRequired.message, isFailure: true)
+            }
+            return
+        }
+        notice = nil
+        onChanged()
+        await fetch(periodo: periodo, keepingContentOnFailure: true)
+    }
+
+    private func handleIgnoreFailure(_ error: any Error) async {
+        switch error {
+        case ReclasificarError.movementNotFound:
+            notice = Notice(text: "Ese movimiento ya no existe.", isFailure: true)
+            await fetch(periodo: periodo, keepingContentOnFailure: true)
+        case APIError.sessionExpired, is CancellationError:
+            break
+        case let error as URLError where error.code == .cancelled:
+            break
+        case is URLError:
+            notice = Notice(text: DetalleBucketPresentation.ignoreFailed(connection: true), isFailure: true)
+        default:
+            notice = Notice(text: DetalleBucketPresentation.ignoreFailed(connection: false), isFailure: true)
+        }
     }
 
     private func neighbour(offset: Int) -> Periodo? {

@@ -5,12 +5,14 @@ struct IngresosRoute: Hashable {
     let periodo: Periodo
 }
 
-/// "Ingresos del mes": the month's incomes with their total and origin. Read-only.
+/// "Ingresos del mes": the month's incomes with their total and origin. A tap on a row offers
+/// «Ignorar movimiento» (or «Volver a contarlo»), MOV-04.
 struct IngresosView: View {
     @State private var viewModel: IngresosViewModel
 
-    init(api: any MirachAPI, periodo: Periodo) {
-        _viewModel = State(initialValue: IngresosViewModel(api: api, periodo: periodo))
+    /// `onChanged`: an income was ignored or counted again, so the Resumen's figures changed.
+    init(api: any MirachAPI, periodo: Periodo, onChanged: @escaping @MainActor () -> Void = {}) {
+        _viewModel = State(initialValue: IngresosViewModel(api: api, periodo: periodo, onChanged: onChanged))
     }
 
     var body: some View {
@@ -30,6 +32,28 @@ struct IngresosView: View {
         // The task restarts whenever the view reappears: that must neither drop the month nor
         // leave a load that was cancelled midway as an endless spinner.
         .task { await viewModel.loadIfNeeded() }
+        .safeAreaInset(edge: .bottom) {
+            if let notice = viewModel.notice {
+                IngresosNoticeStrip(notice: notice, isUpdating: viewModel.isUpdating) {
+                    Task { await viewModel.undo() }
+                }
+            }
+        }
+        .onChange(of: viewModel.notice) { _, notice in
+            if let notice { AccessibilityNotification.Announcement(notice.text).post() }
+        }
+        .confirmationDialog(
+            viewModel.chosen?.descripcion ?? "",
+            isPresented: Binding(get: { viewModel.chosen != nil }, set: { if !$0 { viewModel.dismissChoice() } }),
+            titleVisibility: .visible,
+            presenting: viewModel.chosen
+        ) { ingreso in
+            Button(DetalleBucketPresentation.ignoreActionTitle(ignored: ingreso.ignorado)) {
+                Task { await viewModel.toggleIgnored(ingreso) }
+            }
+            .accessibilityIdentifier("ingresos.ignore")
+            Button("Cancelar", role: .cancel) {}
+        }
     }
 
     @ViewBuilder
@@ -96,7 +120,9 @@ struct IngresosView: View {
                 .accessibilityIdentifier("ingresos.empty")
             } else {
                 IngresosHeader(ingresos: ingresos)
-                ForEach(ingresos.transacciones) { IngresoRow(ingreso: $0) }
+                ForEach(ingresos.transacciones) { ingreso in
+                    IngresoRow(ingreso: ingreso) { viewModel.choose(ingreso) }
+                }
             }
         }
     }
@@ -128,15 +154,54 @@ private struct IngresosHeader: View {
     }
 }
 
+/// «Movimiento ignorado» with «Deshacer», or what went wrong. The icon and the words carry the
+/// meaning, not the colour; VoiceOver hears it through the announcement the screen posts.
+private struct IngresosNoticeStrip: View {
+    let notice: IngresosViewModel.Notice
+    let isUpdating: Bool
+    let undo: () -> Void
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: MirachSpacing.m) {
+            Label(notice.text, systemImage: notice.isFailure ? "exclamationmark.triangle" : "checkmark.circle")
+                .mirachText(.etiqueta)
+                .foregroundStyle(notice.isFailure ? Color.Mirach.Feedback.errorText : Color.Mirach.Feedback.successText)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(notice.text)
+                .accessibilityIdentifier("ingresos.actionNotice")
+            if notice.undo != nil {
+                Button(MovimientosPresentation.undo, action: undo)
+                    .mirachText(.etiqueta)
+                    .foregroundStyle(Color.Mirach.Base.foreground)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .disabled(isUpdating)
+                    .accessibilityIdentifier("ingresos.undo")
+            }
+        }
+        .padding(.horizontal, MirachSpacing.m)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .background(Color.Mirach.Base.card, in: Rectangle())
+        .overlay(Rectangle().strokeBorder(Color.Mirach.Base.border, lineWidth: 1))
+    }
+}
+
 private struct IngresoRow: View {
     let ingreso: Ingreso
+    /// A tap on the row: shows its actions.
+    let choose: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(spacing: 0) {
             content
+                .contentShape(Rectangle())
+                .onTapGesture(perform: choose)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(IngresosPresentation.rowLabel(ingreso))
+                .accessibilityHint(DetalleBucketPresentation.ignoreActionTitle(ignored: ingreso.ignorado))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction(.default, choose)
                 .accessibilityIdentifier("ingresos.row.\(ingreso.id)")
             Divider().overlay(Color.Mirach.Base.border)
         }
@@ -180,8 +245,8 @@ private struct IngresoRow: View {
             .mirachFigures()
             .lineLimit(1)
             .minimumScaleFactor(0.6)
-            // An ignored income counts in no total: its amount is muted (the «Ignorado» text says why).
-            .foregroundStyle(ingreso.ignorado ? Color.Mirach.Base.mutedForeground : Color.Mirach.Ingreso.text)
+            // An ignored income or an overdraft credit counts in no total: its amount is muted (its mark says why).
+            .foregroundStyle(ingreso.outsideTotals ? Color.Mirach.Base.mutedForeground : Color.Mirach.Ingreso.text)
     }
 
     private var subtitle: some View {
@@ -193,6 +258,11 @@ private struct IngresoRow: View {
                 Text(DetalleBucketPresentation.ignoredMark)
                     .fixedSize()
                     .accessibilityIdentifier("ingresos.ignored.\(ingreso.id)")
+            }
+            if ingreso.sobregiro {
+                Text(IngresosPresentation.overdraftMark)
+                    .fixedSize()
+                    .accessibilityIdentifier("ingresos.overdraft.\(ingreso.id)")
             }
         }
         .mirachText(.etiqueta)

@@ -12,9 +12,16 @@ enum IngresosPresentation {
     }
 
     static func rowLabel(_ ingreso: Ingreso) -> String {
-        var label = "\(ingreso.descripcion). \(Format.spokenIncome(ingreso.monto)). "
+        "\(ingreso.descripcion). \(Format.spokenIncome(ingreso.monto)). "
             + "\(Format.shortDate(ingreso.fecha)). \(ingreso.origen)"
-        if ingreso.ignorado { label += ". \(DetalleBucketPresentation.ignoredSpoken)" }
-        return label
+            + (ingreso.ignorado ? ". \(DetalleBucketPresentation.ignoredSpoken)" : "")
+            + (ingreso.sobregiro ? ". \(overdraftSpoken)" : "")
     }
+
+    // MARK: overdraft credits (rule 15)
+
+    /// The visible mark on an overdraft credit (color never goes alone).
+    static let overdraftMark = "Sobregiro"
+    /// What VoiceOver adds to an overdraft row.
+    static let overdraftSpoken = "sobregiro, no cuenta en los totales"
 }

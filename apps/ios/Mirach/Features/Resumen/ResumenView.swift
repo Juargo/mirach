@@ -101,7 +101,11 @@ struct ResumenView: View {
                 )
             }
             .navigationDestination(for: IngresosRoute.self) { route in
-                IngresosView(api: api, periodo: route.periodo)
+                IngresosView(
+                    api: api, periodo: route.periodo,
+                    // Ignoring an income changes this month's figures too: repeat the query.
+                    onChanged: { Task { await viewModel.refresh() } }
+                )
             }
         }
     }

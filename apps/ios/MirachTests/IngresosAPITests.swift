@@ -13,9 +13,9 @@ struct IngresosAPITests {
 
     private func item(
         id: String = "i-1", fecha: String = "2026-09-02T00:00:00.000Z", descripcion: String = "SUELDO EMPRESA",
-        origen: String = "Banco de Chile", monto: String = "1650000", ignorado: Bool = false
+        origen: String = "Banco de Chile", monto: String = "1650000", ignorado: Bool = false, sobregiro: Bool = false
     ) -> String {
-        #"{"id":"\#(id)","fecha":"\#(fecha)","descripcion":"\#(descripcion)","origen":"\#(origen)","monto":"\#(monto)","ignorado":\#(ignorado),"sobregiro":false}"#
+        #"{"id":"\#(id)","fecha":"\#(fecha)","descripcion":"\#(descripcion)","origen":"\#(origen)","monto":"\#(monto)","ignorado":\#(ignorado),"sobregiro":\#(sobregiro)}"#
     }
 
     private func body(total: String = "1650000", conteo: Int = 1, items: [String]? = nil) -> String {
@@ -41,6 +41,14 @@ struct IngresosAPITests {
         ))).ingresosMes(periodo: sept)
 
         #expect(ingresos.transacciones.map(\.ignorado) == [false, true])
+    }
+
+    @Test func theOverdraftFlagOfEachIncomeIsMapped() async throws {
+        let ingresos = try await api(.json(body(
+            conteo: 2, items: [item(id: "i-1"), item(id: "i-2", sobregiro: true)]
+        ))).ingresosMes(periodo: sept)
+
+        #expect(ingresos.transacciones.map(\.sobregiro) == [false, true])
     }
 
     @Test func theMonthIsTheOneThatWasAskedForBecauseTheResponseHasNone() async throws {

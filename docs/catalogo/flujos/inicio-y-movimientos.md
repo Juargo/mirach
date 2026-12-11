@@ -50,7 +50,8 @@ Los ingresos del mes (VIS-10, MOV-11) se abren desde la línea «Ingresos del me
 | Consultar parecidos | `GET /api/transacciones/{id}/parecidos?categoriaId=&periodo=` | — | 200 `{patron, total, existente}`: «Aplicar a “{patron}”» con «{total} movimientos más y los próximos que lleguen»; `patron: null` oculta la casilla (texto con menos de 3 letras o categoría interna) | 400 `PARAMETROS_INVALIDOS`, `PERIODO_INVALIDO`; 404 `TRANSACCION_NO_ENCONTRADA`, `CATEGORIA_NO_ENCONTRADA` |
 | Aplicar a parecidos | `PATCH /api/transacciones/{id}/categoria` | `{"categoriaId", "aplicarAParecidos": {"periodo": "YYYY-MM"}}` | 200 `{id, categoria, bucket, movidos}`: en una sola transacción reclasifica el movimiento a mano, crea el patrón sugerido (o lo mueve aquí si vivía en otra categoría, CLA-17) y mueve los parecidos del mes | 400 igual que reclasificar, más `BODY_INVALIDO`, `PATRON_INVALIDO`, `PERIODO_INVALIDO`; 403 `CATEGORIA_INTERNA`; 404 igual que reclasificar; 503 `CATALOGO_NO_DISPONIBLE` |
 | Ignorar un movimiento (MOV-04) | En la hoja de reclasificación (09), desde «Mover» o desde la fila del detalle de bloque: «Ignorar movimiento», o «Volver a contarlo» si ya está ignorado | `PATCH /api/transacciones/{id}/ignorado` con `{"ignorado": true\|false}` | Se cierra la hoja y se avisa «Movimiento ignorado» o «Movimiento contado de nuevo» con «Deshacer» (envía lo contrario); se recargan los tres bloques, el Resumen y Categorías. La app no recalcula totales: el movimiento sigue en la lista con su marca y el API ya lo dejó fuera de los totales | 404: cierra la hoja, «Ese movimiento ya no existe.» y recarga; sin red: «No pudimos actualizar el movimiento. Revisa tu conexión e inténtalo de nuevo.»; otro: «No pudimos actualizar el movimiento. Inténtalo de nuevo.»; 401 por el relé único |
-| Ver los ingresos del mes | `GET /api/ingresos/mes?periodo=…` | — | Total, cantidad y lista con su origen (banco o «Manual»); la respuesta no trae `periodo`, así que la pantalla usa el mes desde el que se abrió | Error con reintento |
+| Ver los ingresos del mes | `GET /api/ingresos/mes?periodo=…` | — | Total, cantidad y lista con su origen (banco o «Manual»); la respuesta no trae `periodo`, así que la pantalla usa el mes desde el que se abrió. Un ingreso ignorado lleva el texto «Ignorado» y un sobregiro (regla 15, `sobregiro: true`) el texto «Sobregiro»; en ambos el monto va atenuado porque el API los deja fuera de los totales | Error con reintento |
+| Ignorar un ingreso (MOV-04, solo iOS) | Tocar la fila en los ingresos del mes: diálogo con «Ignorar movimiento», o «Volver a contarlo» si ya está ignorado | `PATCH /api/transacciones/{id}/ignorado` con `{"ignorado": true\|false}` | Aviso «Movimiento ignorado» o «Movimiento contado de nuevo» con «Deshacer» (envía lo contrario); se recargan la lista y el Resumen | Los mismos mensajes que al ignorar un movimiento; el 404 recarga la lista |
 
 Reglas de contrato:
 
@@ -82,9 +83,8 @@ Reglas de contrato:
 
 ## Pendiente en las apps
 
-- Ignorar un ingreso desde su detalle: hoy iOS solo muestra la marca en los ingresos ignorados y Android no tiene detalle de ingresos.
+- Android no tiene pantalla de ingresos, así que no muestra los ingresos ignorados ni los sobregiros, ni permite ignorar un ingreso. Los sobregiros son abonos: no aparecen en Movimientos ni en el detalle de bloque, que solo muestran cargos.
 - Mostrar la cantidad de movimientos en «Desconocido» del mes (`cantidadDesconocido`, MOV-05); el dato ya está en `GET /api/resumen/lectura`, falta definir dónde va.
-- Marcar los sobregiros en Movimientos y en los ingresos (pantalla 47, #139). El API ya los deja fuera de los totales y los entrega con `sobregiro: true` (regla 15).
 
 ## Notas por plataforma
 
