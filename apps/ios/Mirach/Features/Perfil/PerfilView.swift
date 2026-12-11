@@ -52,6 +52,11 @@ struct PerfilView: View {
             .sheet(isPresented: $confirmingDeletion, onDismiss: viewModel.resetDeletion) {
                 DeleteAccountSheet(viewModel: viewModel)
             }
+            .sheet(item: $viewModel.exportedFile, onDismiss: viewModel.finishExport) { file in
+                ShareSheet(url: file.url) { viewModel.finishExport() }
+                    .presentationDetents([.medium, .large])
+                    .accessibilityIdentifier("perfil.export.share")
+            }
             .onChange(of: viewModel.saveState) {
                 if viewModel.saveState == .saved {
                     AccessibilityNotification.Announcement(PerfilViewModel.savedMessage).post()
@@ -409,6 +414,42 @@ struct PerfilView: View {
         .accessibilityIdentifier("perfil.consent")
     }
 
+    /// PRI-04: downloads every movement as a CSV and opens the share sheet with it.
+    private var exportRow: some View {
+        VStack(alignment: .leading, spacing: MirachSpacing.xs) {
+            Button {
+                Task { await viewModel.exportData() }
+            } label: {
+                HStack(spacing: MirachSpacing.s) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(PerfilViewModel.exportTitle)
+                            .mirachText(.cuerpo)
+                            .foregroundStyle(Color.Mirach.Base.foreground)
+                        Text(PerfilViewModel.exportDetail)
+                            .mirachText(.etiqueta)
+                            .foregroundStyle(Color.Mirach.Base.mutedForeground)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: MirachSpacing.s)
+                    if viewModel.isExporting { ProgressView() }
+                }
+                .padding(.vertical, MirachSpacing.s)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(viewModel.isExporting || viewModel.isBusyWithSession)
+            .accessibilityValue(viewModel.isExporting ? PerfilViewModel.exportBusyValue : "")
+            .accessibilityIdentifier("perfil.export")
+            if let message = viewModel.exportFailureMessage {
+                Label(message, systemImage: "exclamationmark.circle")
+                    .mirachText(.etiqueta)
+                    .foregroundStyle(Color.Mirach.Feedback.errorText)
+                    .accessibilityIdentifier("perfil.export.error")
+            }
+        }
+    }
+
     private var sessionSection: some View {
         VStack(alignment: .leading, spacing: MirachSpacing.s) {
             Divider().overlay(Color.Mirach.Base.border)
@@ -431,6 +472,8 @@ struct PerfilView: View {
                 .accessibilityIdentifier("perfil.signOut")
             }
 
+            exportRow
+
             // Easy to find, as the App Store requires, and clearly separate from signing out.
             Button(role: .destructive) {
                 confirmingDeletion = true
@@ -442,6 +485,20 @@ struct PerfilView: View {
                 .accessibilityIdentifier("perfil.delete")
         }
     }
+}
+
+/// The system share sheet for one file; `onDone` runs when it closes, shared or not.
+private struct ShareSheet: UIViewControllerRepresentable {
+    let url: URL
+    let onDone: () -> Void
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        controller.completionWithItemsHandler = { _, _, _, _ in onDone() }
+        return controller
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
 /// The irreversible step: a screen of its own where the person types the word.

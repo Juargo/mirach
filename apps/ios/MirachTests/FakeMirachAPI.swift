@@ -126,6 +126,9 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
     private var deleteResult: Result<Void, any Error> = .success(())
     private var _deleteCalls: [String] = []
     private var _deleteGate: Gate?
+    private var exportResult: Result<Data, any Error> = .success(Data())
+    private var _exportCalls = 0
+    private var _exportGate: Gate?
     private var _updateGate: Gate?
     private var detalleResults: [Result<BucketDetalle, any Error>] = [.success(SampleData.deseosDetalle)]
     private var detalleByBucket: [Bucket: [Result<BucketDetalle, any Error>]] = [:]
@@ -846,6 +849,25 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
     var deleteGate: Gate? {
         get { lock.withLock { _deleteGate } }
         set { lock.withLock { _deleteGate = newValue } }
+    }
+
+    var exportResultValue: Result<Data, any Error> {
+        get { lock.withLock { exportResult } }
+        set { lock.withLock { exportResult = newValue } }
+    }
+    var exportCalls: Int { lock.withLock { _exportCalls } }
+    var exportGate: Gate? {
+        get { lock.withLock { _exportGate } }
+        set { lock.withLock { _exportGate = newValue } }
+    }
+
+    func exportarMovimientos() async throws -> Data {
+        await exportGate?.wait()
+        let result = lock.withLock {
+            _exportCalls += 1
+            return exportResult
+        }
+        return try result.get()
     }
 
     func deleteAccount(confirmation: String) async throws {

@@ -240,6 +240,13 @@ struct StubMirachAPI: MirachAPI {
         guard confirmation == "ELIMINAR" else { throw CuentaError.confirmationRejected }
     }
 
+    /// A fixed export in the server's format (BOM, `;`, CRLF): enough to see the share sheet.
+    func exportarMovimientos() async throws -> Data {
+        let text = "\u{FEFF}Fecha;Descripción;Monto;Bloque;Categoría;Origen;Ignorado\r\n"
+            + "2026-09-02;RESTAURANT LA PUNTA;-118500;Gustos;Restaurantes;Banco de Chile;No\r\n"
+        return Data(text.utf8)
+    }
+
     /// Three months: a normal one (a bucket without state), a quieter one, and one with no income.
     func periodos() async throws -> [Periodo] {
         ["2026-09", "2026-08", "2026-07"].compactMap(Periodo.init)
