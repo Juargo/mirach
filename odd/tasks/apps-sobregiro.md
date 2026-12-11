@@ -14,7 +14,7 @@ Branch `feat/apps-sobregiro`. Delivery: one PR to `main` (`single-pr`). Runners:
 
 ## Tasks
 
-- [x] T1 iOS: S2-S4, S6 — inline — RED (build: `Ingreso` has no member `sobregiro`), GREEN `MirachTests` 1054 passed — commit: below
+- [x] T1 iOS: S2-S4, S6 — inline — RED (build: `Ingreso` has no member `sobregiro`), GREEN `MirachTests` 1054 passed — commit: 79db4db4
 - [x] T2 Android: dropped by L3 (no endpoint it reads carries the flag, no income screen) — no commit
 - [ ] T3 Docs (done with T1), PR — inline
 
@@ -24,3 +24,4 @@ Branch `feat/apps-sobregiro`. Delivery: one PR to `main` (`single-pr`). Runners:
 - L2 (2026-12-11, user): "si, avanza con esa propuesta" to: iOS mark «Sobregiro» on income rows plus ignore action on an income; both apps map the flag and mark bucket rows defensively; Android income screen out of scope as a separate issue.
 - L3 (2026-12-11) Building T1 showed `BucketDetalleMesResponse` has no `sobregiro`: only `GET /api/buckets/{bucket}` (not used by the apps), the income list and the month list carry it. The grouped bucket detail reads only charges, so an overdraft credit can never appear there. The "defensive" bucket mark was dropped in both apps; Android, which reads only that endpoint and has no income screen, has nothing to show. S1-S3, S5 rewritten, T2 dropped.
 - L4 (2026-12-11) T1 done: iOS income rows show «Sobregiro» and muted amount; tapping an income opens a confirmation dialog with «Ignorar movimiento»/«Volver a contarlo» (`toggleIgnored(_:)` takes the income because the dialog clears `chosen` on close), notice strip with «Deshacer», reload of the list and the Resumen (`onChanged`). Docs: catalog flow and iOS README. Risk: none (only the income screen and its Resumen hook change).
+- L5 (2026-12-11) Commit 79db4db4 holds T1 and docs. Income UI tests (`testTappingTheIncomeCardOpensThatMonthsIncomes`, `testTheIncomesOpenForTheMonthTheSummaryWasOnAndTheSelectorReachesAnEmptyMonth`) pass with the tappable row. The separate issue for the Android income screen was not created: the repo has no YAML Issue Forms and the issue-creation skill forbids a Markdown body; duplicate search (open and closed) found none. Pending: the user's decision on that issue, push and PR.
