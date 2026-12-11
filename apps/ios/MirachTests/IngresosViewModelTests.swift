@@ -266,3 +266,113 @@ struct IngresosViewModelTests {
         #expect(viewModel.refreshNotice == nil)
     }
 }
+
+// MARK: ignore an income (MOV-04)
+
+@MainActor
+struct IngresosIgnoreTests {
+    private let sept = Periodo("2026-09")!
+
+    private func loaded(_ api: FakeMirachAPI, onChanged: @escaping @MainActor () -> Void = {}) async -> IngresosViewModel {
+        let viewModel = IngresosViewModel(api: api, periodo: sept, onChanged: onChanged)
+        await viewModel.load()
+        return viewModel
+    }
+
+    private var sueldo: Ingreso { SampleData.ingresosSeptiembre.transacciones[0] }
+
+    @Test func ignoringAnIncomeSendsTheFlagSaysSoOffersUndoAndReadsTheListAndResumenAgain() async {
+        let api = FakeMirachAPI()
+        var changes = 0
+        let viewModel = await loaded(api) { changes += 1 }
+
+        viewModel.choose(sueldo)
+        #expect(viewModel.chosen == sueldo)
+        await viewModel.toggleIgnored(sueldo)
+
+        #expect(api.ignorarCalls == [FakeMirachAPI.IgnorarCall(transaccionId: "i-1", ignorado: true)])
+        #expect(viewModel.chosen == nil)
+        #expect(viewModel.notice == .init(text: "Movimiento ignorado", undo: .init(transaccionId: "i-1", ignorado: false)))
+        #expect(api.ingresosCalls == [sept, sept])
+        #expect(changes == 1)
+    }
+
+    @Test func anIgnoredIncomeIsCountedAgainAndUndoSendsTheOppositeValue() async {
+        let api = FakeMirachAPI()
+        var changes = 0
+        let viewModel = await loaded(api) { changes += 1 }
+        var ignored = sueldo
+        ignored.ignorado = true
+
+        viewModel.choose(ignored)
+        await viewModel.toggleIgnored(ignored)
+        #expect(viewModel.notice?.text == "Movimiento contado de nuevo")
+
+        await viewModel.undo()
+
+        #expect(api.ignorarCalls == [
+            FakeMirachAPI.IgnorarCall(transaccionId: "i-1", ignorado: false), FakeMirachAPI.IgnorarCall(transaccionId: "i-1", ignorado: true),
+        ])
+        #expect(viewModel.notice == nil)
+        #expect(api.ingresosCalls.count == 3)
+        #expect(changes == 2)
+    }
+
+    @Test func aMovementThatNoLongerExistsSaysSoAndReadsTheListAgain() async {
+        let api = FakeMirachAPI()
+        api.setIgnorarResults([.failure(ReclasificarError.movementNotFound)])
+        let viewModel = await loaded(api)
+
+        viewModel.choose(sueldo)
+        await viewModel.toggleIgnored(sueldo)
+
+        #expect(viewModel.notice == .init(text: "Ese movimiento ya no existe.", undo: nil, isFailure: true))
+        #expect(viewModel.chosen == nil)
+        #expect(api.ingresosCalls == [sept, sept])
+    }
+
+    @Test func aNetworkFailureAndAnyOtherFailureSayTheirMessageAndChangeNothing() async {
+        let cases: [(any Error, String)] = [
+            (URLError(.notConnectedToInternet), "No pudimos actualizar el movimiento. Revisa tu conexión e inténtalo de nuevo."),
+            (APIError.badStatus(500), "No pudimos actualizar el movimiento. Inténtalo de nuevo."),
+        ]
+        for (error, message) in cases {
+            let api = FakeMirachAPI()
+            api.setIgnorarResults([.failure(error)])
+            var changes = 0
+            let viewModel = await loaded(api) { changes += 1 }
+
+            viewModel.choose(sueldo)
+            await viewModel.toggleIgnored(sueldo)
+
+            #expect(viewModel.notice == .init(text: message, undo: nil, isFailure: true))
+            #expect(api.ingresosCalls == [sept])
+            #expect(changes == 0)
+        }
+    }
+
+    @Test func anExpiredSessionShowsNoNotice() async {
+        let api = FakeMirachAPI()
+        api.setIgnorarResults([.failure(APIError.sessionExpired)])
+        let viewModel = await loaded(api)
+
+        viewModel.choose(sueldo)
+        await viewModel.toggleIgnored(sueldo)
+
+        #expect(viewModel.notice == nil)
+    }
+
+    @Test func aFailedUndoSaysSoAndKeepsTheList() async {
+        let api = FakeMirachAPI()
+        api.setIgnorarResults([.success(true), .failure(URLError(.timedOut))])
+        let viewModel = await loaded(api)
+
+        viewModel.choose(sueldo)
+        await viewModel.toggleIgnored(sueldo)
+        await viewModel.undo()
+
+        #expect(viewModel.notice == .init(
+            text: "No pudimos deshacer el movimiento. Revisa tu conexión e inténtalo de nuevo.", undo: nil, isFailure: true
+        ))
+    }
+}

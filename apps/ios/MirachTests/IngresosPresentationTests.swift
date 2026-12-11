@@ -27,6 +27,18 @@ struct IngresosPresentationTests {
             == "SUELDO EMPRESA. Ingreso de $1.650.000. 3 oct. Banco de Chile. ignorado, no cuenta en los totales")
     }
 
+    @Test func anOverdraftCreditSaysItDoesNotCountInTheTotals() {
+        var income = SampleData.ingresosSeptiembre.transacciones[0]
+        income.sobregiro = true
+        #expect(IngresosPresentation.rowLabel(income)
+            == "SUELDO EMPRESA. Ingreso de $1.650.000. 3 oct. Banco de Chile. sobregiro, no cuenta en los totales")
+        income.ignorado = true
+        #expect(IngresosPresentation.rowLabel(income).hasSuffix(
+            ". ignorado, no cuenta en los totales. sobregiro, no cuenta en los totales"
+        ))
+        #expect(IngresosPresentation.overdraftMark == "Sobregiro")
+    }
+
     @Test func theHeaderReadsTotalAndCount() {
         #expect(IngresosPresentation.headerLabel(SampleData.ingresosSeptiembre) == "Ingreso. Ingreso de $1.720.000. 2 movimientos")
     }
