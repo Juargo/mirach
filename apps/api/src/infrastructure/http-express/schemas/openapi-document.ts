@@ -2141,6 +2141,29 @@ const registrarMovimientoManualResponseSchema = z
  * Business rules (fecha ≤ today, monto overflow, catalog membership) are
  * domain-layer concerns — not transport shape (layer-honesty gate, D-12).
  */
+/**
+ * 400 body of `POST /api/movimientos` (#157, MOV-02): one stable `code` per
+ * cause so the apps can mark the field that failed. `code` is an open string,
+ * like `CatalogoErrorResponse`, so a new cause is additive for clients.
+ */
+const movimientoManualErrorResponseSchema = z
+  .object({
+    message: z.string(),
+    code: z.string().meta({
+      description:
+        'BODY_INVALIDO (shape: stray or missing fields, monto as a JSON number, fecha not YYYY-MM-DD); ' +
+        'FECHA_FUTURA; DESCRIPCION_VACIA; DESCRIPCION_LARGA; MONTO_INVALIDO; MONTO_OVERFLOW; SIN_MONTOS; ' +
+        'MONTO_NEGATIVO; CARGO_Y_ABONO (unreachable, kept for exhaustiveness); ' +
+        "CATEGORIA_FUERA_DE_CATALOGO (categoriaId is not in the caller's catalog); " +
+        'BUCKET_CATEGORIA_NO_CONCUERDA (the category belongs to another bucket).',
+    }),
+  })
+  .meta({
+    id: 'MovimientoManualErrorResponse',
+    description:
+      'Error body of POST /api/movimientos 400. `message` is a fixed text with no amounts or ids (ADR-013).',
+  });
+
 const registrarMovimientoManualOperation: ZodOpenApiOperationObject = {
   summary: 'Register a manual movement (type-first: Ingreso or Gasto)',
   description:
@@ -2180,7 +2203,11 @@ const registrarMovimientoManualOperation: ZodOpenApiOperationObject = {
         'monto as JSON number, wrong fecha format) OR domain validation failure ' +
         '(MovimientoManualInvalidoError: FECHA_FUTURA, DESCRIPCION_VACIA/LARGA, MONTO_INVALIDO/OVERFLOW, ' +
         'SIN_MONTOS, MONTO_NEGATIVO) OR catalog cascade failure (CategoriaFueraDeCatalogoError, ' +
-        'BucketCategoriaNoConcuerdaError). Amounts are scrubbed from every error message (ADR-013).',
+        'BucketCategoriaNoConcuerdaError). Amounts are scrubbed from every error message (ADR-013). ' +
+        'Every 400 carries a stable `code` naming the cause (#157).',
+      content: {
+        'application/json': { schema: movimientoManualErrorResponseSchema },
+      },
     },
     '500': {
       description:

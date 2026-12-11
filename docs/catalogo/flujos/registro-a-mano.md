@@ -25,14 +25,14 @@ Agregar un gasto o un ingreso que no viene en una cartola, por ejemplo un pago e
 
 | Acción | Endpoint | Cuerpo | Éxito | Fallo |
 |---|---|---|---|---|
-| Guardar un gasto | `POST /api/movimientos` | `{"tipo": "Gasto", "fecha": "AAAA-MM-DD", "descripcion", "monto": "<entero en texto>", "bucket": "Necesidades"\|"Deseos"\|"Ahorro", "categoriaId"}`. `monto` va como texto, nunca como número JSON | 201: vuelve al Inicio y anuncia «Movimiento guardado» | 400 **sin `code`**, solo `{message}` (fecha futura, descripción vacía o larga, monto inválido, categoría fuera del catálogo o que no concuerda con el bloque): se muestra el `message` sin borrar lo escrito y, si el error es de catálogo, se recarga el catálogo (brecha 21); 500 reintentable |
+| Guardar un gasto | `POST /api/movimientos` | `{"tipo": "Gasto", "fecha": "AAAA-MM-DD", "descripcion", "monto": "<entero en texto>", "bucket": "Necesidades"\|"Deseos"\|"Ahorro", "categoriaId"}`. `monto` va como texto, nunca como número JSON | 201: vuelve al Inicio y anuncia «Movimiento guardado» | 400 `{message, code}` (#157), sin borrar lo escrito: `FECHA_FUTURA` marca la fecha; `DESCRIPCION_VACIA` y `DESCRIPCION_LARGA`, la descripción; `MONTO_INVALIDO`, `MONTO_OVERFLOW`, `SIN_MONTOS` y `MONTO_NEGATIVO`, el monto; `CATEGORIA_FUERA_DE_CATALOGO` y `BUCKET_CATEGORIA_NO_CONCUERDA`, la categoría, y recargan el catálogo; `BODY_INVALIDO` es un cuerpo mal formado (error de la app). 500 reintentable |
 | Guardar un ingreso | `POST /api/movimientos` | `{"tipo": "Ingreso", "fecha", "descripcion", "monto"}`, sin `bucket` ni `categoriaId` (con ellos responde 400) | 201 igual que el gasto; el ingreso suma a los ingresos del mes | Igual que el gasto |
 | Borrar un movimiento manual | `DELETE /api/movimientos/{id}` | — | 204: vuelve a la lista y anuncia «Movimiento eliminado» | 404: el movimiento ya no existe, no es de la cuenta o vino de una cartola (anti-enumeración): se quita de la lista |
 
 Reglas de contrato:
 
 - El resumen (43) se muestra siempre antes de llamar al API; el envío ocurre al confirmar.
-- La fecha, el monto y la descripción se validan en el servidor. Mientras el 400 no traiga `code` (brecha 21), la app marca el campo con validación de formulario propia (obligatorios y fecha no futura, pantalla 42) antes de enviar; el 400 sigue cubierto.
+- La fecha, el monto y la descripción se validan en el servidor, y el `code` del 400 dice qué campo marcar (pantalla 42). La app puede validar antes de enviar (obligatorios y fecha no futura), pero el servidor decide.
 - Un doble toque no debe crear dos movimientos: el botón se deshabilita mientras responde. El contrato todavía no expone `Idempotency-Key` (ADR-005 §6 lo prevé).
 - Solo los movimientos con `origen` «Manual» se pueden borrar; los de una cartola se corrigen borrando la importación completa ([Importaciones](importaciones-y-cuenta.md)). No hay edición: corregir es borrar y registrar de nuevo (MOV-10).
 
@@ -47,10 +47,6 @@ Reglas de contrato:
 
 - Entrada: «+ Agregar transacción» → 06 → registrar a mano.
 - Salida: [Inicio](inicio-y-movimientos.md) al guardar; el detalle (44) se abre desde la lista de [Movimientos](inicio-y-movimientos.md).
-
-## Pendiente en el API
-
-- Brecha 21 (#157): el 400 de `POST /api/movimientos` no trae `code`, así que la app no puede marcar el campo que falló a partir de la respuesta.
 
 ## Notas por plataforma
 

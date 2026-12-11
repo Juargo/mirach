@@ -1046,6 +1046,23 @@
         ],
         "type": "object"
       },
+      "MovimientoManualErrorResponse": {
+        "description": "Error body of POST /api/movimientos 400. `message` is a fixed text with no amounts or ids (ADR-013).",
+        "properties": {
+          "code": {
+            "description": "BODY_INVALIDO (shape: stray or missing fields, monto as a JSON number, fecha not YYYY-MM-DD); FECHA_FUTURA; DESCRIPCION_VACIA; DESCRIPCION_LARGA; MONTO_INVALIDO; MONTO_OVERFLOW; SIN_MONTOS; MONTO_NEGATIVO; CARGO_Y_ABONO (unreachable, kept for exhaustiveness); CATEGORIA_FUERA_DE_CATALOGO (categoriaId is not in the caller's catalog); BUCKET_CATEGORIA_NO_CONCUERDA (the category belongs to another bucket).",
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "code"
+        ],
+        "type": "object"
+      },
       "MovimientosMesResponse": {
         "description": "GET /api/movimientos — monthly transaction list (US-014).",
         "properties": {
@@ -4523,7 +4540,14 @@
             "description": "Movement registered. Response carries id, fecha (ISO), descripcion (plaintext), cargo/abono (BigInt-safe strings), bucket, categoriaId, and origen=\"Manual\" (D-08/D-12). No DB read-back — values sourced from the in-memory VO."
           },
           "400": {
-            "description": "Shape mismatch (Zod: stray fields on Ingreso, missing bucket/categoriaId on Gasto, monto as JSON number, wrong fecha format) OR domain validation failure (MovimientoManualInvalidoError: FECHA_FUTURA, DESCRIPCION_VACIA/LARGA, MONTO_INVALIDO/OVERFLOW, SIN_MONTOS, MONTO_NEGATIVO) OR catalog cascade failure (CategoriaFueraDeCatalogoError, BucketCategoriaNoConcuerdaError). Amounts are scrubbed from every error message (ADR-013)."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovimientoManualErrorResponse"
+                }
+              }
+            },
+            "description": "Shape mismatch (Zod: stray fields on Ingreso, missing bucket/categoriaId on Gasto, monto as JSON number, wrong fecha format) OR domain validation failure (MovimientoManualInvalidoError: FECHA_FUTURA, DESCRIPCION_VACIA/LARGA, MONTO_INVALIDO/OVERFLOW, SIN_MONTOS, MONTO_NEGATIVO) OR catalog cascade failure (CategoriaFueraDeCatalogoError, BucketCategoriaNoConcuerdaError). Amounts are scrubbed from every error message (ADR-013). Every 400 carries a stable `code` naming the cause (#157)."
           },
           "401": {
             "content": {
