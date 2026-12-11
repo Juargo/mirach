@@ -30,7 +30,7 @@ Cerrar sesión y cerrar sesión en todos los dispositivos están en Ajustes (14)
 |---|---|---|---|---|
 | Ver importaciones | `GET /api/ingestas` | — | Lista con `banco` («Banco no identificado» si es `null`), `nombreArchivo`, `fecha`, `totalTransacciones`, `estado` (`PROCESADA` o `FALLIDA`, con texto y marca) y `motivoFallo` | Error con reintento |
 | Eliminar una importación | `DELETE /api/ingestas/{id}` | — | 204: la fila desaparece, se anuncia y se recarga la lista; el Inicio se recarga al volver. Los movimientos manuales no se tocan | 404 ya no existe: se quita de la lista; otro fallo: «No se pudo eliminar la importación» y la fila vuelve a estar disponible |
-| Exportar mis datos | Pendiente en las apps (#144) | `GET /api/movimientos/exportar` | Un archivo CSV con todos los movimientos del usuario, en todos los planes y sin la ventana del plan gratis: UTF-8 con BOM, separador `;`, columnas `Fecha;Descripción;Monto;Bloque;Categoría;Origen;Ignorado`, monto entero con signo (gasto negativo) y nombre `mirach-movimientos-AAAA-MM-DD.csv` | 401 por el relé único; 500 genérico |
+| Exportar mis datos | Fila «Exportar mis datos» en Perfil, sobre «Eliminar cuenta» | `GET /api/movimientos/exportar` | Un archivo CSV con todos los movimientos del usuario, en todos los planes y sin la ventana del plan gratis: UTF-8 con BOM, separador `;`, columnas `Fecha;Descripción;Monto;Bloque;Categoría;Origen;Ignorado`, monto entero con signo (gasto negativo) y nombre `mirach-movimientos-AAAA-MM-DD.csv`. La app lo guarda tal cual en un archivo temporal y abre la hoja de compartir del sistema; mientras descarga, la fila muestra un indicador y queda deshabilitada | Sin red: «No pudimos exportar tus datos. Revisa tu conexión e inténtalo de nuevo.»; otro: «No pudimos exportar tus datos. Inténtalo de nuevo.»; 401 por el relé único |
 | Cerrar sesión | `POST /api/auth/logout` | — | 204: se borra el token y se abre la bienvenida | El token se borra localmente aunque la llamada falle; no hay error visible |
 | Cerrar sesión en todos los dispositivos | Pendiente (brecha 18) | — | — | — |
 | Eliminar la cuenta | `DELETE /api/cuenta` | `{"confirmacion": "ELIMINAR"}` | 204: se borra todo lo local y se muestra la pantalla 36 | 400 `CONFIRMACION_INVALIDA`: no se borró nada (copia propia, brecha 7); 401: se lleva a la bienvenida sin confirmar el borrado; red o 5xx: «No se pudo eliminar la cuenta» con reintento, y nada se da por borrado |
@@ -51,10 +51,6 @@ Reglas de contrato:
 
 - Entrada: Ajustes (14).
 - Salida: [Subir una cartola](subir-cartola.md) desde el historial vacío; la [bienvenida](primer-uso.md) tras cerrar sesión o eliminar la cuenta.
-
-## Pendiente en las apps
-
-- Exportar mis datos (33, #144): descargar el CSV de `GET /api/movimientos/exportar` y ofrecerlo con la hoja de compartir del sistema.
 
 ## Pendiente en el API
 
