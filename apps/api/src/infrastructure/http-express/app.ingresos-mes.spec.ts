@@ -46,6 +46,7 @@ const INGRESOS_MES_OK: ObtenerIngresosMesResult = {
       origen: 'BCI',
       monto: 1_500_000n,
       ignorado: false,
+      sobregiro: false,
     },
     {
       id: 'tx-b',
@@ -54,6 +55,7 @@ const INGRESOS_MES_OK: ObtenerIngresosMesResult = {
       origen: 'BancoEstado',
       monto: 900_000n,
       ignorado: false,
+      sobregiro: false,
     },
     {
       id: 'tx-c',
@@ -62,6 +64,7 @@ const INGRESOS_MES_OK: ObtenerIngresosMesResult = {
       origen: 'Santander',
       monto: 600_000n,
       ignorado: false,
+      sobregiro: false,
     },
   ],
 };
@@ -88,6 +91,7 @@ function fakeReader(
         numeroCuenta: 'ACC-1',
         categoria: null,
         ignorado: false,
+        sobregiro: false,
       })),
     ),
   };
@@ -208,6 +212,7 @@ describe('GET /api/ingresos/mes — cadena de auth + aislamiento (US-052)', () =
         origen: 'BCI',
         monto: '1500000',
         ignorado: false,
+        sobregiro: false,
       },
       {
         id: 'tx-b',
@@ -216,6 +221,7 @@ describe('GET /api/ingresos/mes — cadena de auth + aislamiento (US-052)', () =
         origen: 'BancoEstado',
         monto: '900000',
         ignorado: false,
+        sobregiro: false,
       },
       {
         id: 'tx-c',
@@ -224,6 +230,7 @@ describe('GET /api/ingresos/mes — cadena de auth + aislamiento (US-052)', () =
         origen: 'Santander',
         monto: '600000',
         ignorado: false,
+        sobregiro: false,
       },
     ]);
   });

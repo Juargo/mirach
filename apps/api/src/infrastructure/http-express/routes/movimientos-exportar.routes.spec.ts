@@ -22,6 +22,7 @@ const FILA: MovimientoMesRow = {
   bucket: Bucket.Necesidades,
   categoria: { id: 'cat-1', nombre: 'Supermercado' },
   ignorado: false,
+  sobregiro: false,
 };
 
 function probeApp(
@@ -60,8 +61,8 @@ describe('GET /api/movimientos/exportar (PRI-04)', () => {
       'attachment; filename="mirach-movimientos-2026-12-10.csv"',
     );
     expect(res.body).toBe(
-      '﻿Fecha;Descripción;Monto;Bloque;Categoría;Origen;Ignorado\r\n' +
-        '2026-03-05;Supermercado Lider;-45990;Necesidades;Supermercado;Banco de Chile;No\r\n',
+      '﻿Fecha;Descripción;Monto;Bloque;Categoría;Origen;Ignorado;Sobregiro\r\n' +
+        '2026-03-05;Supermercado Lider;-45990;Necesidades;Supermercado;Banco de Chile;No;No\r\n',
     );
     expect(execute).toHaveBeenCalledWith({ userId: 'user-x' });
   });

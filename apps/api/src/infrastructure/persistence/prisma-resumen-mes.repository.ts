@@ -43,6 +43,7 @@ export class PrismaResumenMesRepository implements IResumenMesReader {
       account: { userId }, // USER ISOLATION — structural
       ...filtroFechaPeriodo(periodo), // half-open [desde, hasta), income window (#111)
       ignorado: false, // MOV-04: an ignored movement counts in no total, income included
+      sobregiro: false, // rule 15: an overdraft credit is debt, not income
     };
 
     // Two aggregations: `cargo: { gt: 0n }` is added ONLY to the count

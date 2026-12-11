@@ -43,6 +43,11 @@ const transaccionIngresoMesSchema = z
       .describe(
         'MOV-04: an ignored movement is listed with this mark but left out of every total.',
       ),
+    sobregiro: z
+      .boolean()
+      .describe(
+        'Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but left out of every total.',
+      ),
   })
   .strict();
 

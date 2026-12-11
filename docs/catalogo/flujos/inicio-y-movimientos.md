@@ -84,10 +84,7 @@ Reglas de contrato:
 
 - Ignorar un ingreso desde su detalle: hoy iOS solo muestra la marca en los ingresos ignorados y Android no tiene detalle de ingresos.
 - Mostrar la cantidad de movimientos en «Desconocido» del mes (`cantidadDesconocido`, MOV-05); el dato ya está en `GET /api/resumen/lectura`, falta definir dónde va.
-
-## Pendiente en el API
-
-- Brecha 14 (#142): sobregiros marcados y fuera del cálculo (pantalla 47).
+- Marcar los sobregiros en Movimientos y en los ingresos (pantalla 47, #139). El API ya los deja fuera de los totales y los entrega con `sobregiro: true` (regla 15).
 
 ## Notas por plataforma
 

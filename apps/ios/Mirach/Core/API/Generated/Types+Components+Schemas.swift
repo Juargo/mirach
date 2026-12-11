@@ -1035,6 +1035,10 @@ extension Components {
                 internal var ignorado: Swift.Bool
                 /// - Remark: Generated from `#/components/schemas/DetalleBucketResponse/transaccionesPayload/numeroCuenta`.
                 internal var numeroCuenta: Swift.String
+                /// Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but counts in no total or percentage.
+                ///
+                /// - Remark: Generated from `#/components/schemas/DetalleBucketResponse/transaccionesPayload/sobregiro`.
+                internal var sobregiro: Swift.Bool
                 /// - Remark: Generated from `#/components/schemas/DetalleBucketResponse/transaccionesPayload/tipoCuenta`.
                 internal var tipoCuenta: Swift.String
                 /// Creates a new `transaccionesPayloadPayload`.
@@ -1049,6 +1053,7 @@ extension Components {
                 ///   - id:
                 ///   - ignorado: MOV-04: an ignored movement is listed with this mark but counts in no total or percentage.
                 ///   - numeroCuenta:
+                ///   - sobregiro: Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but counts in no total or percentage.
                 ///   - tipoCuenta:
                 internal init(
                     abono: Swift.String,
@@ -1060,6 +1065,7 @@ extension Components {
                     id: Swift.String,
                     ignorado: Swift.Bool,
                     numeroCuenta: Swift.String,
+                    sobregiro: Swift.Bool,
                     tipoCuenta: Swift.String
                 ) {
                     self.abono = abono
@@ -1071,6 +1077,7 @@ extension Components {
                     self.id = id
                     self.ignorado = ignorado
                     self.numeroCuenta = numeroCuenta
+                    self.sobregiro = sobregiro
                     self.tipoCuenta = tipoCuenta
                 }
                 internal enum CodingKeys: String, CodingKey {
@@ -1083,6 +1090,7 @@ extension Components {
                     case id
                     case ignorado
                     case numeroCuenta
+                    case sobregiro
                     case tipoCuenta
                 }
             }
@@ -1457,6 +1465,10 @@ extension Components {
                 ///
                 /// - Remark: Generated from `#/components/schemas/IngresosMesResponse/transaccionesPayload/origen`.
                 internal var origen: Swift.String
+                /// Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but left out of every total.
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngresosMesResponse/transaccionesPayload/sobregiro`.
+                internal var sobregiro: Swift.Bool
                 /// Creates a new `transaccionesPayloadPayload`.
                 ///
                 /// - Parameters:
@@ -1466,13 +1478,15 @@ extension Components {
                 ///   - ignorado: MOV-04: an ignored movement is listed with this mark but left out of every total.
                 ///   - monto: BigInt-safe decimal string amount (never a JSON number).
                 ///   - origen: Bank name verbatim ('BCI', 'BancoEstado', ...) or 'Manual' fallback (MID-02 / CA-02).
+                ///   - sobregiro: Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but left out of every total.
                 internal init(
                     descripcion: Swift.String,
                     fecha: Swift.String,
                     id: Swift.String,
                     ignorado: Swift.Bool,
                     monto: Swift.String,
-                    origen: Swift.String
+                    origen: Swift.String,
+                    sobregiro: Swift.Bool
                 ) {
                     self.descripcion = descripcion
                     self.fecha = fecha
@@ -1480,6 +1494,7 @@ extension Components {
                     self.ignorado = ignorado
                     self.monto = monto
                     self.origen = origen
+                    self.sobregiro = sobregiro
                 }
                 internal enum CodingKeys: String, CodingKey {
                     case descripcion
@@ -1488,6 +1503,7 @@ extension Components {
                     case ignorado
                     case monto
                     case origen
+                    case sobregiro
                 }
             }
             /// Complete list — never truncated or paged (MID-01).
@@ -1685,6 +1701,10 @@ extension Components {
                 internal var ignorado: Swift.Bool
                 /// - Remark: Generated from `#/components/schemas/MovimientosMesResponse/transaccionesPayload/numeroCuenta`.
                 internal var numeroCuenta: Swift.String
+                /// Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but counts in no total or percentage.
+                ///
+                /// - Remark: Generated from `#/components/schemas/MovimientosMesResponse/transaccionesPayload/sobregiro`.
+                internal var sobregiro: Swift.Bool
                 /// - Remark: Generated from `#/components/schemas/MovimientosMesResponse/transaccionesPayload/tipoCuenta`.
                 internal var tipoCuenta: Swift.String
                 /// Creates a new `transaccionesPayloadPayload`.
@@ -1700,6 +1720,7 @@ extension Components {
                 ///   - id:
                 ///   - ignorado: MOV-04: an ignored movement is listed with this mark but counts in no total or percentage.
                 ///   - numeroCuenta:
+                ///   - sobregiro: Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but counts in no total or percentage.
                 ///   - tipoCuenta:
                 internal init(
                     abono: Swift.String,
@@ -1712,6 +1733,7 @@ extension Components {
                     id: Swift.String,
                     ignorado: Swift.Bool,
                     numeroCuenta: Swift.String,
+                    sobregiro: Swift.Bool,
                     tipoCuenta: Swift.String
                 ) {
                     self.abono = abono
@@ -1724,6 +1746,7 @@ extension Components {
                     self.id = id
                     self.ignorado = ignorado
                     self.numeroCuenta = numeroCuenta
+                    self.sobregiro = sobregiro
                     self.tipoCuenta = tipoCuenta
                 }
                 internal enum CodingKeys: String, CodingKey {
@@ -1737,6 +1760,7 @@ extension Components {
                     case id
                     case ignorado
                     case numeroCuenta
+                    case sobregiro
                     case tipoCuenta
                 }
             }

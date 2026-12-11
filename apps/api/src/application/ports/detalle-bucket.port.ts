@@ -38,6 +38,8 @@ export interface DetalleBucketRow {
   } | null;
   /** MOV-04: shown with a mark, but counts in no total or percentage. */
   readonly ignorado: boolean;
+  /** Rule 15: an overdraft credit, shown with a mark; counts in no total. */
+  readonly sobregiro: boolean;
 }
 
 /**

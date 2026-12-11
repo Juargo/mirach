@@ -29,6 +29,8 @@ export interface MovimientoMesItemDto {
   categoria: { id: string; nombre: string } | null;
   /** MOV-04: shown with a mark, counts in no total. */
   ignorado: boolean;
+  /** Rule 15: an overdraft credit, shown with a mark, counts in no total. */
+  sobregiro: boolean;
 }
 
 /**
@@ -66,6 +68,7 @@ export function aMovimientosMesDto(
       bucket: tx.bucket,
       categoria: tx.categoria,
       ignorado: tx.ignorado,
+      sobregiro: tx.sobregiro,
     })),
   };
 }

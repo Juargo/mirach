@@ -214,9 +214,9 @@ describe('PrismaMovimientosMesRepository.findTodos (integration — real dev DB)
     const csv = aCsvMovimientos(await repo.findTodos(TEST_USER_ID_A));
 
     expect(csv).toBe(
-      '﻿Fecha;Descripción;Monto;Bloque;Categoría;Origen;Ignorado\r\n' +
-        `2020-01-10;"'=Compra ""antigua""; feria";-45990;Necesidades;Supermercado;BCI;No\r\n` +
-        '2026-07-15;Sueldo julio;1850000;Ingreso;;BCI;Sí\r\n',
+      '﻿Fecha;Descripción;Monto;Bloque;Categoría;Origen;Ignorado;Sobregiro\r\n' +
+        `2020-01-10;"'=Compra ""antigua""; feria";-45990;Necesidades;Supermercado;BCI;No;No\r\n` +
+        '2026-07-15;Sueldo julio;1850000;Ingreso;;BCI;Sí;No\r\n',
     );
     expect(csv).not.toContain(`bci-a-${RUN_ID}`);
   });

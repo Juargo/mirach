@@ -675,6 +675,10 @@
                 "numeroCuenta": {
                   "type": "string"
                 },
+                "sobregiro": {
+                  "description": "Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but counts in no total or percentage.",
+                  "type": "boolean"
+                },
                 "tipoCuenta": {
                   "type": "string"
                 }
@@ -689,7 +693,8 @@
                 "tipoCuenta",
                 "numeroCuenta",
                 "categoria",
-                "ignorado"
+                "ignorado",
+                "sobregiro"
               ],
               "type": "object"
             },
@@ -958,6 +963,10 @@
                 "origen": {
                   "description": "Bank name verbatim ('BCI', 'BancoEstado', ...) or 'Manual' fallback (MID-02 / CA-02).",
                   "type": "string"
+                },
+                "sobregiro": {
+                  "description": "Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but left out of every total.",
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -966,7 +975,8 @@
                 "descripcion",
                 "origen",
                 "monto",
-                "ignorado"
+                "ignorado",
+                "sobregiro"
               ],
               "type": "object"
             },
@@ -1100,6 +1110,10 @@
                 "numeroCuenta": {
                   "type": "string"
                 },
+                "sobregiro": {
+                  "description": "Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but counts in no total or percentage.",
+                  "type": "boolean"
+                },
                 "tipoCuenta": {
                   "type": "string"
                 }
@@ -1115,7 +1129,8 @@
                 "numeroCuenta",
                 "bucket",
                 "categoria",
-                "ignorado"
+                "ignorado",
+                "sobregiro"
               ],
               "type": "object"
             },

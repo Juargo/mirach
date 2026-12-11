@@ -105,6 +105,48 @@ describe('Transaccion (VO)', () => {
     });
   });
 
+  describe('esSobregiro — regla 15 (abono automático de la línea de crédito)', () => {
+    it('un abono cuya glosa dice "sobregiro" es un sobregiro', () => {
+      expect(
+        Transaccion.esSobregiro('ABONO SOBREGIRO CTA CTE', 0n, 50_000n),
+      ).toBe(true);
+    });
+
+    it('un abono cuya glosa dice "línea de crédito" es un sobregiro, sin importar mayúsculas ni tildes', () => {
+      expect(
+        Transaccion.esSobregiro('Traspaso desde Línea de Crédito', 0n, 50_000n),
+      ).toBe(true);
+      expect(
+        Transaccion.esSobregiro('TRASPASO DESDE LINEA DE CREDITO', 0n, 50_000n),
+      ).toBe(true);
+    });
+
+    it('un cargo con la misma glosa NO es un sobregiro: el pago y la comisión siguen siendo Pago de deudas', () => {
+      expect(
+        Transaccion.esSobregiro('COMISION LINEA DE SOBREGIRO', 4_500n, 0n),
+      ).toBe(false);
+      expect(
+        Transaccion.esSobregiro('PAGO LINEA DE CREDITO', 50_000n, 0n),
+      ).toBe(false);
+    });
+
+    it('un abono con otra glosa NO es un sobregiro', () => {
+      expect(
+        Transaccion.esSobregiro('REMUNERACION EMPRESA SPA', 0n, 1_500_000n),
+      ).toBe(false);
+    });
+
+    it('el método de instancia delega en la regla estática', () => {
+      const tx = Transaccion.crear({
+        fecha,
+        descripcion: 'Abono Sobregiro',
+        cargo: 0n,
+        abono: 10_000n,
+      }).getValue();
+      expect(tx.esSobregiro()).toBe(true);
+    });
+  });
+
   describe('seguridad del error', () => {
     it('el mensaje del error NO expone el monto crudo (dato sensible)', () => {
       const r = Transaccion.crear({

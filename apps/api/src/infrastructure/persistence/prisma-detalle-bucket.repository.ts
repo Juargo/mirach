@@ -88,6 +88,7 @@ export class PrismaDetalleBucketRepository implements IDetalleBucketReader {
         abono: true,
         bucketId: true, // needed to distinguish null-fold rows from real Deseos rows
         ignorado: true, // MOV-04: listed with a mark, left out of totals by the use cases
+        sobregiro: true, // rule 15: listed with a mark
         categoria: { select: { id: true, nombre: true, icono: true } },
         account: {
           select: {
@@ -134,6 +135,7 @@ export class PrismaDetalleBucketRepository implements IDetalleBucketReader {
         abono: row.abono,
         categoria,
         ignorado: row.ignorado,
+        sobregiro: row.sobregiro,
         banco: row.account.banco,
         tipoCuenta: row.account.tipoCuenta,
         numeroCuenta: this.crypto.decrypt(row.account.numeroCuenta),

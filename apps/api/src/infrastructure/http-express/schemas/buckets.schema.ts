@@ -60,6 +60,11 @@ const bucketTransaccionSchema = z.object({
     .describe(
       'MOV-04: an ignored movement is listed with this mark but counts in no total or percentage.',
     ),
+  sobregiro: z
+    .boolean()
+    .describe(
+      'Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but counts in no total or percentage.',
+    ),
 });
 
 /**

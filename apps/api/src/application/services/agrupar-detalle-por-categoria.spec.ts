@@ -28,6 +28,7 @@ const makeRow = (
   numeroCuenta: '12345678',
   categoria: null,
   ignorado: false,
+  sobregiro: false,
   ...overrides,
 });
 

@@ -339,6 +339,9 @@ model Transaccion {
   // MOV-04: an ignored movement stays visible with a mark but counts in no
   // total or percentage (PATCH /api/transacciones/{id}/ignorado).
   ignorado    Boolean            @default(false)
+  // Rule 15 (CLA-04): an automatic credit from the overdraft line. Set once
+  // when an imported movement is persisted; it counts in no total.
+  sobregiro   Boolean            @default(false)
   creadoEn    DateTime           @default(now())
 
   // US-005: acota la lectura de detección de duplicados por (accountId,

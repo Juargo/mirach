@@ -17,6 +17,7 @@ const makeRow = (
   categoria: null,
   ...overrides,
   ignorado: false,
+  sobregiro: false,
 });
 
 describe('aDetalleBucketDto', () => {
