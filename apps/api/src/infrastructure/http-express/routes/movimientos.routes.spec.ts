@@ -148,6 +148,43 @@ describe('registrarMovimientoManual — POST /api/movimientos', () => {
       expect(JSON.stringify(res.body)).not.toContain('99999');
     });
 
+    it.each([
+      'FECHA_FUTURA',
+      'DESCRIPCION_VACIA',
+      'DESCRIPCION_LARGA',
+      'MONTO_INVALIDO',
+      'MONTO_OVERFLOW',
+      'SIN_MONTOS',
+      'MONTO_NEGATIVO',
+      'CARGO_Y_ABONO',
+    ] as const)(
+      '400 on MovimientoManualInvalidoError(%s) carries that code',
+      async (code) => {
+        const uc: RegistrarDoble = {
+          execute: vi
+            .fn()
+            .mockResolvedValue(
+              Result.fail(new MovimientoManualInvalidoError(code)),
+            ),
+        };
+        const res = await request(probePostApp(uc))
+          .post('/api/movimientos')
+          .send({
+            tipo: 'Ingreso',
+            fecha: '2026-08-10',
+            descripcion: 'Sueldo',
+            monto: '45000',
+          });
+
+        expect(res.status).toBe(400);
+        expect(res.body).toEqual({
+          message:
+            'El movimiento manual no es válido; verifica los datos ingresados.',
+          code,
+        });
+      },
+    );
+
     it('400 on CategoriaFueraDeCatalogoError — response body contains no categoriaId', async () => {
       const uc: RegistrarDoble = {
         execute: vi
@@ -170,6 +207,7 @@ describe('registrarMovimientoManual — POST /api/movimientos', () => {
       expect(res.status).toBe(400);
       // The categoriaId must NOT appear in the error response body (ADR-013)
       expect(JSON.stringify(res.body)).not.toContain('cat-otro-usuario');
+      expect(res.body.code).toBe('CATEGORIA_FUERA_DE_CATALOGO');
     });
 
     it('400 on BucketCategoriaNoConcuerdaError — response body carries no raw fields', async () => {
@@ -197,6 +235,7 @@ describe('registrarMovimientoManual — POST /api/movimientos', () => {
       // Neither the categoriaId nor the monto must appear in the error response (ADR-013 scrub)
       expect(JSON.stringify(res.body)).not.toContain('cat-1');
       expect(JSON.stringify(res.body)).not.toContain('12990');
+      expect(res.body.code).toBe('BUCKET_CATEGORIA_NO_CONCUERDA');
     });
   });
 
@@ -236,6 +275,10 @@ describe('registrarMovimientoManual — POST /api/movimientos', () => {
         });
 
       expect(res.status).toBe(400);
+      expect(res.body).toEqual({
+        message: 'Cuerpo de la petición inválido.',
+        code: 'BODY_INVALIDO',
+      });
       expect(uc.execute).not.toHaveBeenCalled();
     });
   });
