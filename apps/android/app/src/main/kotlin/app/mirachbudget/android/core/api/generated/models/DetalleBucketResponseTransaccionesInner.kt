@@ -41,6 +41,7 @@ import kotlinx.serialization.Contextual
  * @param id 
  * @param ignorado MOV-04: an ignored movement is listed with this mark but counts in no total or percentage.
  * @param numeroCuenta 
+ * @param sobregiro Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but counts in no total or percentage.
  * @param tipoCuenta 
  */
 @Serializable
@@ -77,6 +78,10 @@ data class DetalleBucketResponseTransaccionesInner (
 
     @SerialName(value = "numeroCuenta")
     val numeroCuenta: kotlin.String,
+
+    /* Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but counts in no total or percentage. */
+    @SerialName(value = "sobregiro")
+    val sobregiro: kotlin.Boolean,
 
     @SerialName(value = "tipoCuenta")
     val tipoCuenta: kotlin.String

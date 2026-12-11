@@ -37,6 +37,7 @@ import kotlinx.serialization.Contextual
  * @param ignorado MOV-04: an ignored movement is listed with this mark but left out of every total.
  * @param monto BigInt-safe decimal string amount (never a JSON number).
  * @param origen Bank name verbatim ('BCI', 'BancoEstado', ...) or 'Manual' fallback (MID-02 / CA-02).
+ * @param sobregiro Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but left out of every total.
  */
 @Serializable
 
@@ -62,7 +63,11 @@ data class IngresosMesResponseTransaccionesInner (
 
     /* Bank name verbatim ('BCI', 'BancoEstado', ...) or 'Manual' fallback (MID-02 / CA-02). */
     @SerialName(value = "origen")
-    val origen: kotlin.String
+    val origen: kotlin.String,
+
+    /* Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but left out of every total. */
+    @SerialName(value = "sobregiro")
+    val sobregiro: kotlin.Boolean
 
 ) {
 
