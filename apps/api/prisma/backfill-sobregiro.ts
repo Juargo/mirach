@@ -26,7 +26,9 @@ import {
  *
  * Run it after the deploy, first with `--dry-run`:
  *   pnpm exec tsx prisma/backfill-sobregiro.ts --dry-run
- * Never logs a description or the key: counts only.
+ * Add `--listar` to also print the date and amount of each row it marks (or
+ * would mark), so a person can check them against the statement before the
+ * real run. Never logs a description or the key.
  */
 
 export interface SobregiroBackfillClient {
@@ -41,9 +43,21 @@ export interface SobregiroBackfillClient {
       };
       orderBy: { id: 'asc' };
       take: number;
-      select: { id: true; descripcion: true; cargo: true; abono: true };
+      select: {
+        id: true;
+        fecha: true;
+        descripcion: true;
+        cargo: true;
+        abono: true;
+      };
     }): Promise<
-      Array<{ id: string; descripcion: string; cargo: bigint; abono: bigint }>
+      Array<{
+        id: string;
+        fecha: Date;
+        descripcion: string;
+        cargo: bigint;
+        abono: bigint;
+      }>
     >;
     updateMany(args: {
       where: { id: { in: string[] } };
@@ -57,6 +71,8 @@ export interface SobregiroBackfillSummary {
   readonly totalRevisadas: number;
   /** Rows marked (or, with `--dry-run`, that would be marked). */
   readonly totalMarcadas: number;
+  /** Only with `listar`: date (`YYYY-MM-DD`) and amount of each marked row. */
+  readonly detalle?: ReadonlyArray<{ fecha: string; abono: bigint }>;
 }
 
 const DEFAULT_BATCH_SIZE = 500;
@@ -64,12 +80,15 @@ const DEFAULT_BATCH_SIZE = 500;
 export async function runBackfillSobregiro(
   prisma: SobregiroBackfillClient,
   crypto: ICryptoService,
-  options: { dryRun: boolean; batchSize?: number } = { dryRun: false },
+  options: { dryRun: boolean; batchSize?: number; listar?: boolean } = {
+    dryRun: false,
+  },
 ): Promise<SobregiroBackfillSummary> {
   const batchSize = options.batchSize ?? DEFAULT_BATCH_SIZE;
   let cursor: string | undefined;
   let totalRevisadas = 0;
   let totalMarcadas = 0;
+  const detalle: Array<{ fecha: string; abono: bigint }> = [];
 
   for (;;) {
     const rows = await prisma.transaccion.findMany({
@@ -82,21 +101,34 @@ export async function runBackfillSobregiro(
       },
       orderBy: { id: 'asc' },
       take: batchSize,
-      select: { id: true, descripcion: true, cargo: true, abono: true },
+      select: {
+        id: true,
+        fecha: true,
+        descripcion: true,
+        cargo: true,
+        abono: true,
+      },
     });
     if (rows.length === 0) break;
 
     totalRevisadas += rows.length;
-    const ids = rows
-      .filter((row) =>
-        Transaccion.esSobregiro(
-          crypto.decrypt(row.descripcion),
-          row.cargo,
-          row.abono,
-        ),
-      )
-      .map((row) => row.id);
+    const marcadas = rows.filter((row) =>
+      Transaccion.esSobregiro(
+        crypto.decrypt(row.descripcion),
+        row.cargo,
+        row.abono,
+      ),
+    );
+    const ids = marcadas.map((row) => row.id);
     totalMarcadas += ids.length;
+    if (options.listar) {
+      detalle.push(
+        ...marcadas.map((row) => ({
+          fecha: row.fecha.toISOString().slice(0, 10),
+          abono: row.abono,
+        })),
+      );
+    }
 
     if (!options.dryRun && ids.length > 0) {
       await prisma.transaccion.updateMany({
@@ -109,7 +141,9 @@ export async function runBackfillSobregiro(
     if (rows.length < batchSize) break;
   }
 
-  return { totalRevisadas, totalMarcadas };
+  return options.listar
+    ? { totalRevisadas, totalMarcadas, detalle }
+    : { totalRevisadas, totalMarcadas };
 }
 
 /**
@@ -121,6 +155,7 @@ export async function main(
   argv: string[] = process.argv.slice(2),
 ): Promise<void> {
   const dryRun = argv.includes('--dry-run');
+  const listar = argv.includes('--listar');
   const batchSize = parseBatchSizeArg(argv);
 
   const connectionString = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
@@ -151,6 +186,7 @@ export async function main(
   try {
     const resumen = await runBackfillSobregiro(prisma, crypto, {
       dryRun,
+      listar,
       ...(batchSize !== undefined ? { batchSize } : {}),
     });
     console.log(
@@ -158,6 +194,9 @@ export async function main(
     );
     console.log(`  Abonos importados revisados: ${resumen.totalRevisadas}`);
     console.log(`  Sobregiros marcados: ${resumen.totalMarcadas}`);
+    for (const fila of resumen.detalle ?? []) {
+      console.log(`    ${fila.fecha}  $${fila.abono.toLocaleString('es-CL')}`);
+    }
   } finally {
     await prisma.$disconnect();
   }

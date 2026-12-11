@@ -22,6 +22,7 @@ function makeCrypto(): AesGcmCryptoService {
 
 interface FakeFila {
   id: string;
+  fecha: Date;
   descripcion: string;
   cargo: bigint;
   abono: bigint;
@@ -45,8 +46,9 @@ function makeFakeClient(filas: FakeFila[]) {
           )
           .sort((a, b) => (a.id < b.id ? -1 : 1))
           .slice(0, take)
-          .map(({ id, descripcion, cargo, abono }) => ({
+          .map(({ id, fecha, descripcion, cargo, abono }) => ({
             id,
+            fecha,
             descripcion,
             cargo,
             abono,
@@ -73,6 +75,7 @@ describe('runBackfillSobregiro', () => {
     ingestaId: string | null = 'ing-1',
   ): FakeFila => ({
     id,
+    fecha: new Date(`2026-03-${id.slice(2).padStart(2, '0')}T00:00:00.000Z`),
     descripcion: crypto.encrypt(texto),
     cargo,
     abono,
@@ -116,6 +119,37 @@ describe('runBackfillSobregiro', () => {
     expect(updateManyCalls).toEqual([]);
     expect(filas.some((f) => f.sobregiro)).toBe(false);
     expect(resumen).toEqual({ totalRevisadas: 3, totalMarcadas: 2 });
+  });
+
+  it('with listar, returns the date and amount of each row it marks, never the description', async () => {
+    const filas = filasBase();
+    const { client, updateManyCalls } = makeFakeClient(filas);
+
+    const resumen = await runBackfillSobregiro(client, crypto, {
+      dryRun: true,
+      listar: true,
+    });
+
+    expect(updateManyCalls).toEqual([]);
+    expect(resumen.detalle).toEqual([
+      { fecha: '2026-03-02', abono: 200_000n },
+      { fecha: '2026-03-04', abono: 50_000n },
+    ]);
+    expect(
+      JSON.stringify(resumen.detalle, (_k, v: unknown) =>
+        typeof v === 'bigint' ? v.toString() : v,
+      ),
+    ).not.toMatch(/sobregiro|linea|línea/i);
+  });
+
+  it('without listar, returns no detail', async () => {
+    const { client } = makeFakeClient(filasBase());
+
+    const resumen = await runBackfillSobregiro(client, crypto, {
+      dryRun: true,
+    });
+
+    expect(resumen.detalle).toBeUndefined();
   });
 
   it('is idempotent: a second run finds nothing left to mark', async () => {
