@@ -15,6 +15,9 @@ import app.mirachbudget.android.core.session.SessionController
 import app.mirachbudget.android.features.signin.GoogleSignInLauncher
 import app.mirachbudget.android.features.signin.GoogleSignInResult
 import java.io.IOException
+import java.time.Clock
+import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +34,8 @@ class PerfilViewModel(
     private val api: MirachApi,
     private val session: SessionController,
     private val googleConfigured: Boolean = false,
+    /** Names the export file with the current UTC date. */
+    private val clock: Clock = Clock.systemUTC(),
 ) : ViewModel() {
     enum class Failure {
         /** No answer from the server (offline, timeout). */
@@ -76,6 +81,16 @@ class PerfilViewModel(
         /** The last revocation went through: "Consentimiento revocado". */
         data object Revoked : RevokeState
         data class Failed(val failure: Failure) : RevokeState
+    }
+
+    enum class ExportFailure { Connection, Generic }
+
+    sealed interface ExportState {
+        data object Idle : ExportState
+
+        /** "Preparando el archivo…": downloading and saving. */
+        data object Exporting : ExportState
+        data class Failed(val failure: ExportFailure) : ExportState
     }
 
     enum class LinkFailure { Connection, Generic }
@@ -127,10 +142,13 @@ class PerfilViewModel(
         /** The server offers Google to mobile clients and the build can ask for a token. */
         val googleLinkAvailable: Boolean = false,
         val link: LinkState = LinkState.Idle,
+        val export: ExportState = ExportState.Idle,
         /** "Esa cuenta ya existe": the identity already owns an account; nothing was sent yet. */
         val isConfirmingExistingAccount: Boolean = false,
     ) {
         val canLink: Boolean get() = googleLinkAvailable && link != LinkState.Linking && !isBusyWithSession
+
+        val canExport: Boolean get() = export != ExportState.Exporting && !isBusyWithSession
 
         val canRevoke: Boolean get() = cartolasConsent == true && revoke != RevokeState.Revoking && !isBusyWithSession
 
@@ -453,6 +471,35 @@ class PerfilViewModel(
         if (_state.value.delete == DeleteState.Deleting) return
         _state.update { it.copy(deleteConfirmation = "", delete = DeleteState.Idle) }
     }
+
+    // --- export (PRI-04)
+
+    /**
+     * "Exportar mis datos": downloads the CSV and hands it, untouched, to [delivery]. A second tap
+     * while one export is out does nothing. A 401 has no message: the relay already signs out.
+     */
+    suspend fun exportData(delivery: ExportDelivery) {
+        if (!_state.value.canExport) return
+        _state.update { it.copy(export = ExportState.Exporting) }
+        try {
+            delivery.clearPrevious()
+            val bytes = api.exportarMovimientos()
+            delivery.deliver(exportFileName(), bytes)
+            _state.update { it.copy(export = ExportState.Idle) }
+        } catch (cancelled: CancellationException) {
+            _state.update { it.copy(export = ExportState.Idle) }
+            throw cancelled
+        } catch (e: Exception) {
+            val next = when {
+                e is SessionExpiredException -> ExportState.Idle
+                e is IOException -> ExportState.Failed(ExportFailure.Connection)
+                else -> ExportState.Failed(ExportFailure.Generic)
+            }
+            _state.update { it.copy(export = next) }
+        }
+    }
+
+    private fun exportFileName() = "mirach-movimientos-${LocalDate.now(clock.withZone(ZoneOffset.UTC))}.csv"
 
     // --- internals
 

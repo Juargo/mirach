@@ -3,6 +3,7 @@ package app.mirachbudget.android.features.perfil
 import app.mirachbudget.android.core.session.SessionController.MergeState
 import app.mirachbudget.android.core.session.SessionController.SignedOutNotice
 import app.mirachbudget.android.features.perfil.PerfilViewModel.DeleteFailure
+import app.mirachbudget.android.features.perfil.PerfilViewModel.ExportFailure
 import app.mirachbudget.android.features.perfil.PerfilViewModel.Failure
 import app.mirachbudget.android.features.perfil.PerfilViewModel.LinkFailure
 import app.mirachbudget.android.features.perfil.PerfilViewModel.SaveFailure
@@ -53,6 +54,17 @@ object PerfilMessages {
     fun revoke(failure: Failure): String = when (failure) {
         Failure.Connection -> CONNECTION
         Failure.Server -> "No pudimos revocar el consentimiento. Inténtalo de nuevo."
+    }
+
+    // --- export the data (PRI-04)
+
+    const val EXPORT_ROW = "Exportar mis datos"
+    const val EXPORT_TEXT = "Descarga tus movimientos en un archivo CSV."
+    const val EXPORT_PREPARING = "Preparando el archivo…"
+
+    fun export(failure: ExportFailure): String = when (failure) {
+        ExportFailure.Connection -> "No pudimos exportar tus datos. Revisa tu conexión e inténtalo de nuevo."
+        ExportFailure.Generic -> "No pudimos exportar tus datos. Inténtalo de nuevo."
     }
 
     // --- back up the data (ADR-013)

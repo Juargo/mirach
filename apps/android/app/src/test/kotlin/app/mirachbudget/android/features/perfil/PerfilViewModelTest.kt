@@ -831,3 +831,133 @@ class PerfilViewModelTest {
         assertThrows(CancellationException::class.java) { runBlocking { loaded() } }
     }
 }
+
+class PerfilExportTest {
+    private class RecordingDelivery : ExportDelivery {
+        val events = mutableListOf<String>()
+        var delivered: Pair<String, ByteArray>? = null
+        var onDeliver: () -> Unit = {}
+
+        override fun clearPrevious() {
+            events += "clear"
+        }
+
+        override fun deliver(fileName: String, bytes: ByteArray) {
+            events += "deliver"
+            onDeliver()
+            delivered = fileName to bytes
+        }
+    }
+
+    private val api = FakeMirachApi()
+    private val clock = java.time.Clock.fixed(Instant.parse("2026-12-10T23:59:59Z"), java.time.ZoneOffset.UTC)
+    private val vm = PerfilViewModel(api, SessionController(api, InMemorySessionStore(null)), clock = clock)
+    private val delivery = RecordingDelivery()
+    private val state get() = vm.state.value
+    private val csv = "﻿Fecha;Descripción\r\n".toByteArray(Charsets.UTF_8)
+
+    @Test
+    fun successClearsLeftoversThenHandsTheExactBytesToShareWithTheUtcDateName() = runTest {
+        api.onExportarMovimientos = { csv }
+
+        vm.exportData(delivery)
+
+        assertEquals(listOf("clear", "deliver"), delivery.events)
+        assertEquals("mirach-movimientos-2026-12-10.csv", delivery.delivered!!.first)
+        assertTrue(csv.contentEquals(delivery.delivered!!.second))
+        assertEquals(PerfilViewModel.ExportState.Idle, state.export)
+        assertEquals(1, api.exportCalls)
+    }
+
+    @Test
+    fun theFileNameUsesTheUtcDateEvenWhenTheClockZoneIsAnother() = runTest {
+        val late = java.time.Clock.fixed(Instant.parse("2026-12-10T23:30:00Z"), java.time.ZoneId.of("Pacific/Auckland"))
+        val other = PerfilViewModel(api, SessionController(api, InMemorySessionStore(null)), clock = late)
+        api.onExportarMovimientos = { csv }
+
+        other.exportData(delivery)
+
+        assertEquals("mirach-movimientos-2026-12-10.csv", delivery.delivered!!.first)
+    }
+
+    @Test
+    fun isBusyAndDisabledWhileDownloadingAndASecondTapDoesNothing() = runTest {
+        val gate = CompletableDeferred<ByteArray>()
+        api.onExportarMovimientos = { gate.await() }
+
+        val first = launch { vm.exportData(delivery) }
+        runCurrent()
+
+        assertEquals(PerfilViewModel.ExportState.Exporting, state.export)
+        assertFalse(state.canExport)
+        vm.exportData(delivery)
+        assertEquals(1, api.exportCalls)
+
+        gate.complete(csv)
+        first.join()
+        assertEquals(PerfilViewModel.ExportState.Idle, state.export)
+        assertTrue(state.canExport)
+        assertEquals(1, delivery.events.count { it == "deliver" })
+    }
+
+    @Test
+    fun aNetworkFailureShowsTheConnectionMessageAndReEnablesTheRow() = runTest {
+        api.onExportarMovimientos = { throw IOException("offline") }
+
+        vm.exportData(delivery)
+
+        assertEquals(PerfilViewModel.ExportState.Failed(PerfilViewModel.ExportFailure.Connection), state.export)
+        assertEquals(
+            "No pudimos exportar tus datos. Revisa tu conexión e inténtalo de nuevo.",
+            PerfilMessages.export(PerfilViewModel.ExportFailure.Connection),
+        )
+        assertTrue(state.canExport)
+        assertNull(delivery.delivered)
+    }
+
+    @Test
+    fun anyOtherFailureShowsTheGenericMessage() = runTest {
+        api.onExportarMovimientos = { throw ApiException(500) }
+
+        vm.exportData(delivery)
+
+        assertEquals(PerfilViewModel.ExportState.Failed(PerfilViewModel.ExportFailure.Generic), state.export)
+        assertEquals(
+            "No pudimos exportar tus datos. Inténtalo de nuevo.",
+            PerfilMessages.export(PerfilViewModel.ExportFailure.Generic),
+        )
+        assertTrue(state.canExport)
+    }
+
+    @Test
+    fun aFailureSavingTheFileIsNotReportedAsANetworkFailure() = runTest {
+        api.onExportarMovimientos = { csv }
+        delivery.onDeliver = { throw IllegalStateException("disk full") }
+
+        vm.exportData(delivery)
+
+        assertEquals(PerfilViewModel.ExportState.Failed(PerfilViewModel.ExportFailure.Generic), state.export)
+    }
+
+    @Test
+    fun anExpiredSessionShowsNoMessage() = runTest {
+        api.onExportarMovimientos = { throw SessionExpiredException() }
+
+        vm.exportData(delivery)
+
+        assertEquals(PerfilViewModel.ExportState.Idle, state.export)
+        assertNull(delivery.delivered)
+    }
+
+    @Test
+    fun aRetryAfterAFailureWorks() = runTest {
+        api.onExportarMovimientos = { throw IOException("offline") }
+        vm.exportData(delivery)
+        api.onExportarMovimientos = { csv }
+
+        vm.exportData(delivery)
+
+        assertEquals(PerfilViewModel.ExportState.Idle, state.export)
+        assertNotNull(delivery.delivered)
+    }
+}
