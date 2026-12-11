@@ -136,6 +136,28 @@ describe('aCsvMovimientos (PRI-04)', () => {
     expect(linea.split(';')[5]).toBe("'@banco");
   });
 
+  it.each([
+    ['', '2026-03-05;;-45990;'],
+    ["'=x", "2026-03-05;'=x;-45990;"],
+    ['a\rb', '2026-03-05;"a\rb";-45990;'],
+    ['é;ñ ✓', '2026-03-05;"é;ñ ✓";-45990;'],
+  ])('keeps the edge case %j safe and readable', (descripcion, inicio) => {
+    const csv = aCsvMovimientos([fila({ descripcion })]);
+    expect(csv).toContain(`\r\n${inicio}`);
+  });
+
+  it('writes a zero amount when cargo and abono cancel out', () => {
+    const [, linea] = lineas(
+      aCsvMovimientos([fila({ cargo: 10n, abono: 10n })]),
+    );
+    expect(linea.split(';')[2]).toBe('0');
+  });
+
+  it('quotes a bank name holding the separator', () => {
+    const csv = aCsvMovimientos([fila({ banco: 'A;B' })]);
+    expect(csv).toContain(';"A;B";No\r\n');
+  });
+
   it('never prefixes a negative amount', () => {
     const [, linea] = lineas(aCsvMovimientos([fila()]));
     expect(linea.split(';')[2]).toBe('-45990');
