@@ -32,6 +32,8 @@ export interface TransaccionPersistencia {
   categoriaId: string | null;
   /** CLA-16. Optional so read models that do not select it still type-check. */
   clasificacionManual?: boolean;
+  /** Rule 15. Optional so read models that do not select it still type-check. */
+  sobregiro?: boolean;
 }
 
 /**
@@ -61,6 +63,9 @@ export function aPersistencia(
     bucketId: bucket !== null ? BUCKET_IDS[bucket] : null,
     categoriaId,
     clasificacionManual: entry.clasificacionManual ?? false,
+    // Rule 15: decided here, the last point where the description is plain
+    // text. Description and amounts never change after the import.
+    sobregiro: tx.esSobregiro(),
   };
 }
 

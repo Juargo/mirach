@@ -50,6 +50,29 @@ describe('transaccion.mapper', () => {
       ).toBe(true);
     });
 
+    it('regla 15: marca sobregiro un abono de la línea de crédito, y ningún otro movimiento', () => {
+      const crear = (descripcion: string, cargo: bigint, abono: bigint) =>
+        Transaccion.crear({
+          fecha: new Date('2026-05-14T00:00:00.000Z'),
+          descripcion,
+          cargo,
+          abono,
+        }).getValue();
+
+      expect(
+        aPersistencia(oneShot(crear('ABONO SOBREGIRO', 0n, 50_000n)), crypto)
+          .sobregiro,
+      ).toBe(true);
+      expect(
+        aPersistencia(oneShot(crear('PAGO SOBREGIRO', 50_000n, 0n)), crypto)
+          .sobregiro,
+      ).toBe(false);
+      expect(
+        aPersistencia(oneShot(crear('Sueldo', 0n, 1_500_000n)), crypto)
+          .sobregiro,
+      ).toBe(false);
+    });
+
     it('cifra la descripción usando el crypto service', () => {
       const tx: Transaccion = Transaccion.crear({
         fecha: new Date('2026-05-15T00:00:00.000Z'),

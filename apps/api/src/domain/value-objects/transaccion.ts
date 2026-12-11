@@ -1,5 +1,12 @@
 import { Result } from '../../shared/result';
 import { TransaccionInvalidaError } from '../errors/transaccion-invalida.error';
+import { normalizarTextoPatron } from './patron-clasificacion';
+
+/** Texto normalizado (minúsculas, sin tildes) que delata un sobregiro (regla 15). */
+const GLOSAS_SOBREGIRO: ReadonlyArray<string> = [
+  'sobregiro',
+  'linea de credito',
+];
 
 /**
  * Transaccion — value object del esquema canónico unificado para todos los
@@ -69,5 +76,28 @@ export class Transaccion {
 
   esIngreso(): boolean {
     return Transaccion.esIngreso(this.cargo, this.abono);
+  }
+
+  /**
+   * Regla 15 (CLA-04): un sobregiro, el abono automático de la línea de
+   * crédito, no es ingreso ni gasto, porque es deuda que entra. Se reconoce
+   * por un abono cuya glosa contiene `sobregiro` o `linea de credito`, sin
+   * importar mayúsculas ni tildes. Ningún banco tiene una glosa real
+   * verificada (odd/tasks/sobregiro.md L3), así que el criterio es amplio a
+   * propósito. Los cargos con la misma glosa (pago, comisión, interés) no
+   * entran: siguen siendo Pago de deudas por el catálogo.
+   */
+  static esSobregiro(
+    descripcion: string,
+    cargo: bigint,
+    abono: bigint,
+  ): boolean {
+    if (!Transaccion.esIngreso(cargo, abono)) return false;
+    const texto = normalizarTextoPatron(descripcion);
+    return GLOSAS_SOBREGIRO.some((glosa) => texto.includes(glosa));
+  }
+
+  esSobregiro(): boolean {
+    return Transaccion.esSobregiro(this.descripcion, this.cargo, this.abono);
   }
 }
