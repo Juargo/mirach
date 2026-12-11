@@ -9179,6 +9179,196 @@ internal enum Operations {
             }
         }
     }
+    /// Export every movement as CSV
+    ///
+    /// Authenticated endpoint (PRI-04). Returns every movement of the user as a CSV download, on every plan: no period and no free-plan window. UTF-8 with BOM, `;` as separator and CRLF line ends. Header row `Fecha;Descripción;Monto;Bloque;Categoría;Origen;Ignorado`: `Fecha` is `YYYY-MM-DD`; `Monto` is an integer of pesos, negative for a debit; `Bloque` is `Necesidades`, `Gustos`, `Ahorro` or `Ingreso`; `Categoría` may be empty; `Origen` is the bank or `Manual`; `Ignorado` is `Sí` or `No`. Ordered by date. A text field that starts like a spreadsheet formula is prefixed with `'`. A user without movements gets only the header. The file name comes in `Content-Disposition` as `mirach-movimientos-YYYY-MM-DD.csv`. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `GET /api/movimientos/exportar`.
+    /// - Remark: Generated from `#/paths//api/movimientos/exportar/get`.
+    internal enum get_sol_api_sol_movimientos_sol_exportar {
+        internal static let id: Swift.String = "get/api/movimientos/exportar"
+        internal struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/api/movimientos/exportar/GET/header`.
+            internal struct Headers: Sendable, Hashable {
+                internal var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.get_sol_api_sol_movimientos_sol_exportar.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                internal init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.get_sol_api_sol_movimientos_sol_exportar.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            internal var headers: Operations.get_sol_api_sol_movimientos_sol_exportar.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - headers:
+            internal init(headers: Operations.get_sol_api_sol_movimientos_sol_exportar.Input.Headers = .init()) {
+                self.headers = headers
+            }
+        }
+        internal enum Output: Sendable, Hashable {
+            internal struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/movimientos/exportar/GET/responses/200/headers`.
+                internal struct Headers: Sendable, Hashable {
+                    /// attachment; filename="mirach-movimientos-YYYY-MM-DD.csv"
+                    ///
+                    /// - Remark: Generated from `#/paths/api/movimientos/exportar/GET/responses/200/headers/Content-Disposition`.
+                    internal var Content_hyphen_Disposition: Swift.String?
+                    /// Creates a new `Headers`.
+                    ///
+                    /// - Parameters:
+                    ///   - Content_hyphen_Disposition: attachment; filename="mirach-movimientos-YYYY-MM-DD.csv"
+                    internal init(Content_hyphen_Disposition: Swift.String? = nil) {
+                        self.Content_hyphen_Disposition = Content_hyphen_Disposition
+                    }
+                }
+                /// Received HTTP response headers
+                internal var headers: Operations.get_sol_api_sol_movimientos_sol_exportar.Output.Ok.Headers
+                /// - Remark: Generated from `#/paths/api/movimientos/exportar/GET/responses/200/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/movimientos/exportar/GET/responses/200/content/text\/csv`.
+                    case csv(OpenAPIRuntime.HTTPBody)
+                    /// The associated value of the enum case if `self` is `.csv`.
+                    ///
+                    /// - Throws: An error if `self` is not `.csv`.
+                    /// - SeeAlso: `.csv`.
+                    internal var csv: OpenAPIRuntime.HTTPBody {
+                        get throws {
+                            switch self {
+                            case let .csv(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.get_sol_api_sol_movimientos_sol_exportar.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - headers: Received HTTP response headers
+                ///   - body: Received HTTP response body
+                internal init(
+                    headers: Operations.get_sol_api_sol_movimientos_sol_exportar.Output.Ok.Headers = .init(),
+                    body: Operations.get_sol_api_sol_movimientos_sol_exportar.Output.Ok.Body
+                ) {
+                    self.headers = headers
+                    self.body = body
+                }
+            }
+            /// The CSV file.
+            ///
+            /// - Remark: Generated from `#/paths//api/movimientos/exportar/get/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.get_sol_api_sol_movimientos_sol_exportar.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            internal var ok: Operations.get_sol_api_sol_movimientos_sol_exportar.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            internal struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/movimientos/exportar/GET/responses/401/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/movimientos/exportar/GET/responses/401/content/application\/json`.
+                    case json(Components.Schemas.UnauthorizedResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.UnauthorizedResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.get_sol_api_sol_movimientos_sol_exportar.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.get_sol_api_sol_movimientos_sol_exportar.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+            ///
+            /// - Remark: Generated from `#/paths//api/movimientos/exportar/get/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.get_sol_api_sol_movimientos_sol_exportar.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            internal var unauthorized: Operations.get_sol_api_sol_movimientos_sol_exportar.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        internal enum AcceptableContentType: AcceptableProtocol {
+            case csv
+            case json
+            case other(Swift.String)
+            internal init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "text/csv":
+                    self = .csv
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            internal var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .csv:
+                    return "text/csv"
+                case .json:
+                    return "application/json"
+                }
+            }
+            internal static var allCases: [Self] {
+                [
+                    .csv,
+                    .json
+                ]
+            }
+        }
+    }
     /// Create a classification pattern
     ///
     /// Authenticated endpoint that creates a classification pattern under one of the caller's own categories (US-038, CAT038-05/06). With `moverDelPeriodo` (CLA-15), saving the pattern and moving the coinciding movements of that financial month happen in one transaction: moved movements get the category and its bucket and stay pattern-classified; movements changed by hand never move. Without it nothing moves and `movidos` is 0. Requires x-api-key + a valid session.

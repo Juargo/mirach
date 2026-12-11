@@ -3769,6 +3769,98 @@ internal struct Client: APIProtocol {
             }
         )
     }
+    /// Export every movement as CSV
+    ///
+    /// Authenticated endpoint (PRI-04). Returns every movement of the user as a CSV download, on every plan: no period and no free-plan window. UTF-8 with BOM, `;` as separator and CRLF line ends. Header row `Fecha;Descripción;Monto;Bloque;Categoría;Origen;Ignorado`: `Fecha` is `YYYY-MM-DD`; `Monto` is an integer of pesos, negative for a debit; `Bloque` is `Necesidades`, `Gustos`, `Ahorro` or `Ingreso`; `Categoría` may be empty; `Origen` is the bank or `Manual`; `Ignorado` is `Sí` or `No`. Ordered by date. A text field that starts like a spreadsheet formula is prefixed with `'`. A user without movements gets only the header. The file name comes in `Content-Disposition` as `mirach-movimientos-YYYY-MM-DD.csv`. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `GET /api/movimientos/exportar`.
+    /// - Remark: Generated from `#/paths//api/movimientos/exportar/get`.
+    internal func get_sol_api_sol_movimientos_sol_exportar(_ input: Operations.get_sol_api_sol_movimientos_sol_exportar.Input) async throws -> Operations.get_sol_api_sol_movimientos_sol_exportar.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.get_sol_api_sol_movimientos_sol_exportar.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/api/movimientos/exportar",
+                    parameters: []
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .get
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let headers: Operations.get_sol_api_sol_movimientos_sol_exportar.Output.Ok.Headers = .init(Content_hyphen_Disposition: try converter.getOptionalHeaderFieldAsURI(
+                        in: response.headerFields,
+                        name: "Content-Disposition",
+                        as: Swift.String.self
+                    ))
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.get_sol_api_sol_movimientos_sol_exportar.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "text/csv"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "text/csv":
+                        body = try converter.getResponseBodyAsBinary(
+                            OpenAPIRuntime.HTTPBody.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .csv(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(
+                        headers: headers,
+                        body: body
+                    ))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.get_sol_api_sol_movimientos_sol_exportar.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.UnauthorizedResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
     /// Create a classification pattern
     ///
     /// Authenticated endpoint that creates a classification pattern under one of the caller's own categories (US-038, CAT038-05/06). With `moverDelPeriodo` (CLA-15), saving the pattern and moving the coinciding movements of that financial month happen in one transaction: moved movements get the category and its bucket and stay pattern-classified; movements changed by hand never move. Without it nothing moves and `movidos` is 0. Requires x-api-key + a valid session.

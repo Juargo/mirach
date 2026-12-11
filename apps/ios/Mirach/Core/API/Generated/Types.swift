@@ -228,6 +228,13 @@ internal protocol APIProtocol: Sendable {
     /// - Remark: HTTP `DELETE /api/movimientos/{id}`.
     /// - Remark: Generated from `#/paths//api/movimientos/{id}/delete`.
     func delete_sol_api_sol_movimientos_sol__lcub_id_rcub_(_ input: Operations.delete_sol_api_sol_movimientos_sol__lcub_id_rcub_.Input) async throws -> Operations.delete_sol_api_sol_movimientos_sol__lcub_id_rcub_.Output
+    /// Export every movement as CSV
+    ///
+    /// Authenticated endpoint (PRI-04). Returns every movement of the user as a CSV download, on every plan: no period and no free-plan window. UTF-8 with BOM, `;` as separator and CRLF line ends. Header row `Fecha;Descripción;Monto;Bloque;Categoría;Origen;Ignorado`: `Fecha` is `YYYY-MM-DD`; `Monto` is an integer of pesos, negative for a debit; `Bloque` is `Necesidades`, `Gustos`, `Ahorro` or `Ingreso`; `Categoría` may be empty; `Origen` is the bank or `Manual`; `Ignorado` is `Sí` or `No`. Ordered by date. A text field that starts like a spreadsheet formula is prefixed with `'`. A user without movements gets only the header. The file name comes in `Content-Disposition` as `mirach-movimientos-YYYY-MM-DD.csv`. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `GET /api/movimientos/exportar`.
+    /// - Remark: Generated from `#/paths//api/movimientos/exportar/get`.
+    func get_sol_api_sol_movimientos_sol_exportar(_ input: Operations.get_sol_api_sol_movimientos_sol_exportar.Input) async throws -> Operations.get_sol_api_sol_movimientos_sol_exportar.Output
     /// Create a classification pattern
     ///
     /// Authenticated endpoint that creates a classification pattern under one of the caller's own categories (US-038, CAT038-05/06). With `moverDelPeriodo` (CLA-15), saving the pattern and moving the coinciding movements of that financial month happen in one transaction: moved movements get the category and its bucket and stay pattern-classified; movements changed by hand never move. Without it nothing moves and `movidos` is 0. Requires x-api-key + a valid session.
@@ -795,6 +802,15 @@ extension APIProtocol {
             path: path,
             headers: headers
         ))
+    }
+    /// Export every movement as CSV
+    ///
+    /// Authenticated endpoint (PRI-04). Returns every movement of the user as a CSV download, on every plan: no period and no free-plan window. UTF-8 with BOM, `;` as separator and CRLF line ends. Header row `Fecha;Descripción;Monto;Bloque;Categoría;Origen;Ignorado`: `Fecha` is `YYYY-MM-DD`; `Monto` is an integer of pesos, negative for a debit; `Bloque` is `Necesidades`, `Gustos`, `Ahorro` or `Ingreso`; `Categoría` may be empty; `Origen` is the bank or `Manual`; `Ignorado` is `Sí` or `No`. Ordered by date. A text field that starts like a spreadsheet formula is prefixed with `'`. A user without movements gets only the header. The file name comes in `Content-Disposition` as `mirach-movimientos-YYYY-MM-DD.csv`. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `GET /api/movimientos/exportar`.
+    /// - Remark: Generated from `#/paths//api/movimientos/exportar/get`.
+    internal func get_sol_api_sol_movimientos_sol_exportar(headers: Operations.get_sol_api_sol_movimientos_sol_exportar.Input.Headers = .init()) async throws -> Operations.get_sol_api_sol_movimientos_sol_exportar.Output {
+        try await get_sol_api_sol_movimientos_sol_exportar(Operations.get_sol_api_sol_movimientos_sol_exportar.Input(headers: headers))
     }
     /// Create a classification pattern
     ///
