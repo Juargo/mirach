@@ -178,7 +178,7 @@ Las primeras ocho son la plantilla ya implementada, cada una con su ícono por d
 | 12 | El bloque de ahorro contiene solo ahorro: lo que el usuario aparta o invierte. Ningún pago de deuda cae ahí por omisión | Decidida |
 | 13 | El usuario puede mover un pago de deuda a ahorro cuando fue un abono extra; es una reclasificación normal (CLA-03) y queda recordada para pagos parecidos | Propuesta |
 | 14 | Lo que cae en "Desconocido" cuenta como gusto en los porcentajes, no queda fuera del cálculo. La app avisa cuántos hay para que el usuario los revise. Por qué: así se invita amablemente a revisar los gustos con frecuencia, y un gasto que la persona no recuerda probablemente estaba fuera de lo presupuestado | Decidida |
-| 15 | Un sobregiro (abono automático de la línea de crédito) queda fuera del cálculo: no es ingreso ni gasto, porque es deuda que entra. Se muestra marcado en la lista. Lo que se paga después de la línea cuenta como Pago de deudas | Decidida (23-10-2026) |
+| 15 | Un sobregiro (abono automático de la línea de crédito) queda fuera del cálculo: no es ingreso ni gasto, porque es deuda que entra. Se muestra marcado en la lista. Lo que se paga después de la línea cuenta como Pago de deudas. Se reconoce como un abono cuya glosa contiene "sobregiro" o "línea de crédito", sin importar mayúsculas ni tildes; no hay una glosa real verificada de ningún banco (decidido el 10-12-2026) | Decidida (23-10-2026) |
 
 ## Visualización del mes (VIS)
 
