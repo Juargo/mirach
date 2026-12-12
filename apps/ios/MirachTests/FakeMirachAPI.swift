@@ -197,6 +197,10 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
     private var guardarPerfilPresupuestoResults: [Result<PerfilPresupuesto, any Error>] = []
     private var _guardarPerfilPresupuestoCalls: [PerfilPredefinido] = []
     private var _perfilPresupuestoGate: Gate?
+    private var presupuestoActualResults: [Result<PresupuestoActual, any Error>] = []
+    private var guardarAjusteResults: [Result<PresupuestoActual, any Error>] = []
+    private var _guardarAjusteCalls: [AjusteCall] = []
+    private var _guardarAjusteBase: [PresupuestoActual] = []
     private var planResults: [Result<PlanCuenta, any Error>] = [.success(FakeMirachAPI.planLanzamiento)]
     private var _planCalls = 0
 
@@ -533,6 +537,54 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
         let (result, gate) = lock.withLock {
             _ingresosCalls.append(periodo)
             return (ingresosResults.count > 1 ? ingresosResults.removeFirst() : ingresosResults[0], _ingresosGate)
+        }
+        await gate?.wait()
+        return try result.get()
+    }
+
+    // MARK: ingreso mensual and inicio del mes (screens 48 and 51)
+
+    enum AjusteCall: Equatable {
+        case ingreso(Int)
+        case diaCorte(Int)
+    }
+
+    /// Answers for the next `presupuestoActual()` calls, in order; the last one repeats.
+    func setPresupuestoActualResults(_ results: [Result<PresupuestoActual, any Error>]) {
+        lock.withLock { presupuestoActualResults = results }
+    }
+
+    /// Answers for the next income or day saves, in order; the last one repeats.
+    func setGuardarAjusteResults(_ results: [Result<PresupuestoActual, any Error>]) {
+        lock.withLock { guardarAjusteResults = results }
+    }
+
+    var guardarAjusteCalls: [AjusteCall] { lock.withLock { _guardarAjusteCalls } }
+    /// The saved budget each save travelled with.
+    var guardarAjusteBase: [PresupuestoActual] { lock.withLock { _guardarAjusteBase } }
+
+    func presupuestoActual() async throws -> PresupuestoActual {
+        try lock.withLock {
+            presupuestoActualResults.count > 1 ? presupuestoActualResults.removeFirst() : presupuestoActualResults[0]
+        }.get()
+    }
+
+    func guardarIngresoDeclarado(_ ingreso: Int, sobre actual: PresupuestoActual) async throws -> PresupuestoActual {
+        try await guardarAjuste(.ingreso(ingreso), actual)
+    }
+
+    func guardarDiaCorte(_ dia: Int, sobre actual: PresupuestoActual) async throws -> PresupuestoActual {
+        try await guardarAjuste(.diaCorte(dia), actual)
+    }
+
+    private func guardarAjuste(_ call: AjusteCall, _ actual: PresupuestoActual) async throws -> PresupuestoActual {
+        let (result, gate) = lock.withLock {
+            _guardarAjusteCalls.append(call)
+            _guardarAjusteBase.append(actual)
+            let next: Result<PresupuestoActual, any Error> = guardarAjusteResults.count > 1
+                ? guardarAjusteResults.removeFirst()
+                : guardarAjusteResults.first ?? .success(actual)
+            return (next, _perfilPresupuestoGate)
         }
         await gate?.wait()
         return try result.get()

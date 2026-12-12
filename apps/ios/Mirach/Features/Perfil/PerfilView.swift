@@ -39,6 +39,12 @@ struct PerfilView: View {
             .navigationDestination(for: PerfilPresupuestoRoute.self) { _ in
                 PerfilPresupuestoView(api: api, onSaved: onBudgetProfileSaved)
             }
+            .navigationDestination(for: IngresoMensualRoute.self) { _ in
+                AjustePresupuestoView(ajuste: .ingreso, api: api, onSaved: onBudgetProfileSaved)
+            }
+            .navigationDestination(for: InicioMesRoute.self) { _ in
+                AjustePresupuestoView(ajuste: .diaCorte, api: api, onSaved: onBudgetProfileSaved)
+            }
             .navigationDestination(for: PlanesRoute.self) { _ in
                 if let planes {
                     PlanesView(api: api, purchases: planes.purchases, userId: planes.userId) {
@@ -132,7 +138,9 @@ struct PerfilView: View {
                 planSection(PlanEstado(plan))
                 if planes != nil { planesRow }
             }
+            incomeRow
             budgetProfileRow
+            monthStartRow
             if viewModel.showsLinkSection { linkSection }
             if viewModel.showsMergeSection || viewModel.mergeResultMessage != nil || viewModel.mergeFailureMessage != nil {
                 mergeSection
@@ -197,9 +205,23 @@ struct PerfilView: View {
 
     /// Opens "Perfil de porcentajes" (screen 49).
     private var budgetProfileRow: some View {
-        NavigationLink(value: PerfilPresupuestoRoute()) {
+        budgetRow(PerfilPresupuestoCopy.rowTitle, value: PerfilPresupuestoRoute(), id: "perfil.presupuesto")
+    }
+
+    /// Opens "Ingreso mensual" (screen 48).
+    private var incomeRow: some View {
+        budgetRow(AjustePresupuestoCopy.incomeRowTitle, value: IngresoMensualRoute(), id: "perfil.ingreso")
+    }
+
+    /// Opens "Inicio del mes" (screen 51).
+    private var monthStartRow: some View {
+        budgetRow(AjustePresupuestoCopy.dayRowTitle, value: InicioMesRoute(), id: "perfil.inicioMes")
+    }
+
+    private func budgetRow(_ title: String, value: some Hashable, id: String) -> some View {
+        NavigationLink(value: value) {
             HStack(spacing: MirachSpacing.s) {
-                Text(PerfilPresupuestoCopy.rowTitle)
+                Text(title)
                     .mirachText(.cuerpo)
                     .foregroundStyle(Color.Mirach.Base.foreground)
                 Spacer(minLength: MirachSpacing.s)
@@ -212,7 +234,7 @@ struct PerfilView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("perfil.presupuesto")
+        .accessibilityIdentifier(id)
     }
 
     private func emailSection(_ email: String) -> some View {

@@ -135,6 +135,14 @@ protocol MirachAPI: Sendable {
     func guardarPerfilPresupuesto(
         _ perfil: PerfilPredefinido, ingresoDeclarado: Int
     ) async throws -> PerfilPresupuesto
+    /// `GET /api/perfil/presupuesto`: profile, targets, cut-off day and declared income.
+    func presupuestoActual() async throws -> PresupuestoActual
+    /// `PUT /api/perfil/presupuesto` (PER-02): the new income in whole pesos next to the saved
+    /// profile (and its targets when it is `personalizado`); `diaCorte` is left out so it stays.
+    func guardarIngresoDeclarado(_ ingreso: Int, sobre actual: PresupuestoActual) async throws -> PresupuestoActual
+    /// `PUT /api/perfil/presupuesto` (PER-08): the new cut-off day (1 to 28) next to the saved
+    /// profile; `ingresoDeclarado` is left out so it stays.
+    func guardarDiaCorte(_ dia: Int, sobre actual: PresupuestoActual) async throws -> PresupuestoActual
     /// `GET /api/plan`: the plan of the account, decided by the API.
     func plan() async throws -> PlanCuenta
     /// `POST /api/movimientos` (MOV-02): saves a movement typed by hand and answers its id. Throws
@@ -213,6 +221,18 @@ extension MirachAPI {
     func guardarPerfilPresupuesto(
         _ perfil: PerfilPredefinido, ingresoDeclarado: Int
     ) async throws -> PerfilPresupuesto {
+        throw APIError.badStatus(501)
+    }
+
+    func presupuestoActual() async throws -> PresupuestoActual {
+        throw APIError.badStatus(501)
+    }
+
+    func guardarIngresoDeclarado(_ ingreso: Int, sobre actual: PresupuestoActual) async throws -> PresupuestoActual {
+        throw APIError.badStatus(501)
+    }
+
+    func guardarDiaCorte(_ dia: Int, sobre actual: PresupuestoActual) async throws -> PresupuestoActual {
         throw APIError.badStatus(501)
     }
 
