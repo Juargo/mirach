@@ -23,3 +23,4 @@ Delivery: ask-on-risk. Runners: iOS `xcodebuild ... -only-testing:MirachTests te
 - L1 (2026-12-12, user): "si, vamos con el #141".
 - L2 (2026-12-12): API already supports both fields in `PUT /api/perfil/presupuesto` (PerfilPresupuestoPredefinido / Personalizado, `additionalProperties: false`, `perfil` required; 400 `PerfilErrorResponse {message, code}`, 403 Plus). Screen 49 (change profile) already uses this endpoint in both apps.
 - L3 (2026-12-12): S4 partly covered in both apps: no endpoint gives period dates for an unsaved cut-off day (`GET /api/periodos` lists only months under the current day), so screen 51 shows only the 1-28 picker; recorded in the catalog as an API gap. The income cannot be cleared (positive only). Screen notes aligned across apps by the parent; copy written by the writers needs the user's review.
+- L4 (2026-12-12, user): "si, haz push y abre la PR". PR #370 to main (Refs #141, verified no closing reference).
