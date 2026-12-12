@@ -258,6 +258,10 @@ extension Components {
                     ///
                     /// - Remark: Generated from `#/components/schemas/BucketDetalleMesResponse/gruposPayload/transaccionesPayload/origen`.
                     internal var origen: Swift.String
+                    /// Rule 4: one side of a confirmed own-account transfer. It is neither income nor expense: listed with this mark but left out of every total.
+                    ///
+                    /// - Remark: Generated from `#/components/schemas/BucketDetalleMesResponse/gruposPayload/transaccionesPayload/traspaso`.
+                    internal var traspaso: Swift.Bool
                     /// Creates a new `transaccionesPayloadPayload`.
                     ///
                     /// - Parameters:
@@ -267,13 +271,15 @@ extension Components {
                     ///   - ignorado: MOV-04: an ignored movement is listed with this mark but left out of every total.
                     ///   - monto: BigInt-safe decimal string amount (never a JSON number). Negative for a refund the user moved to this category (rule 5).
                     ///   - origen: Bank name verbatim, or 'Manual' for a hand-entered movement (D-02). Drives the delete affordance on manual rows (WEB-DEL-01).
+                    ///   - traspaso: Rule 4: one side of a confirmed own-account transfer. It is neither income nor expense: listed with this mark but left out of every total.
                     internal init(
                         descripcion: Swift.String,
                         fecha: Swift.String,
                         id: Swift.String,
                         ignorado: Swift.Bool,
                         monto: Swift.String,
-                        origen: Swift.String
+                        origen: Swift.String,
+                        traspaso: Swift.Bool
                     ) {
                         self.descripcion = descripcion
                         self.fecha = fecha
@@ -281,6 +287,7 @@ extension Components {
                         self.ignorado = ignorado
                         self.monto = monto
                         self.origen = origen
+                        self.traspaso = traspaso
                     }
                     internal enum CodingKeys: String, CodingKey {
                         case descripcion
@@ -289,6 +296,7 @@ extension Components {
                         case ignorado
                         case monto
                         case origen
+                        case traspaso
                     }
                 }
                 /// Complete list — never truncated or paged (MBD-02).
@@ -1041,6 +1049,10 @@ extension Components {
                 internal var sobregiro: Swift.Bool
                 /// - Remark: Generated from `#/components/schemas/DetalleBucketResponse/transaccionesPayload/tipoCuenta`.
                 internal var tipoCuenta: Swift.String
+                /// Rule 4: one side of a confirmed own-account transfer. It is neither income nor expense: listed with this mark but counts in no total or percentage.
+                ///
+                /// - Remark: Generated from `#/components/schemas/DetalleBucketResponse/transaccionesPayload/traspaso`.
+                internal var traspaso: Swift.Bool
                 /// Creates a new `transaccionesPayloadPayload`.
                 ///
                 /// - Parameters:
@@ -1055,6 +1067,7 @@ extension Components {
                 ///   - numeroCuenta:
                 ///   - sobregiro: Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but counts in no total or percentage.
                 ///   - tipoCuenta:
+                ///   - traspaso: Rule 4: one side of a confirmed own-account transfer. It is neither income nor expense: listed with this mark but counts in no total or percentage.
                 internal init(
                     abono: Swift.String,
                     banco: Swift.String,
@@ -1066,7 +1079,8 @@ extension Components {
                     ignorado: Swift.Bool,
                     numeroCuenta: Swift.String,
                     sobregiro: Swift.Bool,
-                    tipoCuenta: Swift.String
+                    tipoCuenta: Swift.String,
+                    traspaso: Swift.Bool
                 ) {
                     self.abono = abono
                     self.banco = banco
@@ -1079,6 +1093,7 @@ extension Components {
                     self.numeroCuenta = numeroCuenta
                     self.sobregiro = sobregiro
                     self.tipoCuenta = tipoCuenta
+                    self.traspaso = traspaso
                 }
                 internal enum CodingKeys: String, CodingKey {
                     case abono
@@ -1092,6 +1107,7 @@ extension Components {
                     case numeroCuenta
                     case sobregiro
                     case tipoCuenta
+                    case traspaso
                 }
             }
             /// - Remark: Generated from `#/components/schemas/DetalleBucketResponse/transacciones`.
@@ -1469,6 +1485,10 @@ extension Components {
                 ///
                 /// - Remark: Generated from `#/components/schemas/IngresosMesResponse/transaccionesPayload/sobregiro`.
                 internal var sobregiro: Swift.Bool
+                /// Rule 4: one side of a confirmed own-account transfer. It is neither income nor expense: listed with this mark but left out of every total.
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngresosMesResponse/transaccionesPayload/traspaso`.
+                internal var traspaso: Swift.Bool
                 /// Creates a new `transaccionesPayloadPayload`.
                 ///
                 /// - Parameters:
@@ -1479,6 +1499,7 @@ extension Components {
                 ///   - monto: BigInt-safe decimal string amount (never a JSON number).
                 ///   - origen: Bank name verbatim ('BCI', 'BancoEstado', ...) or 'Manual' fallback (MID-02 / CA-02).
                 ///   - sobregiro: Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but left out of every total.
+                ///   - traspaso: Rule 4: one side of a confirmed own-account transfer. It is neither income nor expense: listed with this mark but left out of every total.
                 internal init(
                     descripcion: Swift.String,
                     fecha: Swift.String,
@@ -1486,7 +1507,8 @@ extension Components {
                     ignorado: Swift.Bool,
                     monto: Swift.String,
                     origen: Swift.String,
-                    sobregiro: Swift.Bool
+                    sobregiro: Swift.Bool,
+                    traspaso: Swift.Bool
                 ) {
                     self.descripcion = descripcion
                     self.fecha = fecha
@@ -1495,6 +1517,7 @@ extension Components {
                     self.monto = monto
                     self.origen = origen
                     self.sobregiro = sobregiro
+                    self.traspaso = traspaso
                 }
                 internal enum CodingKeys: String, CodingKey {
                     case descripcion
@@ -1504,6 +1527,7 @@ extension Components {
                     case monto
                     case origen
                     case sobregiro
+                    case traspaso
                 }
             }
             /// Complete list — never truncated or paged (MID-01).
@@ -1734,6 +1758,10 @@ extension Components {
                 internal var sobregiro: Swift.Bool
                 /// - Remark: Generated from `#/components/schemas/MovimientosMesResponse/transaccionesPayload/tipoCuenta`.
                 internal var tipoCuenta: Swift.String
+                /// Rule 4: one side of a confirmed own-account transfer. It is neither income nor expense: listed with this mark but counts in no total or percentage.
+                ///
+                /// - Remark: Generated from `#/components/schemas/MovimientosMesResponse/transaccionesPayload/traspaso`.
+                internal var traspaso: Swift.Bool
                 /// Creates a new `transaccionesPayloadPayload`.
                 ///
                 /// - Parameters:
@@ -1749,6 +1777,7 @@ extension Components {
                 ///   - numeroCuenta:
                 ///   - sobregiro: Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but counts in no total or percentage.
                 ///   - tipoCuenta:
+                ///   - traspaso: Rule 4: one side of a confirmed own-account transfer. It is neither income nor expense: listed with this mark but counts in no total or percentage.
                 internal init(
                     abono: Swift.String,
                     banco: Swift.String,
@@ -1761,7 +1790,8 @@ extension Components {
                     ignorado: Swift.Bool,
                     numeroCuenta: Swift.String,
                     sobregiro: Swift.Bool,
-                    tipoCuenta: Swift.String
+                    tipoCuenta: Swift.String,
+                    traspaso: Swift.Bool
                 ) {
                     self.abono = abono
                     self.banco = banco
@@ -1775,6 +1805,7 @@ extension Components {
                     self.numeroCuenta = numeroCuenta
                     self.sobregiro = sobregiro
                     self.tipoCuenta = tipoCuenta
+                    self.traspaso = traspaso
                 }
                 internal enum CodingKeys: String, CodingKey {
                     case abono
@@ -1789,6 +1820,7 @@ extension Components {
                     case numeroCuenta
                     case sobregiro
                     case tipoCuenta
+                    case traspaso
                 }
             }
             /// - Remark: Generated from `#/components/schemas/MovimientosMesResponse/transacciones`.
@@ -3990,6 +4022,212 @@ extension Components {
                 case existente
                 case patron
                 case total
+            }
+        }
+        /// POST /api/traspasos — the confirmed transfer (rule 4).
+        ///
+        /// - Remark: Generated from `#/components/schemas/TraspasoCreadoResponse`.
+        internal struct TraspasoCreadoResponse: Codable, Hashable, Sendable {
+            /// Transfer id, to undo it later.
+            ///
+            /// - Remark: Generated from `#/components/schemas/TraspasoCreadoResponse/id`.
+            internal var id: Swift.String
+            /// Creates a new `TraspasoCreadoResponse`.
+            ///
+            /// - Parameters:
+            ///   - id: Transfer id, to undo it later.
+            internal init(id: Swift.String) {
+                self.id = id
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+            }
+        }
+        /// A charge and a credit to confirm as a transfer, or to discard as a suggestion (rule 4).
+        ///
+        /// - Remark: Generated from `#/components/schemas/TraspasoParRequest`.
+        internal struct TraspasoParRequest: Codable, Hashable, Sendable {
+            /// Id of the credit movement.
+            ///
+            /// - Remark: Generated from `#/components/schemas/TraspasoParRequest/abonoId`.
+            internal var abonoId: Swift.String
+            /// Id of the charge movement.
+            ///
+            /// - Remark: Generated from `#/components/schemas/TraspasoParRequest/cargoId`.
+            internal var cargoId: Swift.String
+            /// Creates a new `TraspasoParRequest`.
+            ///
+            /// - Parameters:
+            ///   - abonoId: Id of the credit movement.
+            ///   - cargoId: Id of the charge movement.
+            internal init(
+                abonoId: Swift.String,
+                cargoId: Swift.String
+            ) {
+                self.abonoId = abonoId
+                self.cargoId = cargoId
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case abonoId
+                case cargoId
+            }
+        }
+        /// GET /api/traspasos/sugeridos — pairs of movements that look like a transfer between own accounts (rule 4). A movement appears in at most one suggestion.
+        ///
+        /// - Remark: Generated from `#/components/schemas/TraspasosSugeridosResponse`.
+        internal struct TraspasosSugeridosResponse: Codable, Hashable, Sendable {
+            /// Resolved period, format YYYY-MM.
+            ///
+            /// - Remark: Generated from `#/components/schemas/TraspasosSugeridosResponse/periodo`.
+            internal var periodo: Swift.String
+            /// - Remark: Generated from `#/components/schemas/TraspasosSugeridosResponse/sugerenciasPayload`.
+            internal struct sugerenciasPayloadPayload: Codable, Hashable, Sendable {
+                /// The credit: the money that arrived.
+                ///
+                /// - Remark: Generated from `#/components/schemas/TraspasosSugeridosResponse/sugerenciasPayload/abono`.
+                internal struct abonoPayload: Codable, Hashable, Sendable {
+                    /// - Remark: Generated from `#/components/schemas/TraspasosSugeridosResponse/sugerenciasPayload/abono/descripcion`.
+                    internal var descripcion: Swift.String
+                    /// ISO-8601 UTC timestamp.
+                    ///
+                    /// - Remark: Generated from `#/components/schemas/TraspasosSugeridosResponse/sugerenciasPayload/abono/fecha`.
+                    internal var fecha: Swift.String
+                    /// Movement id.
+                    ///
+                    /// - Remark: Generated from `#/components/schemas/TraspasosSugeridosResponse/sugerenciasPayload/abono/id`.
+                    internal var id: Swift.String
+                    /// BigInt-safe decimal string amount (never a JSON number).
+                    ///
+                    /// - Remark: Generated from `#/components/schemas/TraspasosSugeridosResponse/sugerenciasPayload/abono/monto`.
+                    internal var monto: Swift.String
+                    /// Bank name verbatim, or 'Manual' for a manual movement.
+                    ///
+                    /// - Remark: Generated from `#/components/schemas/TraspasosSugeridosResponse/sugerenciasPayload/abono/origen`.
+                    internal var origen: Swift.String
+                    /// Creates a new `abonoPayload`.
+                    ///
+                    /// - Parameters:
+                    ///   - descripcion:
+                    ///   - fecha: ISO-8601 UTC timestamp.
+                    ///   - id: Movement id.
+                    ///   - monto: BigInt-safe decimal string amount (never a JSON number).
+                    ///   - origen: Bank name verbatim, or 'Manual' for a manual movement.
+                    internal init(
+                        descripcion: Swift.String,
+                        fecha: Swift.String,
+                        id: Swift.String,
+                        monto: Swift.String,
+                        origen: Swift.String
+                    ) {
+                        self.descripcion = descripcion
+                        self.fecha = fecha
+                        self.id = id
+                        self.monto = monto
+                        self.origen = origen
+                    }
+                    internal enum CodingKeys: String, CodingKey {
+                        case descripcion
+                        case fecha
+                        case id
+                        case monto
+                        case origen
+                    }
+                }
+                /// The credit: the money that arrived.
+                ///
+                /// - Remark: Generated from `#/components/schemas/TraspasosSugeridosResponse/sugerenciasPayload/abono`.
+                internal var abono: Components.Schemas.TraspasosSugeridosResponse.sugerenciasPayloadPayload.abonoPayload
+                /// The charge: the money that left.
+                ///
+                /// - Remark: Generated from `#/components/schemas/TraspasosSugeridosResponse/sugerenciasPayload/cargo`.
+                internal struct cargoPayload: Codable, Hashable, Sendable {
+                    /// - Remark: Generated from `#/components/schemas/TraspasosSugeridosResponse/sugerenciasPayload/cargo/descripcion`.
+                    internal var descripcion: Swift.String
+                    /// ISO-8601 UTC timestamp.
+                    ///
+                    /// - Remark: Generated from `#/components/schemas/TraspasosSugeridosResponse/sugerenciasPayload/cargo/fecha`.
+                    internal var fecha: Swift.String
+                    /// Movement id.
+                    ///
+                    /// - Remark: Generated from `#/components/schemas/TraspasosSugeridosResponse/sugerenciasPayload/cargo/id`.
+                    internal var id: Swift.String
+                    /// BigInt-safe decimal string amount (never a JSON number).
+                    ///
+                    /// - Remark: Generated from `#/components/schemas/TraspasosSugeridosResponse/sugerenciasPayload/cargo/monto`.
+                    internal var monto: Swift.String
+                    /// Bank name verbatim, or 'Manual' for a manual movement.
+                    ///
+                    /// - Remark: Generated from `#/components/schemas/TraspasosSugeridosResponse/sugerenciasPayload/cargo/origen`.
+                    internal var origen: Swift.String
+                    /// Creates a new `cargoPayload`.
+                    ///
+                    /// - Parameters:
+                    ///   - descripcion:
+                    ///   - fecha: ISO-8601 UTC timestamp.
+                    ///   - id: Movement id.
+                    ///   - monto: BigInt-safe decimal string amount (never a JSON number).
+                    ///   - origen: Bank name verbatim, or 'Manual' for a manual movement.
+                    internal init(
+                        descripcion: Swift.String,
+                        fecha: Swift.String,
+                        id: Swift.String,
+                        monto: Swift.String,
+                        origen: Swift.String
+                    ) {
+                        self.descripcion = descripcion
+                        self.fecha = fecha
+                        self.id = id
+                        self.monto = monto
+                        self.origen = origen
+                    }
+                    internal enum CodingKeys: String, CodingKey {
+                        case descripcion
+                        case fecha
+                        case id
+                        case monto
+                        case origen
+                    }
+                }
+                /// The charge: the money that left.
+                ///
+                /// - Remark: Generated from `#/components/schemas/TraspasosSugeridosResponse/sugerenciasPayload/cargo`.
+                internal var cargo: Components.Schemas.TraspasosSugeridosResponse.sugerenciasPayloadPayload.cargoPayload
+                /// Creates a new `sugerenciasPayloadPayload`.
+                ///
+                /// - Parameters:
+                ///   - abono: The credit: the money that arrived.
+                ///   - cargo: The charge: the money that left.
+                internal init(
+                    abono: Components.Schemas.TraspasosSugeridosResponse.sugerenciasPayloadPayload.abonoPayload,
+                    cargo: Components.Schemas.TraspasosSugeridosResponse.sugerenciasPayloadPayload.cargoPayload
+                ) {
+                    self.abono = abono
+                    self.cargo = cargo
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case abono
+                    case cargo
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/TraspasosSugeridosResponse/sugerencias`.
+            internal typealias sugerenciasPayload = [Components.Schemas.TraspasosSugeridosResponse.sugerenciasPayloadPayload]
+            /// - Remark: Generated from `#/components/schemas/TraspasosSugeridosResponse/sugerencias`.
+            internal var sugerencias: Components.Schemas.TraspasosSugeridosResponse.sugerenciasPayload
+            /// Creates a new `TraspasosSugeridosResponse`.
+            ///
+            /// - Parameters:
+            ///   - periodo: Resolved period, format YYYY-MM.
+            ///   - sugerencias:
+            internal init(
+                periodo: Swift.String,
+                sugerencias: Components.Schemas.TraspasosSugeridosResponse.sugerenciasPayload
+            ) {
+                self.periodo = periodo
+                self.sugerencias = sugerencias
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case periodo
+                case sugerencias
             }
         }
         /// 401 body of every authenticated endpoint. Branch on `code`, never on `message`.

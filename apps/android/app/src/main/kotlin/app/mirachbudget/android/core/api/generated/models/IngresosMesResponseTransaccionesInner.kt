@@ -38,6 +38,7 @@ import kotlinx.serialization.Contextual
  * @param monto BigInt-safe decimal string amount (never a JSON number).
  * @param origen Bank name verbatim ('BCI', 'BancoEstado', ...) or 'Manual' fallback (MID-02 / CA-02).
  * @param sobregiro Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but left out of every total.
+ * @param traspaso Rule 4: one side of a confirmed own-account transfer. It is neither income nor expense: listed with this mark but left out of every total.
  */
 @Serializable
 
@@ -67,7 +68,11 @@ data class IngresosMesResponseTransaccionesInner (
 
     /* Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but left out of every total. */
     @SerialName(value = "sobregiro")
-    val sobregiro: kotlin.Boolean
+    val sobregiro: kotlin.Boolean,
+
+    /* Rule 4: one side of a confirmed own-account transfer. It is neither income nor expense: listed with this mark but left out of every total. */
+    @SerialName(value = "traspaso")
+    val traspaso: kotlin.Boolean
 
 ) {
 

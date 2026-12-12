@@ -37,6 +37,7 @@ import kotlinx.serialization.Contextual
  * @param ignorado MOV-04: an ignored movement is listed with this mark but left out of every total.
  * @param monto BigInt-safe decimal string amount (never a JSON number). Negative for a refund the user moved to this category (rule 5).
  * @param origen Bank name verbatim, or 'Manual' for a hand-entered movement (D-02). Drives the delete affordance on manual rows (WEB-DEL-01).
+ * @param traspaso Rule 4: one side of a confirmed own-account transfer. It is neither income nor expense: listed with this mark but left out of every total.
  */
 @Serializable
 
@@ -62,7 +63,11 @@ data class BucketDetalleMesResponseGruposInnerTransaccionesInner (
 
     /* Bank name verbatim, or 'Manual' for a hand-entered movement (D-02). Drives the delete affordance on manual rows (WEB-DEL-01). */
     @SerialName(value = "origen")
-    val origen: kotlin.String
+    val origen: kotlin.String,
+
+    /* Rule 4: one side of a confirmed own-account transfer. It is neither income nor expense: listed with this mark but left out of every total. */
+    @SerialName(value = "traspaso")
+    val traspaso: kotlin.Boolean
 
 ) {
 
