@@ -58,7 +58,7 @@ Reglas de contrato:
 - La identidad de la categoría es siempre su `id`, nunca el nombre (ADR-004).
 - En la hoja (09), elegir una categoría solo la marca; nada se envía hasta «Guardar», que está desactivado mientras no haya una elegida. Elegir la categoría que el movimiento ya tiene no deja nada que guardar.
 - Si la categoría elegida es de **otro bloque**, al tocar «Guardar» se pide confirmación antes de llamar al API («Este movimiento pasará de {bloque actual} a {bloque nuevo} y cambiará el cálculo del mes»).
-- Monto, fecha y descripción no se editan (MOV-03). Los movimientos registrados a mano se borran desde su detalle ([Registrar a mano](registro-a-mano.md)).
+- Monto, fecha y descripción no se editan (MOV-03). Los movimientos registrados a mano se borran desde la misma hoja, que ofrece «Eliminar movimiento» solo cuando el movimiento es manual ([Registrar a mano](registro-a-mano.md)).
 - La app no calcula porcentajes, estados ni totales: todo sale del API (ADR-001).
 
 ## Estados
@@ -79,7 +79,7 @@ Reglas de contrato:
 ## Navegación
 
 - Entrada: pestaña Inicio (y arranque con sesión válida); pestaña Movimientos; desde [Subir una cartola](subir-cartola.md) al terminar.
-- Salida: detalle de bloque (10), ingresos del mes, detalle de un movimiento manual (44), «Cómo ordenar tu mes» (05c), [Subir una cartola](subir-cartola.md) desde el estado vacío.
+- Salida: detalle de bloque (10), ingresos del mes, borrado de un movimiento manual (44, desde la hoja), «Cómo ordenar tu mes» (05c), [Subir una cartola](subir-cartola.md) desde el estado vacío.
 
 ## Pendiente en las apps
 
