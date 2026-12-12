@@ -154,4 +154,87 @@ class PerfilPresupuestoApiTest {
         assertEquals("/api/perfil/presupuesto", r.url.encodedPath)
         assertEquals("""{"perfil":"65_20_15","ingresoDeclarado":"1200000"}""", r.body?.utf8())
     }
+    // Ingreso mensual (48) and Inicio del mes (51): the saved budget travels with the one changed field
+
+    private fun full(perfil: String, dia: Int, ingreso: String) =
+        """{"perfil":"$perfil","metas":{"Necesidades":6000,"Deseos":2000,"Ahorro":2000},"diaCorte":$dia,"ingresoDeclarado":$ingreso}"""
+
+    @Test
+    fun readingTheSavedBudgetGivesTheProfileTargetsCutOffDayAndIncome() = runBlocking<Unit> {
+        json(200, full("65_20_15", 25, "\"1200000\""))
+
+        val saved = api().presupuestoGuardado()
+
+        assertEquals(PerfilPredefinido.P65_20_15, saved.perfil)
+        assertEquals(MetasPresupuesto(necesidades = 6000, deseos = 2000, ahorro = 2000), saved.metas)
+        assertEquals(25, saved.diaCorte)
+        assertEquals(1_200_000L, saved.ingresoDeclarado)
+        assertEquals("GET", request().method)
+    }
+
+    @Test
+    fun aCustomProfileAndNoIncomeReadAsNulls() = runBlocking<Unit> {
+        json(200, full("personalizado", 1, "null"))
+
+        val saved = api().presupuestoGuardado()
+
+        assertNull(saved.perfil)
+        assertNull(saved.ingresoDeclarado)
+    }
+
+    private val saved = PresupuestoGuardado(PerfilPredefinido.P65_20_15, MetasPresupuesto(6000, 2000, 2000), diaCorte = 25, ingresoDeclarado = 900_000L)
+
+    @Test
+    fun changingTheIncomeSendsThePerfilAndTheIncomeButNotTheCutOffDay() = runBlocking<Unit> {
+        json(200, full("65_20_15", 25, "\"1500000\""))
+
+        val result = api().cambiarPresupuesto(saved, CambioPresupuesto.Ingreso(1_500_000L))
+
+        val r = request()
+        assertEquals("PUT", r.method)
+        assertEquals("/api/perfil/presupuesto", r.url.encodedPath)
+        // No `diaCorte` key: the cut-off day does not change.
+        assertEquals("""{"perfil":"65_20_15","ingresoDeclarado":"1500000"}""", r.body?.utf8())
+        assertEquals(1_500_000L, result.ingresoDeclarado)
+        assertEquals(25, result.diaCorte)
+    }
+
+    @Test
+    fun changingTheCutOffDaySendsThePerfilAndTheDayButNotTheIncome() = runBlocking<Unit> {
+        json(200, full("65_20_15", 10, "\"900000\""))
+
+        val result = api().cambiarPresupuesto(saved, CambioPresupuesto.DiaCorte(10))
+
+        // No `ingresoDeclarado` key, not even null: null would clear the income.
+        assertEquals("""{"perfil":"65_20_15","diaCorte":10}""", request().body?.utf8())
+        assertEquals(10, result.diaCorte)
+    }
+
+    @Test
+    fun aCustomProfileTravelsWithItsTargets() = runBlocking<Unit> {
+        val custom = saved.copy(perfil = null)
+        json(200, full("personalizado", 25, "\"1500000\""))
+        api().cambiarPresupuesto(custom, CambioPresupuesto.Ingreso(1_500_000L))
+        assertEquals(
+            """{"metas":{"Ahorro":2000,"Deseos":2000,"Necesidades":6000},"perfil":"personalizado","ingresoDeclarado":"1500000"}""",
+            request().body?.utf8(),
+        )
+
+        json(200, full("personalizado", 3, "\"900000\""))
+        api().cambiarPresupuesto(custom, CambioPresupuesto.DiaCorte(3))
+        assertEquals(
+            """{"metas":{"Ahorro":2000,"Deseos":2000,"Necesidades":6000},"perfil":"personalizado","diaCorte":3}""",
+            request().body?.utf8(),
+        )
+    }
+
+    @Test
+    fun aRejectedBudgetChangeIsAnApiExceptionAndAnExpiredSessionGoesThroughTheRelay() {
+        json(400, """{"code":"BODY_INVALIDO","message":"x"}""")
+        assertEquals(400, assertThrows(ApiException::class.java) { runBlocking { api().cambiarPresupuesto(saved, CambioPresupuesto.DiaCorte(30)) } }.status)
+
+        json(401, """{"code":"SESION_INVALIDA"}""")
+        assertThrows(SessionExpiredException::class.java) { runBlocking { api("tok-sent").cambiarPresupuesto(saved, CambioPresupuesto.Ingreso(5L)) } }
+        assertEquals(listOf("tok-sent"), expired)
+    }
 }

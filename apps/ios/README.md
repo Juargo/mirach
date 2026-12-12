@@ -131,6 +131,13 @@ Si el servidor rechaza la clave (401 `API_KEY_INVALIDA`) se muestra la misma pan
 - **Campo de monto:** el `TextField` es invisible y un `Text` encima muestra el monto con puntos de miles. Reescribir el texto de un `TextField` mientras se escribe pierde el cursor y dígitos.
 - **Cliente de prueba:** con `-uiTestStubbedClient`, «Continuar sin cuenta» crea la cuenta `stub-anon` y muestra el onboarding; la cuenta de `-uiTestSavedSession` tiene ingreso y movimientos, así que no lo muestra.
 
+### Ingreso mensual (pantalla 48, PER-02) e Inicio del mes (pantalla 51, PER-08)
+
+- **Dónde:** las dos se abren desde filas de la pestaña Perfil, junto a «Perfil de porcentajes» (la app todavía no tiene pestaña Ajustes). Código en `Mirach/Features/AjustePresupuesto/`: un solo `AjustePresupuestoViewModel` (`Ajuste.ingreso` o `.diaCorte`) y una sola vista, porque cargan y guardan igual. Identificadores: `perfil.ingreso`, `perfil.inicioMes`; en pantalla `ingresoMensual.*` e `inicioMes.*` (`note`, `field`, `picker`, `save`, `saveError`, `retry`).
+- **Contrato:** leen `GET /api/perfil/presupuesto` (`presupuestoActual()`: perfil, metas, día e ingreso) y guardan con `PUT /api/perfil/presupuesto`. Como `perfil` es obligatorio, `guardarIngresoDeclarado(_:sobre:)` y `guardarDiaCorte(_:sobre:)` envían el perfil guardado (y sus metas si es `personalizado`) más solo el campo que cambia: el ingreso va como cadena decimal sin `diaCorte`, y el día va sin `ingresoDeclarado`, así el otro no cambia. Los modelos generados no se tocaron.
+- **Comportamiento:** «Guardar» queda deshabilitado sin cambios (el ingreso además debe ser positivo) y muestra progreso («Guardando») mientras guarda. El aviso de recálculo es el texto fijo bajo el título, sin diálogo. Con éxito vuelve a Perfil y recarga el Resumen (el mismo `onBudgetProfileSaved` de la pantalla 49). Un 400 no es un error de la persona (la app arma el valor): muestra «No pudimos guardar. Inténtalo de nuevo.» y conserva lo escrito; sin conexión, el aviso de conexión; un 403 ofrece los planes; un 401 pasa por el relé único. El campo del ingreso es el mismo del onboarding (`PesoInput`).
+- **Selector de día:** rueda de 1 a 28. No muestra las fechas de cada período («25 sep – 24 oct»): ningún endpoint que use la app entrega las fechas de un día de corte que todavía no se guardó (`fechaInicio`/`fechaFin` solo vienen del período ya pedido) y la app no las calcula. Queda pendiente un endpoint de vista previa en el API.
+
 ### Planes y compras (PLA-03, PLA-05, PLA-10)
 
 - **Quién decide el plan:** el API. La app nunca lee el plan del SDK de la tienda: pregunta `GET /api/plan` y solo usa la tienda para vender y restaurar.

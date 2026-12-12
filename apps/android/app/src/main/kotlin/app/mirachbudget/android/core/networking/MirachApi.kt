@@ -89,6 +89,19 @@ interface MirachApi {
     suspend fun cambiarPerfilPresupuesto(perfil: PerfilPredefinido, ingresoDeclarado: Long): PerfilPredefinido?
 
     /**
+     * `GET /api/perfil/presupuesto`, whole: profile, targets, cut-off day and declared income
+     * (screens 48 and 51). Throws [SessionExpiredException] on 401.
+     */
+    suspend fun presupuestoGuardado(): PresupuestoGuardado
+
+    /**
+     * `PUT /api/perfil/presupuesto` with the saved profile (and its targets when it is custom) plus
+     * only the [cambio]: the other field is absent from the JSON so it does not change. Answers the
+     * stored budget. Throws [ApiException] for the 400 and [SessionExpiredException] on 401.
+     */
+    suspend fun cambiarPresupuesto(actual: PresupuestoGuardado, cambio: CambioPresupuesto): PresupuestoGuardado
+
+    /**
      * `GET /api/plan`: the plan of the account, decided by the server (ADR-006). Throws
      * [SessionExpiredException] on 401.
      */

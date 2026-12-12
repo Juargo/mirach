@@ -318,6 +318,59 @@ final class MirachUITests: XCTestCase {
         app.tabBars.buttons["Perfil"].tap()
     }
 
+    /// Scrolls Perfil until the row is on screen, then opens it.
+    private func openPerfilRow(_ app: XCUIApplication, _ id: String) {
+        let row = app.buttons[id]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        var swipes = 0
+        while !row.isHittable && swipes < 6 {
+            app.swipeUp()
+            swipes += 1
+        }
+        row.tap()
+    }
+
+    /// Screen 48 (PER-02): opens from Perfil with the current income, saves a new one and goes back.
+    @MainActor
+    func testPerfilOpensIngresoMensualAndSavingGoesBack() {
+        let app = launch([savedSession])
+        openPerfilTab(app)
+        openPerfilRow(app, "perfil.ingreso")
+
+        XCTAssertTrue(element(app, "ingresoMensual.note").waitForExistence(timeout: 10))
+        let field = app.textFields["ingresoMensual.field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, "$1.850.000", "the current income, grouped")
+        XCTAssertFalse(app.buttons["ingresoMensual.save"].isEnabled, "no changes yet")
+        field.tap()
+        field.typeText("0")
+        XCTAssertTrue(app.buttons["ingresoMensual.save"].isEnabled)
+        app.buttons["ingresoMensual.save"].tap()
+
+        XCTAssertTrue(app.buttons["perfil.ingreso"].waitForExistence(timeout: 10), "back in Perfil")
+        XCTAssertFalse(element(app, "ingresoMensual.note").exists)
+    }
+
+    /// Screen 51 (PER-08): opens from Perfil with the current day, picks another and goes back.
+    @MainActor
+    func testPerfilOpensInicioDelMesAndSavingGoesBack() {
+        let app = launch([savedSession])
+        openPerfilTab(app)
+        openPerfilRow(app, "perfil.inicioMes")
+
+        XCTAssertTrue(element(app, "inicioMes.note").waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["inicioMes.save"].isEnabled, "no changes yet")
+        let wheel = app.pickerWheels.firstMatch
+        XCTAssertTrue(wheel.waitForExistence(timeout: 5))
+        XCTAssertEqual(wheel.value as? String, "1")
+        wheel.adjust(toPickerWheelValue: "25")
+        XCTAssertTrue(app.buttons["inicioMes.save"].isEnabled)
+        app.buttons["inicioMes.save"].tap()
+
+        XCTAssertTrue(app.buttons["perfil.inicioMes"].waitForExistence(timeout: 10), "back in Perfil")
+        XCTAssertFalse(element(app, "inicioMes.note").exists)
+    }
+
     @MainActor
     func testPerfilShowsTheProfileAndSignOutReturnsToSignIn() {
         let app = launch([savedSession])
