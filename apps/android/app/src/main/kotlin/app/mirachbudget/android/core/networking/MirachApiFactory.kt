@@ -44,6 +44,7 @@ object MirachApiFactory {
             cuenta = apiClient.createService(CuentaApi::class.java),
             presupuesto = apiClient.createService(PerfilPresupuestoApi::class.java),
             export = apiClient.createService(MovimientosExportApi::class.java),
+            manual = apiClient.createService(MovimientosManualApi::class.java),
             tokenProvider = tokenProvider,
             onSessionExpired = onSessionExpired,
         )

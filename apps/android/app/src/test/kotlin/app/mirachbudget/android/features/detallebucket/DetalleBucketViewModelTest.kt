@@ -13,6 +13,7 @@ import app.mirachbudget.android.features.detallebucket.DetalleBucketSamples.agos
 import app.mirachbudget.android.features.detallebucket.DetalleBucketSamples.cafe
 import app.mirachbudget.android.features.detallebucket.DetalleBucketSamples.catalog
 import app.mirachbudget.android.features.detallebucket.DetalleBucketSamples.detalle
+import app.mirachbudget.android.features.detallebucket.DetalleBucketSamples.manual
 import app.mirachbudget.android.features.detallebucket.DetalleBucketSamples.moved
 import app.mirachbudget.android.features.detallebucket.DetalleBucketSamples.restaurantes
 import app.mirachbudget.android.features.detallebucket.DetalleBucketSamples.ropa
@@ -27,6 +28,8 @@ import app.mirachbudget.android.features.detallebucket.DetalleBucketViewModel.Co
 import app.mirachbudget.android.features.detallebucket.DetalleBucketViewModel.Failure
 import app.mirachbudget.android.testing.FakeMirachApi
 import java.io.IOException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -598,5 +601,137 @@ class DetalleBucketViewModelTest {
         assertEquals(Content.Loaded(detalle()), vm.current.content)
         assertEquals("Se movió, pero no pudimos actualizar la lista. Desliza hacia abajo para actualizar.", vm.current.notice)
         assertEquals(1, reclassified)
+    }
+
+    // --- MOV-10: delete a manual movement from the sheet
+
+    @Test
+    fun deletingIsOnlyOfferedForAMovementTypedByHand() = runTest {
+        val fromStatement = sheet(cafe)
+        fromStatement.askToDelete()
+        assertNull(fromStatement.current.pendingDeletion)
+
+        val typed = sheet(manual)
+        typed.askToDelete()
+        assertEquals(manual, typed.current.pendingDeletion)
+        assertTrue(api.eliminarManualCalls.isEmpty())
+    }
+
+    @Test
+    fun aMovementIsManualOnlyWhenItsOriginSaysSo() {
+        assertTrue(manual.isManual)
+        assertFalse(cafe.isManual)
+        assertFalse(cafe.copy(origen = "manual").isManual)
+    }
+
+    @Test
+    fun cancellingTheConfirmationSendsNothingAndKeepsTheSheet() = runTest {
+        val vm = sheet(manual)
+        vm.askToDelete()
+
+        vm.cancelDeletion()
+
+        assertNull(vm.current.pendingDeletion)
+        assertEquals(manual, vm.current.sheetMovement)
+        assertTrue(api.eliminarManualCalls.isEmpty())
+    }
+
+    @Test
+    fun confirmingDeletesClosesTheSheetAnnouncesAndReloadsTheDetail() = runTest {
+        val vm = sheet(manual)
+        vm.askToDelete()
+
+        vm.confirmDeletion()
+
+        assertEquals(listOf("t5"), api.eliminarManualCalls)
+        assertNull(vm.current.pendingDeletion)
+        assertNull(vm.current.sheetMovement)
+        assertNull(vm.current.reclassifyingId)
+        assertEquals("Movimiento eliminado", vm.current.announcement)
+        assertNull(vm.current.notice)
+        assertEquals(2, api.bucketDetalleCalls.size)
+        assertEquals(1, reclassified)
+    }
+
+    @Test
+    fun confirmingWithoutAskingFirstSendsNothing() = runTest {
+        val vm = sheet(manual)
+
+        vm.confirmDeletion()
+
+        assertTrue(api.eliminarManualCalls.isEmpty())
+    }
+
+    @Test
+    fun aSecondConfirmationWhileTheRequestRunsSendsNothingMore() = runTest {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        api.onEliminarMovimientoManual = { gate.await() }
+        val vm = sheet(manual)
+        vm.askToDelete()
+
+        val first = launch { vm.confirmDeletion() }
+        runCurrent()
+        assertEquals(manual.id, vm.current.reclassifyingId)
+        vm.confirmDeletion()
+        vm.askToDelete()
+        gate.complete(Unit)
+        first.join()
+
+        assertEquals(listOf("t5"), api.eliminarManualCalls)
+    }
+
+    @Test
+    fun deletingAMovementThatNoLongerExistsDropsItFromTheList() = runTest {
+        api.onEliminarMovimientoManual = { throw ReclasificarException.MovementNotFound() }
+        val vm = sheet(manual)
+        vm.askToDelete()
+
+        vm.confirmDeletion()
+
+        assertNull(vm.current.sheetMovement)
+        assertNull(vm.current.pendingDeletion)
+        assertEquals("Ese movimiento ya no existe.", vm.current.notice)
+        assertEquals(2, api.bucketDetalleCalls.size)
+    }
+
+    @Test
+    fun aConnectionFailureWhileDeletingKeepsTheSheetOpenWithAMessage() = runTest {
+        api.onEliminarMovimientoManual = { throw IOException("offline") }
+        val vm = sheet(manual)
+        vm.askToDelete()
+
+        vm.confirmDeletion()
+
+        assertEquals("No pudimos eliminar el movimiento. Revisa tu conexión e inténtalo de nuevo.", vm.current.sheetNotice)
+        assertEquals(manual, vm.current.sheetMovement)
+        assertNull(vm.current.pendingDeletion)
+        assertNull(vm.current.reclassifyingId)
+        assertNull(vm.current.announcement)
+        assertEquals(0, reclassified)
+    }
+
+    @Test
+    fun anyOtherFailureWhileDeletingSaysToTryAgain() = runTest {
+        api.onEliminarMovimientoManual = { throw ApiException(500) }
+        val vm = sheet(manual)
+        vm.askToDelete()
+
+        vm.confirmDeletion()
+
+        assertEquals("No pudimos eliminar el movimiento. Inténtalo de nuevo.", vm.current.sheetNotice)
+        assertEquals(manual, vm.current.sheetMovement)
+    }
+
+    @Test
+    fun anExpiredSessionWhileDeletingShowsNothing() = runTest {
+        api.onEliminarMovimientoManual = { throw SessionExpiredException() }
+        val vm = sheet(manual)
+        vm.askToDelete()
+
+        vm.confirmDeletion()
+
+        assertNull(vm.current.sheetNotice)
+        assertNull(vm.current.notice)
+        assertNull(vm.current.reclassifyingId)
     }
 }

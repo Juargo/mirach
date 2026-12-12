@@ -6,8 +6,12 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import app.mirachbudget.android.core.design.MirachTheme
 
@@ -20,12 +24,29 @@ class ShellTab(val id: String, val label: String, val content: @Composable () ->
  * the selection, so a screen can switch tabs (e.g. "Ver resumen del mes" after an import).
  */
 @Composable
-fun SignedInShell(tabs: List<ShellTab>, selectedId: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+fun SignedInShell(
+    tabs: List<ShellTab>,
+    selectedId: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    /** A message to announce over any tab («Movimiento guardado»); [onNoticeShown] clears it once it was shown. */
+    notice: String? = null,
+    onNoticeShown: () -> Unit = {},
+) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    // Dismissed only after it was shown: clearing it first changes the key and cancels the snackbar.
+    LaunchedEffect(notice) {
+        if (notice != null) {
+            snackbarHostState.showSnackbar(notice)
+            onNoticeShown()
+        }
+    }
     val selected = tabs.firstOrNull { it.id == selectedId } ?: tabs.first()
     val colors = MirachTheme.colors.base
     Scaffold(
         modifier = modifier,
         containerColor = colors.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             NavigationBar(containerColor = colors.card) {
                 tabs.forEach { tab ->

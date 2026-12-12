@@ -48,6 +48,15 @@ object DetalleBucketMessages {
     const val IGNORE_FAILED_CONNECTION = "No pudimos actualizar el movimiento. Revisa tu conexión e inténtalo de nuevo."
     const val IGNORE_FAILED = "No pudimos actualizar el movimiento. Inténtalo de nuevo."
 
+    // --- delete a movement typed by hand (MOV-10)
+    const val DELETE = "Eliminar movimiento"
+    const val DELETE_TITLE = "¿Eliminar este movimiento?"
+    const val DELETE_MESSAGE = "Se quitará de tus movimientos y del cálculo del mes. No se puede deshacer."
+    const val DELETE_CONFIRM = "Eliminar"
+    const val DELETED_NOTICE = "Movimiento eliminado"
+    const val DELETE_FAILED_CONNECTION = "No pudimos eliminar el movimiento. Revisa tu conexión e inténtalo de nuevo."
+    const val DELETE_FAILED = "No pudimos eliminar el movimiento. Inténtalo de nuevo."
+
     /** The sheet's action for [movement]: «Ignorar movimiento», or «Volver a contarlo» when it is already ignored. */
     fun ignoreAction(movement: MovimientoBucket): String = if (movement.ignorado) COUNT_AGAIN else IGNORE
 

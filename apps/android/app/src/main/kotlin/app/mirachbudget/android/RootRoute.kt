@@ -35,6 +35,11 @@ import app.mirachbudget.android.features.perfil.PerfilRoute
 import app.mirachbudget.android.features.perfil.PerfilViewModel
 import app.mirachbudget.android.features.resumen.ResumenRoute
 import app.mirachbudget.android.features.resumen.ResumenViewModel
+import app.mirachbudget.android.features.registromanual.AgregarModo
+import app.mirachbudget.android.features.registromanual.AgregarRoute
+import app.mirachbudget.android.features.registromanual.RegistroManualMessages
+import app.mirachbudget.android.features.registromanual.RegistroManualScreen
+import app.mirachbudget.android.features.registromanual.RegistroManualViewModel
 import app.mirachbudget.android.features.shell.ShellTab
 import app.mirachbudget.android.features.shell.SignedInShell
 import app.mirachbudget.android.features.onboarding.OnboardingCheckingScreen
@@ -116,6 +121,10 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
                 key = "subir-${(phase as Phase.SignedIn).userId}-$sessionsEnded",
                 factory = viewModelFactory { initializer { SubirCartolaViewModel(dependencies.api, dependencies.staging) } },
             )
+            val registroViewModel = viewModel<RegistroManualViewModel>(
+                key = "registro-${(phase as Phase.SignedIn).userId}-$sessionsEnded",
+                factory = viewModelFactory { initializer { RegistroManualViewModel(dependencies.api) } },
+            )
             // A finished import changes the months with data: reload Resumen even while its tab is hidden.
             val subirState by subirViewModel.state.collectAsStateWithLifecycle()
             LaunchedEffect(subirState.importsCompleted) {
@@ -140,6 +149,7 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
                 if (catalogRevision > 0) {
                     resumenViewModel.load()
                     subirViewModel.catalogDidChange()
+                    registroViewModel.catalogDidChange()
                     movimientosViewModel.catalogDidChange()
                 }
             }
@@ -178,15 +188,35 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
             val resumenStates = rememberSaveableStateHolder()
             val userId = (phase as Phase.SignedIn).userId
             var selectedTab by rememberSaveable { mutableStateOf("resumen") }
+            // A movement saved by hand adds to the month: Resumen and Movimientos read again, Resumen is shown
+            // and «Movimiento guardado» is announced (MOV-02).
+            var agregarModo by rememberSaveable { mutableStateOf(AgregarModo.Opciones.name) }
+            var shellNotice by rememberSaveable { mutableStateOf<String?>(null) }
+            val registroState by registroViewModel.state.collectAsStateWithLifecycle()
+            var savedSeen by rememberSaveable { mutableIntStateOf(registroState.savedCount) }
+            LaunchedEffect(registroState.savedCount) {
+                if (registroState.savedCount > savedSeen) {
+                    savedSeen = registroState.savedCount
+                    agregarModo = AgregarModo.Opciones.name
+                    selectedTab = "resumen"
+                    shellNotice = RegistroManualMessages.SAVED
+                    resumenViewModel.load()
+                    movimientosViewModel.reload()
+                }
+            }
             // Opening Subir any way dismisses the «cartola lista» notice; a preview finishing there announces nothing.
-            LaunchedEffect(selectedTab) { subirViewModel.setUploadTabVisible(selectedTab == "subir") }
+            val cartolaVisible = selectedTab == "subir" && agregarModo == AgregarModo.Cartola.name
+            LaunchedEffect(cartolaVisible) { subirViewModel.setUploadTabVisible(cartolaVisible) }
+            // Every way into the statement upload (Resumen's buttons, a shared file, onboarding) lands on it, not on the two choices.
+            val canLeaveCartola = subirState.step is SubirCartolaViewModel.Step.Inicial || subirState.step is SubirCartolaViewModel.Step.Exito
+            val openUpload = { agregarModo = AgregarModo.Cartola.name; selectedTab = "subir" }
             // A file shared from another app opens Subir. It is retried whenever the step changes,
             // because it waits while Subir is still preparing or accepting the consent. The call runs
             // in a scope the step change does not cancel, so a running preview is never interrupted.
             val sharedUri by dependencies.sharedCartola.pending.collectAsStateWithLifecycle()
             val resolver = LocalContext.current.contentResolver
             val shareScope = rememberCoroutineScope()
-            LaunchedEffect(sharedUri) { if (sharedUri != null) selectedTab = "subir" }
+            LaunchedEffect(sharedUri) { if (sharedUri != null) openUpload() }
             LaunchedEffect(sharedUri, subirState.step) {
                 val uri = sharedUri ?: return@LaunchedEffect
                 shareScope.launch {
@@ -208,7 +238,7 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
                     api = dependencies.api,
                     userId = userId,
                     onFinish = { uploadStatement ->
-                        if (uploadStatement) selectedTab = "subir"
+                        if (uploadStatement) openUpload()
                         onboarding.finish(userId)
                     },
                 )
@@ -229,9 +259,9 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
                                     ResumenRoute(
                                         viewModel = resumenViewModel,
                                         version = (version as? ApiVersionState.Loaded)?.info,
-                                        onUploadStatement = { selectedTab = "subir" },
+                                        onUploadStatement = openUpload,
                                         statementReadyBank = subirState.statementReadyBank,
-                                        onReviewStatement = { selectedTab = "subir" },
+                                        onReviewStatement = openUpload,
                                         detalleBucketViewModel = { bucket, periodo, onReclassified ->
                                             DetalleBucketViewModel(dependencies.api, bucket, periodo) {
                                                 onReclassified()
@@ -247,12 +277,21 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
                         ShellTab("movimientos", MovimientosMessages.TITLE) {
                             MovimientosRoute(movimientosViewModel)
                         },
-                        ShellTab("subir", "Subir") {
-                            SubirCartolaRoute(
-                                subirViewModel,
-                                onShowResumen = { selectedTab = "resumen" },
-                                cartolasSubidasViewModel = { onChange -> CartolasSubidasViewModel(dependencies.api, onChange) },
-                                onCartolaDeleted = { cartolasDeleted++ },
+                        ShellTab("subir", RegistroManualMessages.ADD_TITLE) {
+                            AgregarRoute(
+                                modo = AgregarModo.restore(agregarModo),
+                                onModo = { agregarModo = it.name },
+                                manual = { onBack -> RegistroManualScreen(registroViewModel, onBack = onBack) },
+                                cartola = {
+                                    SubirCartolaRoute(
+                                        subirViewModel,
+                                        onShowResumen = { selectedTab = "resumen" },
+                                        cartolasSubidasViewModel = { onChange -> CartolasSubidasViewModel(dependencies.api, onChange) },
+                                        onCartolaDeleted = { cartolasDeleted++ },
+                                    )
+                                },
+                                // Mid-statement the flow keeps the tab: back only leaves it at its start or its end.
+                                canLeaveCartola = canLeaveCartola,
                             )
                         },
                         ShellTab("categorias", "Categorías") {
@@ -273,7 +312,14 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
                         },
                     ),
                     selectedId = selectedTab,
-                    onSelect = { selectedTab = it },
+                    onSelect = { id ->
+                        // Tapping «Agregar» again goes back to its two choices, unless a statement is in progress.
+                        val leaving = id == "subir" && selectedTab == "subir" && (agregarModo != AgregarModo.Cartola.name || canLeaveCartola)
+                        if (leaving) agregarModo = AgregarModo.Opciones.name
+                        selectedTab = id
+                    },
+                    notice = shellNotice,
+                    onNoticeShown = { shellNotice = null },
                 )
             }
         }

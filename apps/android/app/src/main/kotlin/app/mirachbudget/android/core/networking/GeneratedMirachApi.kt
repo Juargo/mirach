@@ -6,6 +6,8 @@ import app.mirachbudget.android.core.api.generated.models.ApiAuthAnonimoPostRequ
 import app.mirachbudget.android.core.api.generated.models.ApiAuthGoogleTokenPostRequest
 import app.mirachbudget.android.core.api.generated.models.ApiAuthLoginPostRequest
 import app.mirachbudget.android.core.api.generated.models.ApiCategoriasIdPatchRequest
+import app.mirachbudget.android.core.api.generated.models.ApiMovimientosPostRequestAnyOf
+import app.mirachbudget.android.core.api.generated.models.ApiMovimientosPostRequestAnyOf1
 import app.mirachbudget.android.core.api.generated.models.ApiPatronesIdPatchRequest
 import app.mirachbudget.android.core.api.generated.models.ApiPatronesPostRequest
 import app.mirachbudget.android.core.api.generated.models.ApiPatronesVistaPreviaPostRequest
@@ -53,6 +55,7 @@ class GeneratedMirachApi(
     private val cuenta: CuentaApi,
     private val presupuesto: PerfilPresupuestoApi,
     private val export: MovimientosExportApi,
+    private val manual: MovimientosManualApi,
     private val tokenProvider: AuthTokenProvider = AuthTokenProvider.None,
     private val onSessionExpired: (String) -> Unit = {},
 ) : MirachApi {
@@ -364,6 +367,48 @@ class GeneratedMirachApi(
             404 -> throw ReclasificarException.MovementNotFound()
         }
         return response.bodyOrThrow("PATCH /api/transacciones/{id}/ignorado").ignorado
+    }
+
+    override suspend fun registrarMovimientoManual(movimiento: NuevoMovimientoManual) {
+        val sentToken = tokenProvider.token()
+        val fecha = movimiento.fecha.toString()
+        val monto = movimiento.monto.toString()
+        val response = when (movimiento) {
+            is NuevoMovimientoManual.Gasto -> manual.registrarGasto(
+                ApiMovimientosPostRequestAnyOf1(
+                    bucket = ApiMovimientosPostRequestAnyOf1.Bucket.valueOf(movimiento.categoria.bucket.apiName),
+                    categoriaId = movimiento.categoria.id,
+                    descripcion = movimiento.descripcion,
+                    fecha = fecha,
+                    monto = monto,
+                    tipo = ApiMovimientosPostRequestAnyOf1.Tipo.Gasto,
+                ),
+            )
+            is NuevoMovimientoManual.Ingreso -> manual.registrarIngreso(
+                ApiMovimientosPostRequestAnyOf(
+                    descripcion = movimiento.descripcion,
+                    fecha = fecha,
+                    monto = monto,
+                    tipo = ApiMovimientosPostRequestAnyOf.Tipo.Ingreso,
+                ),
+            )
+        }
+        when (response.code()) {
+            400 -> throw MovimientoManualException.Rechazado(errorCode(response))
+            401 -> throw rejection(response, sentToken)
+            403 -> throw if (errorCode(response) == "PLAN_PLUS_REQUERIDO") MovimientoManualException.PlusRequerido() else ApiException(403)
+        }
+        response.bodyOrThrow("POST /api/movimientos")
+    }
+
+    override suspend fun eliminarMovimientoManual(id: String) {
+        val sentToken = tokenProvider.token()
+        val response = api.apiMovimientosIdDelete(id)
+        when (response.code()) {
+            401 -> throw rejection(response, sentToken)
+            404 -> throw ReclasificarException.MovementNotFound()
+        }
+        if (!response.isSuccessful) throw ApiException(response.code())
     }
 
     override suspend fun parecidos(transaccionId: String, categoriaId: String, periodo: Periodo): Parecidos {

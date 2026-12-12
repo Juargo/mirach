@@ -43,7 +43,14 @@ data class MovimientoBucket(
     val monto: Long,
     /** MOV-04: listed and marked, but left out of every total by the API. */
     val ignorado: Boolean = false,
-)
+) {
+    /** Typed by hand (MOV-02): the only kind that can be deleted (MOV-10). The bank of a statement never reads «Manual». */
+    val isManual: Boolean get() = origen == ORIGEN_MANUAL
+
+    companion object {
+        const val ORIGEN_MANUAL = "Manual"
+    }
+}
 
 /** What `PATCH /api/transacciones/{id}/categoria` answers. */
 data class Reclasificacion(

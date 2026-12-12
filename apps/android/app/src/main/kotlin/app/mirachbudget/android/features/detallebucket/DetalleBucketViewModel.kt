@@ -28,7 +28,8 @@ import kotlinx.coroutines.flow.update
  * time, plus the reclassification of a movement in a sheet over the list (Figma 09) and the creation
  * of a category from that sheet. [onReclassified] runs once per successful move: the Resumen's
  * figures changed too. With [onMoved] the owner (the Movimientos tab, which shows three buckets at
- * once) learns what moved and reloads the screen itself; without it the bucket reloads alone.
+ * once) learns what moved and reloads the screen itself; without it the bucket reloads alone. [onDeleted] does the
+ * same for the deletion of a movement typed by hand.
  */
 class DetalleBucketViewModel(
     private val api: MirachApi,
@@ -37,6 +38,7 @@ class DetalleBucketViewModel(
     private val onReclassified: () -> Unit = {},
     private val onMoved: (suspend (Move) -> Unit)? = null,
     private val onIgnored: (suspend (IgnoreChange) -> Unit)? = null,
+    private val onDeleted: (suspend (MovimientoBucket) -> Unit)? = null,
 ) : ViewModel() {
     enum class Failure {
         /** No answer from the server (offline, timeout). */
@@ -97,6 +99,8 @@ class DetalleBucketViewModel(
         /** The movement the sheet is open for, or `null` when it is closed. */
         val sheetMovement: MovimientoBucket? = null,
         val pendingChange: BucketChange? = null,
+        /** A movement typed by hand waiting for the person to confirm its deletion. */
+        val pendingDeletion: MovimientoBucket? = null,
         /** The movement being sent to the server: it shows progress and nothing else can be done. */
         val reclassifyingId: String? = null,
         /** A message inside the sheet (the move failed but the sheet stays open to try again). */
@@ -126,7 +130,7 @@ class DetalleBucketViewModel(
 
         /** Whether «Guardar» can be tapped: a category is picked and nothing else is going on. */
         val canSave: Boolean
-            get() = selection != null && sheetMovement != null && reclassifyingId == null && pendingChange == null && !isCheckingSimilar
+            get() = selection != null && sheetMovement != null && reclassifyingId == null && pendingChange == null && pendingDeletion == null && !isCheckingSimilar
 
         /** The sheet is sending or asking: nothing can be chosen meanwhile. */
         val isSheetBusy: Boolean get() = reclassifyingId != null || isCheckingSimilar
@@ -263,7 +267,7 @@ class DetalleBucketViewModel(
 
     fun dismissSheet() {
         if (_state.value.reclassifyingId != null) return
-        _state.update { it.withoutSelection().copy(sheetMovement = null, pendingChange = null, sheetNotice = null) }
+        _state.update { it.withoutSelection().copy(sheetMovement = null, pendingChange = null, pendingDeletion = null, sheetNotice = null) }
     }
 
     /** "Reintentar" inside the sheet after the catalog failed. */
@@ -379,7 +383,7 @@ class DetalleBucketViewModel(
      */
     suspend fun toggleIgnored() {
         val current = _state.value
-        if (current.reclassifyingId != null || current.pendingChange != null || current.isCheckingSimilar) return
+        if (current.reclassifyingId != null || current.pendingChange != null || current.pendingDeletion != null || current.isCheckingSimilar) return
         val movement = current.sheetMovement ?: return
         _state.update { it.copy(reclassifyingId = movement.id, sheetNotice = null) }
         val saved = try {
@@ -401,6 +405,54 @@ class DetalleBucketViewModel(
         }
         onReclassified()
         onIgnored?.let { return it(IgnoreChange(movement, saved)) }
+        if (fetch(_state.value.periodo, keepContentOnFailure = true) == false) {
+            _state.update { it.copy(notice = DetalleBucketMessages.REFRESH_FAILED) }
+        }
+    }
+
+    // --- delete a movement typed by hand (MOV-10)
+
+    /** «Eliminar movimiento»: asks first. Only a movement typed by hand offers it. */
+    fun askToDelete() {
+        val current = _state.value
+        if (current.reclassifyingId != null || current.pendingChange != null || current.pendingDeletion != null) return
+        val movement = current.sheetMovement?.takeIf { it.isManual } ?: return
+        _state.update { it.copy(pendingDeletion = movement, sheetNotice = null) }
+    }
+
+    /** «Cancelar»: nothing is sent; the sheet stays open. */
+    fun cancelDeletion() = _state.update { it.copy(pendingDeletion = null) }
+
+    /** The confirmation's «Eliminar». A 404 means it is gone already, which is what was asked. */
+    suspend fun confirmDeletion() {
+        val current = _state.value
+        if (current.reclassifyingId != null) return
+        val movement = current.pendingDeletion ?: return
+        _state.update { it.copy(pendingDeletion = null, reclassifyingId = movement.id, sheetNotice = null) }
+        try {
+            api.eliminarMovimientoManual(movement.id)
+        } catch (cancelled: CancellationException) {
+            _state.update { it.copy(reclassifyingId = null) }
+            throw cancelled
+        } catch (error: Exception) {
+            _state.update { it.copy(reclassifyingId = null) }
+            when (error) {
+                is ReclasificarException.MovementNotFound -> movementGone()
+                is SessionExpiredException -> Unit
+                is IOException -> _state.update { it.copy(sheetNotice = DetalleBucketMessages.DELETE_FAILED_CONNECTION) }
+                else -> _state.update { it.copy(sheetNotice = DetalleBucketMessages.DELETE_FAILED) }
+            }
+            return
+        }
+        _state.update {
+            it.withoutSelection().copy(
+                reclassifyingId = null,
+                sheetMovement = null,
+                announcement = DetalleBucketMessages.DELETED_NOTICE,
+            )
+        }
+        onReclassified()
+        onDeleted?.let { return it(movement) }
         if (fetch(_state.value.periodo, keepContentOnFailure = true) == false) {
             _state.update { it.copy(notice = DetalleBucketMessages.REFRESH_FAILED) }
         }
