@@ -40,7 +40,7 @@ import kotlinx.serialization.Contextual
  * @param metaBp Bucket's target in basis points from the user's budget profile (issue #110), the same for every month; null when absent (D-05).
  * @param periodo Resolved period, format YYYY-MM.
  * @param porcentajeBp Basis-point percentage, round-half-up, of the income named by `fuenteIngreso` (rule 1). null when there is no income: no declared income and no income credits (D-05).
- * @param total BigInt-safe decimal string amount (never a JSON number).
+ * @param total BigInt-safe decimal string amount (never a JSON number). Charges minus refunds (rule 5), never below 0.
  * @param totalCategorias Includes the synthetic Sin categoría group when present (D-09).
  * @param totalTransacciones 
  */
@@ -80,7 +80,7 @@ data class BucketDetalleMesResponse (
     @SerialName(value = "porcentajeBp")
     val porcentajeBp: kotlin.Int?,
 
-    /* BigInt-safe decimal string amount (never a JSON number). */
+    /* BigInt-safe decimal string amount (never a JSON number). Charges minus refunds (rule 5), never below 0. */
     @SerialName(value = "total")
     val total: kotlin.String,
 

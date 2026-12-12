@@ -232,7 +232,7 @@ extension Components {
                 internal var icono: Swift.String?
                 /// - Remark: Generated from `#/components/schemas/BucketDetalleMesResponse/gruposPayload/nombre`.
                 internal var nombre: Swift.String
-                /// BigInt-safe decimal string amount (never a JSON number).
+                /// BigInt-safe decimal string amount (never a JSON number). Charges minus refunds (rule 5), so it can be negative.
                 ///
                 /// - Remark: Generated from `#/components/schemas/BucketDetalleMesResponse/gruposPayload/subtotal`.
                 internal var subtotal: Swift.String
@@ -250,7 +250,7 @@ extension Components {
                     ///
                     /// - Remark: Generated from `#/components/schemas/BucketDetalleMesResponse/gruposPayload/transaccionesPayload/ignorado`.
                     internal var ignorado: Swift.Bool
-                    /// BigInt-safe decimal string amount (never a JSON number).
+                    /// BigInt-safe decimal string amount (never a JSON number). Negative for a refund the user moved to this category (rule 5).
                     ///
                     /// - Remark: Generated from `#/components/schemas/BucketDetalleMesResponse/gruposPayload/transaccionesPayload/monto`.
                     internal var monto: Swift.String
@@ -265,7 +265,7 @@ extension Components {
                     ///   - fecha: ISO-8601 UTC timestamp.
                     ///   - id:
                     ///   - ignorado: MOV-04: an ignored movement is listed with this mark but left out of every total.
-                    ///   - monto: BigInt-safe decimal string amount (never a JSON number).
+                    ///   - monto: BigInt-safe decimal string amount (never a JSON number). Negative for a refund the user moved to this category (rule 5).
                     ///   - origen: Bank name verbatim, or 'Manual' for a hand-entered movement (D-02). Drives the delete affordance on manual rows (WEB-DEL-01).
                     internal init(
                         descripcion: Swift.String,
@@ -306,7 +306,7 @@ extension Components {
                 ///   - conteo:
                 ///   - icono:
                 ///   - nombre:
-                ///   - subtotal: BigInt-safe decimal string amount (never a JSON number).
+                ///   - subtotal: BigInt-safe decimal string amount (never a JSON number). Charges minus refunds (rule 5), so it can be negative.
                 ///   - transacciones: Complete list — never truncated or paged (MBD-02).
                 internal init(
                     categoriaId: Swift.String? = nil,
@@ -352,7 +352,7 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/BucketDetalleMesResponse/porcentajeBp`.
             internal var porcentajeBp: Swift.Int?
-            /// BigInt-safe decimal string amount (never a JSON number).
+            /// BigInt-safe decimal string amount (never a JSON number). Charges minus refunds (rule 5), never below 0.
             ///
             /// - Remark: Generated from `#/components/schemas/BucketDetalleMesResponse/total`.
             internal var total: Swift.String
@@ -373,7 +373,7 @@ extension Components {
             ///   - metaBp: Bucket's target in basis points from the user's budget profile (issue #110), the same for every month; null when absent (D-05).
             ///   - periodo: Resolved period, format YYYY-MM.
             ///   - porcentajeBp: Basis-point percentage, round-half-up, of the income named by `fuenteIngreso` (rule 1). null when there is no income: no declared income and no income credits (D-05).
-            ///   - total: BigInt-safe decimal string amount (never a JSON number).
+            ///   - total: BigInt-safe decimal string amount (never a JSON number). Charges minus refunds (rule 5), never below 0.
             ///   - totalCategorias: Includes the synthetic Sin categoría group when present (D-09).
             ///   - totalTransacciones:
             internal init(
