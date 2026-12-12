@@ -96,7 +96,10 @@ final class MirachUITests: XCTestCase {
 
     private func openSubirTab(_ app: XCUIApplication) {
         XCTAssertTrue(app.staticTexts["resumen.month"].waitForExistence(timeout: 10))
-        app.tabBars.buttons["Subir"].tap()
+        app.tabBars.buttons["Agregar"].tap()
+        let upload = app.buttons["agregar.subir"]
+        XCTAssertTrue(upload.waitForExistence(timeout: 10))
+        upload.tap()
     }
 
     /// Taps the fixture button once it exists: right after the tab switch it may not be built yet.
@@ -235,6 +238,43 @@ final class MirachUITests: XCTestCase {
         XCTAssertEqual(move.label, "Mover")
         move.tap()
         XCTAssertTrue(element(app, "detalle.sheet").waitForExistence(timeout: 10))
+    }
+
+    /// MOV-09: the sheet of a movement typed by hand offers «Eliminar movimiento»; one from a cartola does not.
+    @MainActor
+    func testDeletingAManualMovementAsksForConfirmationAndRemovesItsRow() {
+        let app = launch([savedSession])
+        XCTAssertTrue(app.staticTexts["resumen.month"].waitForExistence(timeout: 10))
+        app.tabBars.buttons["Movimientos"].tap()
+        element(app, "movimientos.header.Deseos").tap()
+        let cartola = app.buttons["movimientos.move.t-d1"]
+        XCTAssertTrue(cartola.waitForExistence(timeout: 10))
+        cartola.tap()
+        XCTAssertTrue(app.buttons["detalle.sheet.ignore"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["detalle.sheet.delete"].exists, "a cartola movement is not deleted from here")
+        app.buttons["detalle.sheet.cancel"].tap()
+
+        let manual = app.buttons["movimientos.move.t-d2"]
+        XCTAssertTrue(manual.waitForExistence(timeout: 10))
+        manual.tap()
+        let delete = app.buttons["detalle.sheet.delete"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 10))
+        delete.tap()
+
+        // The confirmation says what it costs; cancelling keeps everything.
+        XCTAssertTrue(app.alerts["¿Eliminar este movimiento?"].waitForExistence(timeout: 10))
+        app.alerts.buttons["Cancelar"].tap()
+        XCTAssertTrue(app.buttons["detalle.sheet.delete"].waitForExistence(timeout: 10))
+        app.buttons["detalle.sheet.delete"].tap()
+        XCTAssertTrue(app.alerts["¿Eliminar este movimiento?"].waitForExistence(timeout: 10))
+        app.alerts.buttons["Eliminar"].tap()
+
+        let notice = element(app, "movimientos.notice")
+        XCTAssertTrue(notice.waitForExistence(timeout: 10))
+        XCTAssertEqual(notice.label, "Movimiento eliminado")
+        XCTAssertFalse(element(app, "detalle.sheet").exists, "the sheet closes")
+        XCTAssertFalse(app.buttons["movimientos.move.t-d2"].waitForExistence(timeout: 2), "the row is gone")
+        XCTAssertFalse(app.buttons["movimientos.undo"].exists, "there is nothing to undo")
     }
 
     @MainActor
@@ -680,6 +720,44 @@ final class MirachUITests: XCTestCase {
         XCTAssertFalse(app.buttons["signin.apple"].exists)
     }
 
+    // MARK: Agregar
+
+    /// Screen 06: the tab is «Agregar» and offers both ways; the manual form shows the summary before
+    /// saving (43) and a saved movement returns to the Resumen.
+    @MainActor
+    func testAgregarTabOffersBothWaysAndAManualExpenseIsSavedFromItsSummary() {
+        let app = launch([savedSession])
+        XCTAssertTrue(app.staticTexts["resumen.month"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.tabBars.buttons["Subir"].exists)
+
+        app.tabBars.buttons["Agregar"].tap()
+        XCTAssertTrue(app.buttons["agregar.subir"].waitForExistence(timeout: 10))
+        app.buttons["agregar.manual"].tap()
+
+        let amount = app.textFields["manual.monto"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 10))
+        amount.tap()
+        amount.typeText("1500")
+        let description = app.textFields["manual.descripcion"]
+        description.tap()
+        description.typeText("Pan")
+        app.buttons["manual.continuar"].tap()
+        XCTAssertTrue(element(app, "manual.error.categoria").waitForExistence(timeout: 10), "an expense needs its category")
+
+        let category = app.buttons["manual.categoria"]
+        category.tap()
+        let rest = app.buttons["manual.category.stub-des-rest"]
+        XCTAssertTrue(rest.waitForExistence(timeout: 10))
+        rest.tap()
+        app.buttons["manual.continuar"].tap()
+
+        XCTAssertTrue(element(app, "manual.resumen.titulo").waitForExistence(timeout: 10))
+        XCTAssertEqual(element(app, "manual.resumen.monto").label, "Monto: $1.500")
+        app.buttons["manual.guardar"].tap()
+        XCTAssertTrue(app.staticTexts["resumen.month"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tabBars.buttons["Resumen"].isSelected)
+    }
+
     // MARK: Subir cartola
 
     @MainActor
@@ -738,7 +816,7 @@ final class MirachUITests: XCTestCase {
     }
 
     @MainActor
-    func testEmptyMonthUploadButtonOpensTheSubirTab() {
+    func testEmptyMonthUploadButtonOpensTheUploadFlow() {
         let app = launch([savedSession])
         XCTAssertTrue(app.staticTexts["resumen.month"].waitForExistence(timeout: 10))
         app.buttons["Mes anterior"].tap()

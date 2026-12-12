@@ -80,6 +80,15 @@ final class StubLedger: @unchecked Sendable {
         }
     }
 
+    /// MOV-09: removes a movement typed by hand; `false` when it does not exist or came from a cartola (the 404).
+    func removeManual(id: String) -> Bool {
+        lock.withLock {
+            guard let index = entries.firstIndex(where: { $0.id == id && $0.origen == OrigenManual.name }) else { return false }
+            entries.remove(at: index)
+            return true
+        }
+    }
+
     func detalle(bucket: Bucket, periodo: Periodo, categories: [CategoriaCatalogo]) -> BucketDetalle {
         let mine = lock.withLock { periodo.apiValue == "2026-09" ? entries.filter { $0.bucket == bucket } : [] }
         let byCategory = Dictionary(grouping: mine, by: \.categoriaId)
@@ -119,6 +128,17 @@ extension StubMirachAPI {
     func marcarIgnorado(transaccionId: String, ignorado: Bool) async throws -> Bool {
         guard ledger.setIgnored(id: transaccionId, ignorado) else { throw ReclasificarError.movementNotFound }
         return ignorado
+    }
+
+    /// MOV-02: the stub accepts what the form sends and answers a new id; the ledger keeps September 2026,
+    /// so the movement does not show in its lists.
+    func registrarMovimiento(_ nuevo: MovimientoManualNuevo) async throws -> String {
+        "t-manual-new"
+    }
+
+    /// MOV-09: only a movement typed by hand can be deleted; any other id is a 404.
+    func eliminarMovimiento(id: String) async throws {
+        guard ledger.removeManual(id: id) else { throw ReclasificarError.movementNotFound }
     }
 
     /// An id outside the catalog is refused like the server does (400); an unknown movement is a 404.

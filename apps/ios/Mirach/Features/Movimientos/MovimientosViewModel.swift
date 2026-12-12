@@ -35,6 +35,8 @@ final class MovimientosViewModel {
         case moved(String, undo: Undo?)
         /// «Movimiento ignorado» / «Movimiento contado de nuevo», with «Deshacer».
         case ignored(String, undo: IgnoreUndo)
+        /// «Movimiento eliminado»: a movement typed by hand is gone, nothing to undo.
+        case deleted(String)
         case failure(String)
     }
 
@@ -67,7 +69,8 @@ final class MovimientosViewModel {
             DetalleBucketViewModel(
                 api: api, bucket: bucket, periodo: today, onReclassified: onChanged,
                 onMoved: { move in await box.owner?.didMove(move, from: bucket) },
-                onIgnored: { change in await box.owner?.didIgnore(change, from: bucket) }
+                onIgnored: { change in await box.owner?.didIgnore(change, from: bucket) },
+                onDeleted: { _ in box.owner?.didDelete() }
             )
         }
         box.owner = self
@@ -209,6 +212,12 @@ final class MovimientosViewModel {
         await withTaskGroup(of: Void.self) { group in
             for pane in others { group.addTask { await pane.refresh() } }
         }
+    }
+
+    /// A pane deleted a movement typed by hand: say so. There is nothing to undo, and the other two
+    /// panes do not hold it.
+    private func didDelete() {
+        notice = .deleted(RegistroManualPresentation.deleted)
     }
 
     /// «Deshacer»: the same call as the change, sent the other way (back to the previous

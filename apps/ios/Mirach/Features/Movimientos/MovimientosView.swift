@@ -39,7 +39,7 @@ struct MovimientosView: View {
         }
         .onChange(of: viewModel.notice) {
             switch viewModel.notice {
-            case .moved(let text, _)?, .ignored(let text, _)?: AccessibilityNotification.Announcement(text).post()
+            case .moved(let text, _)?, .ignored(let text, _)?, .deleted(let text)?: AccessibilityNotification.Announcement(text).post()
             case .failure?, nil: break
             }
         }
@@ -154,7 +154,7 @@ private struct NoticeStrip: View {
     private var hasUndo: Bool {
         switch notice {
         case .moved(_, .some), .ignored: true
-        case .moved(_, nil), .failure: false
+        case .moved(_, nil), .deleted, .failure: false
         }
     }
 
@@ -165,7 +165,7 @@ private struct NoticeStrip: View {
 
     private var text: String {
         switch notice {
-        case .moved(let text, _), .ignored(let text, _), .failure(let text): text
+        case .moved(let text, _), .ignored(let text, _), .deleted(let text), .failure(let text): text
         }
     }
 }

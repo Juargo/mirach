@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// Route to the list of banks, pushed from the empty upload screen.
-struct GuiaBancoRoute: Hashable {}
-
 /// The five banks; choosing one pushes its steps.
 struct GuiaBancoListView: View {
     var body: some View {

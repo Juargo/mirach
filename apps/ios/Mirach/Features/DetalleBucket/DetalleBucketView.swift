@@ -395,6 +395,19 @@ struct SaveFooter: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("detalle.sheet.ignore")
             }
+            // Only for a movement typed by hand (MOV-09): one from a cartola goes with its import.
+            if viewModel.canDeleteSheetMovement {
+                Button { viewModel.askToDelete() } label: {
+                    Label(RegistroManualPresentation.deleteAction, systemImage: "trash")
+                        .mirachText(.cuerpo)
+                        .foregroundStyle(Color.Mirach.Feedback.errorText)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(viewModel.reclassifyingId != nil)
+                .accessibilityIdentifier("detalle.sheet.delete")
+            }
         }
     }
 }
@@ -457,6 +470,19 @@ struct ReclasificarSheet: View {
             Button("Confirmar") { Task { await viewModel.confirmBucketChange() } }
         } message: { change in
             Text(DetalleBucketPresentation.bucketChangeMessage(from: viewModel.bucket, to: change.category.bucket))
+        }
+        // The consequence is written out and the destructive button says what it does.
+        .alert(
+            RegistroManualPresentation.deleteTitle,
+            isPresented: Binding(get: { viewModel.pendingDeletion != nil }, set: { _ in }),
+            presenting: viewModel.pendingDeletion
+        ) { _ in
+            Button("Cancelar", role: .cancel) { viewModel.cancelDeletion() }
+            Button(RegistroManualPresentation.deleteConfirm, role: .destructive) {
+                Task { await viewModel.confirmDeletion() }
+            }
+        } message: { movement in
+            Text("\(movement.descripcion). \(RegistroManualPresentation.deleteMessage)")
         }
     }
 

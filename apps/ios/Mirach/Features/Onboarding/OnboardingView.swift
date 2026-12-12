@@ -2,7 +2,7 @@ import SwiftUI
 
 /// How the person left the last step.
 enum OnboardingExit {
-    /// «Subir cartola»: the app opens on the Subir tab.
+    /// «Subir cartola»: the app opens the upload flow of the Agregar tab.
     case uploadStatement
     /// «Ahora no»: the app opens on Inicio, with its empty state.
     case later

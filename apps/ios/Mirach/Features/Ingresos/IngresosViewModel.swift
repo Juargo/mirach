@@ -159,6 +159,51 @@ final class IngresosViewModel {
         await fetch(periodo: periodo, keepingContentOnFailure: true)
     }
 
+    // MARK: delete a manual income (MOV-09)
+
+    private(set) var pendingDeletion: Ingreso?
+
+    /// «Eliminar movimiento» in the income's actions: only one typed by hand, and only after the
+    /// confirmation, which says what it costs.
+    func askToDelete(_ ingreso: Ingreso) {
+        guard !isUpdating, ingreso.esManual else { return }
+        pendingDeletion = ingreso
+    }
+
+    func cancelDeletion() {
+        pendingDeletion = nil
+    }
+
+    /// «Eliminar» in the confirmation. The list and the Resumen are read again, never edited here.
+    func confirmDeletion() async {
+        guard !isUpdating, let ingreso = pendingDeletion, ingreso.esManual else { return }
+        pendingDeletion = nil
+        notice = nil
+        isUpdating = true
+        defer { isUpdating = false }
+        do {
+            try await api.eliminarMovimiento(id: ingreso.id)
+        } catch ReclasificarError.movementNotFound {
+            notice = Notice(text: RegistroManualPresentation.deleteGone, isFailure: true)
+            onChanged()
+            await fetch(periodo: periodo, keepingContentOnFailure: true)
+            return
+        } catch {
+            switch error {
+            case APIError.sessionExpired, is CancellationError: break
+            case let error as URLError where error.code == .cancelled: break
+            case is URLError:
+                notice = Notice(text: RegistroManualPresentation.deleteFailed(connection: true), isFailure: true)
+            default:
+                notice = Notice(text: RegistroManualPresentation.deleteFailed(connection: false), isFailure: true)
+            }
+            return
+        }
+        notice = Notice(text: RegistroManualPresentation.deleted)
+        onChanged()
+        await fetch(periodo: periodo, keepingContentOnFailure: true)
+    }
+
     private func handleIgnoreFailure(_ error: any Error) async {
         switch error {
         case ReclasificarError.movementNotFound:

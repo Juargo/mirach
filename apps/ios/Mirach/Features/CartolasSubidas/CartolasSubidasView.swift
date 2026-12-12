@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// Where "Cartolas subidas" is pushed from (the Subir tab).
-struct CartolasSubidasRoute: Hashable {}
-
 /// "Cartolas subidas": the user's imports, newest first, and deleting one at a time.
 struct CartolasSubidasView: View {
     @State private var viewModel: CartolasSubidasViewModel

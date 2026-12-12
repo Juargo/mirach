@@ -140,6 +140,12 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
     private var _reclasificarCalls: [ReclasificarCall] = []
     private var _reclasificarGate: Gate?
     private var ignorarResults: [Result<Bool, any Error>] = []
+    private var registrarResults: [Result<String, any Error>] = []
+    private var _registrarCalls: [MovimientoManualNuevo] = []
+    private var _registrarGate: Gate?
+    private var eliminarMovimientoResults: [Result<Void, any Error>] = []
+    private var _eliminarMovimientoCalls: [String] = []
+    private var _eliminarMovimientoGate: Gate?
     private var _ignorarCalls: [IgnorarCall] = []
     private var ingresosResults: [Result<IngresosMes, any Error>] = [.success(SampleData.ingresosSeptiembre)]
     private var _ingresosCalls: [Periodo] = []
@@ -698,6 +704,57 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
             return ignorarResults.count > 1 ? ignorarResults.removeFirst() : ignorarResults[0]
         }
         return try result.get()
+    }
+
+    // MARK: manual movements (MOV-02, MOV-09)
+
+    /// Answers for the next `registrarMovimiento` calls, in order; the last one repeats. By default
+    /// the call answers the id `m-new`.
+    func setRegistrarResults(_ results: [Result<String, any Error>]) {
+        lock.withLock { registrarResults = results }
+    }
+
+    var registrarCalls: [MovimientoManualNuevo] { lock.withLock { _registrarCalls } }
+
+    /// When set, `registrarMovimiento` waits at the gate before answering.
+    var registrarGate: Gate? {
+        get { lock.withLock { _registrarGate } }
+        set { lock.withLock { _registrarGate = newValue } }
+    }
+
+    func registrarMovimiento(_ nuevo: MovimientoManualNuevo) async throws -> String {
+        let gate = lock.withLock { _registrarGate }
+        let result = lock.withLock { () -> Result<String, any Error> in
+            _registrarCalls.append(nuevo)
+            guard !registrarResults.isEmpty else { return .success("m-new") }
+            return registrarResults.count > 1 ? registrarResults.removeFirst() : registrarResults[0]
+        }
+        await gate?.wait()
+        return try result.get()
+    }
+
+    /// Answers for the next `eliminarMovimiento` calls, in order; the last one repeats. Succeeds by default.
+    func setEliminarMovimientoResults(_ results: [Result<Void, any Error>]) {
+        lock.withLock { eliminarMovimientoResults = results }
+    }
+
+    var eliminarMovimientoCalls: [String] { lock.withLock { _eliminarMovimientoCalls } }
+
+    /// When set, `eliminarMovimiento` waits at the gate before answering.
+    var eliminarMovimientoGate: Gate? {
+        get { lock.withLock { _eliminarMovimientoGate } }
+        set { lock.withLock { _eliminarMovimientoGate = newValue } }
+    }
+
+    func eliminarMovimiento(id: String) async throws {
+        let gate = lock.withLock { _eliminarMovimientoGate }
+        let result = lock.withLock { () -> Result<Void, any Error> in
+            _eliminarMovimientoCalls.append(id)
+            guard !eliminarMovimientoResults.isEmpty else { return .success(()) }
+            return eliminarMovimientoResults.count > 1 ? eliminarMovimientoResults.removeFirst() : eliminarMovimientoResults[0]
+        }
+        await gate?.wait()
+        try result.get()
     }
 
     /// Answers for the next `parecidos` calls, in order; the last one repeats. Nothing to offer by default.
