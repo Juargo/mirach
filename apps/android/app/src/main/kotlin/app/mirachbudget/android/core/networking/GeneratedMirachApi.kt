@@ -334,6 +334,13 @@ class GeneratedMirachApi(
         return BucketDetalleMapper.detalle(response.bodyOrThrow("GET /api/buckets/{bucket}/detalle"))
     }
 
+    override suspend fun ingresosMes(periodo: Periodo): IngresosMes {
+        val sentToken = tokenProvider.token()
+        val response = api.apiIngresosMesGet(periodo.apiValue)
+        if (response.code() == 401) throw rejection(response, sentToken)
+        return IngresosMapper.map(response.bodyOrThrow("GET /api/ingresos/mes"), periodo)
+    }
+
     override suspend fun reclasificar(transaccionId: String, categoriaId: String, aplicarAParecidos: Periodo?): Reclasificacion {
         val sentToken = tokenProvider.token()
         val response = api.apiTransaccionesIdCategoriaPatch(

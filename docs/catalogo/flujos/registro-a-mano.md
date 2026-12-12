@@ -47,7 +47,7 @@ Reglas de contrato:
 
 - Entrada: en las apps, la pestaña «Agregar» abre la 06, con «Subir cartola» y «Registrar a mano» (en Figma es el botón «+ Agregar transacción» de la barra inferior).
 - Salida: [Inicio](inicio-y-movimientos.md) al guardar.
-- Borrado (44): las apps no tienen una pantalla de detalle propia. «Eliminar movimiento» aparece en la hoja que se abre al tocar un movimiento manual en [Movimientos](inicio-y-movimientos.md) o en el detalle de bloque y, en iPhone, también en el diálogo de un ingreso manual. Los movimientos de una cartola no lo ofrecen.
+- Borrado (44): las apps no tienen una pantalla de detalle propia. «Eliminar movimiento» aparece en la hoja que se abre al tocar un movimiento manual en [Movimientos](inicio-y-movimientos.md) o en el detalle de bloque y también en el diálogo de un ingreso manual, en los ingresos del mes. Los movimientos de una cartola no lo ofrecen.
 
 ## Notas por plataforma
 

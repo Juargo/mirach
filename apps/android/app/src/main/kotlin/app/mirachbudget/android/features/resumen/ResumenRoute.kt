@@ -43,6 +43,9 @@ import app.mirachbudget.android.core.networking.VersionInfo
 import app.mirachbudget.android.features.detallebucket.DetalleBucketOpening
 import app.mirachbudget.android.features.detallebucket.DetalleBucketScreen
 import app.mirachbudget.android.features.detallebucket.DetalleBucketViewModel
+import app.mirachbudget.android.features.ingresos.IngresosOpening
+import app.mirachbudget.android.features.ingresos.IngresosScreen
+import app.mirachbudget.android.features.ingresos.IngresosViewModel
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -63,6 +66,8 @@ fun ResumenRoute(
     modifier: Modifier = Modifier,
     detalleBucketViewModel: ((Bucket, Periodo, onReclassified: () -> Unit) -> DetalleBucketViewModel)? = null,
     onOpenCategory: ((String) -> Unit)? = null,
+    /** Builds «Ingresos del mes» for a month, given what to run after a change; with it the income line opens it. */
+    ingresosViewModel: ((Periodo, onChanged: () -> Unit) -> IngresosViewModel)? = null,
     /** Bumped when the catalog changes elsewhere; an open bucket detail reads its month again. */
     catalogRevision: Int = 0,
     /** The bank of a statement whose preview finished while the Subir tab was hidden (S1). */
@@ -101,6 +106,25 @@ fun ResumenRoute(
         }
         DetalleBucketScreen(detailViewModel, onBack = { bucketOpening = null }, modifier = modifier, onOpenCategory = onOpenCategory)
         return
+    }
+    // The same for the month's incomes, opened from the income line.
+    var ingresosOpening by rememberSaveable { mutableStateOf<String?>(null) }
+    val incomes = ingresosOpening?.let(IngresosOpening::restore)
+    if (incomes != null && ingresosViewModel != null) {
+        val incomesViewModel = viewModel<IngresosViewModel>(
+            key = "ingresos-${incomes.id}",
+            factory = viewModelFactory {
+                initializer {
+                    // Ignoring or deleting an income changes this month's figures: repeat the query for the month on screen.
+                    ingresosViewModel(incomes.periodo) { viewModel.viewModelScope.launch { viewModel.refresh() } }
+                }
+            },
+        )
+        IngresosScreen(incomesViewModel, onBack = { ingresosOpening = null }, modifier = modifier)
+        return
+    }
+    val openIngresos = ingresosViewModel?.let {
+        { periodo: Periodo -> ingresosOpening = IngresosOpening(periodo, UUID.randomUUID().toString()).saved }
     }
     val openBucket = detalleBucketViewModel?.let {
         { bucket: Bucket, periodo: Periodo -> bucketOpening = DetalleBucketOpening(bucket, periodo, UUID.randomUUID().toString()).saved }
@@ -152,6 +176,7 @@ fun ResumenRoute(
                     onRetry = { scope.launch { viewModel.retry() } },
                     onUploadStatement = onUploadStatement,
                     onOpenBucket = openBucket,
+                    onOpenIngresos = openIngresos,
                 )
                 version?.let { VersionFootnote(it) }
             }
@@ -168,6 +193,7 @@ fun ResumenScreen(
     onRetry: () -> Unit,
     onUploadStatement: () -> Unit,
     onOpenBucket: ((Bucket, Periodo) -> Unit)? = null,
+    onOpenIngresos: ((Periodo) -> Unit)? = null,
 ) {
     when (state) {
         ResumenViewModel.State.Loading -> LoadingBlock()
@@ -176,7 +202,12 @@ fun ResumenScreen(
             MonthSelector(state.mes.periodo, anterior, siguiente, onSelect)
             val lectura = readingToShow(state.mes, state.lectura)
             lectura?.datosHastaText()?.let { DatosHasta(it) }
-            if (state.mes.sinIngreso) EmptyMonth(onUpload = onUploadStatement) else ResumenContent(state.mes, lectura = lectura, onOpenBucket = onOpenBucket?.let { open -> { bucket -> open(bucket, state.mes.periodo) } })
+            if (state.mes.sinIngreso) EmptyMonth(onUpload = onUploadStatement) else ResumenContent(
+                state.mes,
+                lectura = lectura,
+                onOpenBucket = onOpenBucket?.let { open -> { bucket -> open(bucket, state.mes.periodo) } },
+                onOpenIngresos = onOpenIngresos?.let { open -> { open(state.mes.periodo) } },
+            )
         }
     }
 }

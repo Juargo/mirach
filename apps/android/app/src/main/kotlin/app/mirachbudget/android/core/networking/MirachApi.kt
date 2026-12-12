@@ -158,6 +158,12 @@ interface MirachApi {
      */
     suspend fun eliminarCartola(id: String)
 
+    /**
+     * `GET /api/ingresos/mes?periodo` (VIS-10): the month's incomes with the API's own total and count; ignored
+     * incomes and overdraft credits come listed and flagged. Throws [SessionExpiredException] on 401.
+     */
+    suspend fun ingresosMes(periodo: Periodo): IngresosMes
+
     /** `GET /api/buckets/{bucket}/detalle?periodo`: the bucket's month, grouped by category. */
     suspend fun bucketDetalle(bucket: Bucket, periodo: Periodo): BucketDetalle
 
