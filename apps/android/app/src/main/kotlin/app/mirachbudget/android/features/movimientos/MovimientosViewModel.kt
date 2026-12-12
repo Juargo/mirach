@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import app.mirachbudget.android.core.networking.Bucket
 import app.mirachbudget.android.core.networking.BucketDetalle
 import app.mirachbudget.android.core.networking.MirachApi
+import app.mirachbudget.android.core.networking.MovimientoBucket
 import app.mirachbudget.android.core.networking.Periodo
 import app.mirachbudget.android.core.networking.ReclasificarException
 import app.mirachbudget.android.core.networking.SessionExpiredException
@@ -92,7 +93,7 @@ class MovimientosViewModel(
 
     /** Necesidades, Gustos and Ahorro, the order of the screen. */
     val panes: List<DetalleBucketViewModel> = Bucket.entries.map { bucket ->
-        DetalleBucketViewModel(api, bucket, _state.value.periodo, onReclassified = ::didReclassify, onMoved = ::moved, onIgnored = ::ignored)
+        DetalleBucketViewModel(api, bucket, _state.value.periodo, onReclassified = ::didReclassify, onMoved = ::moved, onIgnored = ::ignored, onDeleted = ::deleted)
     }
 
     fun pane(bucket: Bucket): DetalleBucketViewModel = panes.first { it.bucket == bucket }
@@ -211,6 +212,12 @@ class MovimientosViewModel(
     private suspend fun ignored(change: DetalleBucketViewModel.IgnoreChange) {
         val text = DetalleBucketMessages.ignoredNotice(change.ignorado)
         _state.update { it.copy(notice = MoveNotice(text, Undo.Ignore(change.movement.id, !change.ignorado)), warning = null) }
+        reloadAfterMove(DetalleBucketMessages.REFRESH_FAILED)
+    }
+
+    /** A pane deleted a movement typed by hand: say so (nothing to undo: it is gone) and reload the three buckets. */
+    private suspend fun deleted(movement: MovimientoBucket) {
+        _state.update { it.copy(notice = MoveNotice(DetalleBucketMessages.DELETED_NOTICE, undo = null), warning = null) }
         reloadAfterMove(DetalleBucketMessages.REFRESH_FAILED)
     }
 

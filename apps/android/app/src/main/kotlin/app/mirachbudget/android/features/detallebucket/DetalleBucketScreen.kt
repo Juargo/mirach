@@ -55,6 +55,9 @@ import androidx.lifecycle.viewModelScope
 import app.mirachbudget.android.R
 import app.mirachbudget.android.core.design.BucketBar
 import app.mirachbudget.android.core.design.CategoryIcon
+import app.mirachbudget.android.core.design.DialogDestructiveButton
+import app.mirachbudget.android.core.design.DialogTextButton
+import app.mirachbudget.android.core.design.MirachAlertDialog
 import app.mirachbudget.android.core.design.MirachPrimaryButton
 import app.mirachbudget.android.core.design.MirachRadius
 import app.mirachbudget.android.core.design.MirachSpacing
@@ -217,6 +220,16 @@ internal fun ReclassifySheet(viewModel: DetalleBucketViewModel, state: DetalleBu
             textContentColor = MirachTheme.colors.base.foreground,
         )
     }
+
+    // The consequence and a destructive button named for what it does (MOV-10).
+    state.pendingDeletion?.let {
+        MirachAlertDialog(
+            onDismissRequest = viewModel::cancelDeletion,
+            title = DetalleBucketMessages.DELETE_TITLE,
+            confirmButton = { DialogDestructiveButton(DetalleBucketMessages.DELETE_CONFIRM, onClick = { scope.launch { viewModel.confirmDeletion() } }) },
+            dismissButton = { DialogTextButton(DetalleBucketMessages.CANCEL, onClick = viewModel::cancelDeletion) },
+        ) { Text(DetalleBucketMessages.DELETE_MESSAGE) }
+    }
 }
 
 /** «Guardar» under the categories (Figma 09), with «Aplicar a “…”» over it when the API suggested a pattern. */
@@ -245,10 +258,21 @@ private fun SaveFooter(viewModel: DetalleBucketViewModel, state: DetalleBucketVi
         state.sheetMovement?.let { movement ->
             TextButton(
                 onClick = { scope.launch { viewModel.toggleIgnored() } },
-                enabled = !state.isSheetBusy && state.pendingChange == null,
+                enabled = !state.isSheetBusy && state.pendingChange == null && state.pendingDeletion == null,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) {
                 Text(DetalleBucketMessages.ignoreAction(movement), style = MirachTextStyles.boton)
+            }
+            // Only for a movement typed by hand: a statement's rows go with their import.
+            if (movement.isManual) {
+                TextButton(
+                    onClick = viewModel::askToDelete,
+                    enabled = !state.isSheetBusy && state.pendingChange == null && state.pendingDeletion == null,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MirachTheme.colors.feedback.errorText),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(DetalleBucketMessages.DELETE, style = MirachTextStyles.boton)
+                }
             }
         }
     }
