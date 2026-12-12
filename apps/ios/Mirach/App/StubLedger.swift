@@ -207,6 +207,25 @@ extension StubMirachAPI {
         .predefinido(perfil)
     }
 
+    /// The stub budget: the recommended profile, the calendar month and the stub income. A save
+    /// answers what it was given, so the screens come back with the new value.
+    func presupuestoActual() async throws -> PresupuestoActual { Self.presupuesto() }
+
+    func guardarIngresoDeclarado(_ ingreso: Int, sobre actual: PresupuestoActual) async throws -> PresupuestoActual {
+        PresupuestoActual(perfil: actual.perfil, metas: actual.metas, diaCorte: actual.diaCorte, ingresoDeclarado: ingreso)
+    }
+
+    func guardarDiaCorte(_ dia: Int, sobre actual: PresupuestoActual) async throws -> PresupuestoActual {
+        PresupuestoActual(perfil: actual.perfil, metas: actual.metas, diaCorte: dia, ingresoDeclarado: actual.ingresoDeclarado)
+    }
+
+    private static func presupuesto() -> PresupuestoActual {
+        PresupuestoActual(
+            perfil: .predefinido(.p50_30_20), metas: .init(necesidades: 5000, deseos: 3000, ahorro: 2000),
+            diaCorte: 1, ingresoDeclarado: StubLedger.income
+        )
+    }
+
     /// "Continuar sin cuenta" in UI tests: a new account, so the onboarding shows.
     func signInAnonymously() async throws -> Session {
         Session(
