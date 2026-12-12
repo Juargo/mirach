@@ -6,6 +6,7 @@ import {
 import { Bucket } from '../../domain/value-objects/bucket';
 import { PeriodoMes } from '../../domain/value-objects/periodo-mes';
 import { resolverBucket } from './bucket-ids';
+import { SIN_TRASPASO } from './traspaso-filtro';
 
 /**
  * PrismaLecturaMesRepository — facts for the month reading (#326): the date of
@@ -40,6 +41,7 @@ export class PrismaLecturaMesRepository implements ILecturaMesReader {
       where: {
         ...where,
         ignorado: false, // MOV-04: an ignored movement is not left to classify
+        ...SIN_TRASPASO, // rule 4: a confirmed own transfer is not spending to classify
         OR: [
           { categoria: { esInterna: true } },
           { categoriaId: null, bucketId: null },

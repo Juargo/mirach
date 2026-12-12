@@ -4,6 +4,7 @@ import { PrismaResumenMesRepository } from './prisma-resumen-mes.repository';
 import { PrismaResumenAnualRepository } from './prisma-resumen-anual.repository';
 import { PrismaDetalleBucketRepository } from './prisma-detalle-bucket.repository';
 import { PrismaMovimientosMesRepository } from './prisma-movimientos-mes.repository';
+import { PrismaLecturaMesRepository } from './prisma-lectura-mes.repository';
 import { PeriodoMes } from '../../domain/value-objects/periodo-mes';
 import { PeriodoAnio } from '../../domain/value-objects/periodo-anio';
 import { DiaCorte } from '../../domain/value-objects/mes-financiero';
@@ -63,6 +64,21 @@ describe('totals leave out own transfers (rule 4)', () => {
     );
 
     expect(findMany.mock.calls[0][0].where).toMatchObject(SIN_TRASPASO);
+  });
+});
+
+describe('month reading leaves out own transfers (rule 4)', () => {
+  it('the Desconocido count and its Gustos total skip rows in a transfer', async () => {
+    const groupBy = vi.fn().mockResolvedValue([]);
+    const aggregate = vi.fn().mockResolvedValue({ _max: { fecha: null } });
+    const prisma = {
+      transaccion: { groupBy, aggregate },
+      $transaction: (qs: Promise<unknown>[]) => Promise.all(qs),
+    } as unknown as PrismaClient;
+
+    await new PrismaLecturaMesRepository(prisma).leer('u', periodo);
+
+    expect(groupBy.mock.calls[0][0].where).toMatchObject(SIN_TRASPASO);
   });
 });
 

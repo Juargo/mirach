@@ -98,6 +98,8 @@ describe('Own-account transfers (rule 4, integration — real dev DB)', () => {
     return id;
   }
 
+  let abonoDeBId: string;
+
   beforeAll(async () => {
     await prisma.$connect();
     for (const id of [USER_A, USER_B]) {
@@ -132,7 +134,7 @@ describe('Own-account transfers (rule 4, integration — real dev DB)', () => {
       Bucket.Ingreso,
     );
     // User B has a movement of the same amount, so a cross-user pair is tempting.
-    await crearMovimiento(
+    abonoDeBId = await crearMovimiento(
       cuentaDeB,
       'Abono de B',
       11,
@@ -194,6 +196,17 @@ describe('Own-account transfers (rule 4, integration — real dev DB)', () => {
       0,
     );
     expect(await prisma.traspaso.count({ where: { cargoId } })).toBe(0);
+
+    // A mixed pair: user A's charge with user B's credit of the same amount.
+    const mixto = await confirmar.execute({
+      userId: USER_A,
+      cargoId,
+      abonoId: abonoDeBId,
+    });
+    expect(mixto.getError()).toBeInstanceOf(TransaccionNoEncontradaError);
+    expect(
+      await prisma.traspaso.count({ where: { abonoId: abonoDeBId } }),
+    ).toBe(0);
   });
 
   it('S6: a discarded pair is remembered, idempotently, and no longer suggested', async () => {
@@ -240,6 +253,10 @@ describe('Own-account transfers (rule 4, integration — real dev DB)', () => {
     const filas = await sumas(USER_A);
     expect(deBucket(filas, Bucket.Ingreso).totalAbono).toBe(1_000_000n);
     expect(deBucket(filas, Bucket.Deseos).totalCargo).toBe(0n);
+
+    // User A's transfer does not touch user B's totals.
+    const filasB = await sumas(USER_B);
+    expect(deBucket(filasB, Bucket.Ingreso).totalAbono).toBe(300_000n);
 
     const anual = await new PrismaResumenAnualRepository(
       prisma,
