@@ -16,6 +16,18 @@ export function ingresoDetectadoDesdeFilas(
 }
 
 /**
+ * Rule 5 (CLA-04): a refund the user moved to a spending category subtracts
+ * from that bucket's spending instead of counting as income. A block never
+ * goes below $0, even when the month's refunds exceed its charges (a purchase
+ * from the previous month refunded in this one). 0n when the row is absent.
+ */
+export function gastoNeto(row: BucketSumRow | undefined): bigint {
+  if (!row) return 0n;
+  const neto = row.totalCargo - row.totalAbono;
+  return neto > 0n ? neto : 0n;
+}
+
+/**
  * construirResumenMesDesdeFilas — assembles a ResumenMes from raw bucket sum
  * rows for a single month.
  *
@@ -37,10 +49,9 @@ export function construirResumenMesDesdeFilas(
     rowMap.set(row.bucket, row);
   }
 
-  // Spend sums: use totalCargo for each spend bucket (0n if row absent)
-  const necesidades = rowMap.get(Bucket.Necesidades)?.totalCargo ?? 0n;
-  const deseos = rowMap.get(Bucket.Deseos)?.totalCargo ?? 0n;
-  const ahorro = rowMap.get(Bucket.Ahorro)?.totalCargo ?? 0n;
+  const necesidades = gastoNeto(rowMap.get(Bucket.Necesidades));
+  const deseos = gastoNeto(rowMap.get(Bucket.Deseos));
+  const ahorro = gastoNeto(rowMap.get(Bucket.Ahorro));
 
   // A month without any movement has no verdict (#111): the declared income
   // applies only to a month with data, so an empty month — a future month of

@@ -476,6 +476,48 @@ describe('ObtenerDetalleBucketMesUseCase', () => {
   });
 });
 
+describe('ObtenerDetalleBucketMesUseCase — refunds (rule 5)', () => {
+  it('a refund subtracts from the header total', async () => {
+    const readers = makeReaders(
+      [
+        makeRow({ id: 'tx-compra', cargo: 100000n }),
+        makeRow({ id: 'tx-devolucion', cargo: 0n, abono: 30000n }),
+      ],
+      [incomeRow(1000000n)],
+    );
+
+    const result = await makeUseCase(readers).execute({
+      userId: 'user-a',
+      bucket: Bucket.Deseos,
+      periodo: '2026-07',
+    });
+
+    expect(result.getValue().total).toBe(70000n);
+  });
+
+  it('the header total never goes below 0 while the category stays negative', async () => {
+    const categoria = { id: 'cat-ropa', nombre: 'Ropa', icono: null };
+    const readers = makeReaders(
+      [
+        makeRow({ id: 'tx-compra', cargo: 10000n, categoria }),
+        makeRow({ id: 'tx-devolucion', cargo: 0n, abono: 45000n, categoria }),
+      ],
+      [incomeRow(1000000n)],
+    );
+
+    const result = await makeUseCase(readers).execute({
+      userId: 'user-a',
+      bucket: Bucket.Deseos,
+      periodo: '2026-07',
+    });
+
+    const header = result.getValue();
+    expect(header.total).toBe(0n);
+    expect(header.porcentajeBp).toBe(0n);
+    expect(header.grupos[0].subtotal).toBe(-35000n);
+  });
+});
+
 describe('ObtenerDetalleBucketMesUseCase — budget profile goals (#110)', () => {
   it("metaBp comes from the requesting user's profile", async () => {
     const obtener = vi

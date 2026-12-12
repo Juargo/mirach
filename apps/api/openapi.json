@@ -163,7 +163,7 @@
                   "type": "string"
                 },
                 "subtotal": {
-                  "description": "BigInt-safe decimal string amount (never a JSON number).",
+                  "description": "BigInt-safe decimal string amount (never a JSON number). Charges minus refunds (rule 5), so it can be negative.",
                   "type": "string"
                 },
                 "transacciones": {
@@ -185,7 +185,7 @@
                         "type": "boolean"
                       },
                       "monto": {
-                        "description": "BigInt-safe decimal string amount (never a JSON number).",
+                        "description": "BigInt-safe decimal string amount (never a JSON number). Negative for a refund the user moved to this category (rule 5).",
                         "type": "string"
                       },
                       "origen": {
@@ -236,7 +236,7 @@
             "type": "integer"
           },
           "total": {
-            "description": "BigInt-safe decimal string amount (never a JSON number).",
+            "description": "BigInt-safe decimal string amount (never a JSON number). Charges minus refunds (rule 5), never below 0.",
             "type": "string"
           },
           "totalCategorias": {
