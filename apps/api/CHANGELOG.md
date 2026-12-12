@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/Juargo/mirach/compare/api-v0.18.0...api-v0.19.0) (2026-12-11)
+
+
+### Features
+
+* **api:** add a code to each 400 of POST /api/movimientos ([d6c0394](https://github.com/Juargo/mirach/commit/d6c03947eede5328e6e6048433876669ea643d6e))
+
 ## [0.18.0](https://github.com/Juargo/mirach/compare/api-v0.17.0...api-v0.18.0) (2026-12-11)
 
 
