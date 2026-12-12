@@ -32,6 +32,7 @@ function recortar(fila: FilaFuente): TransaccionDetalleBucketMes {
     origen: fila.banco || 'Manual',
     monto: fila.cargo,
     ignorado: false,
+    traspaso: false,
   };
 }
 

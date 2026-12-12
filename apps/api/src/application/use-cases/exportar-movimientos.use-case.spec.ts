@@ -18,6 +18,7 @@ const FILA: MovimientoMesRow = {
   categoria: null,
   ignorado: false,
   sobregiro: false,
+  traspaso: false,
 };
 
 function logger(): ILogger {

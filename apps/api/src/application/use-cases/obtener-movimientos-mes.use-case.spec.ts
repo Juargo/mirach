@@ -28,6 +28,7 @@ const makeRow = (
   ...overrides,
   ignorado: false,
   sobregiro: false,
+  traspaso: false,
 });
 
 describe('ObtenerMovimientosMesUseCase', () => {

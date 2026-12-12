@@ -78,6 +78,7 @@ describe('movimientosResponseSchema (sync guarantee)', () => {
           categoria: { id: 'cat-1', nombre: 'Supermercado' },
           ignorado: false,
           sobregiro: false,
+          traspaso: false,
         },
       ],
     });
@@ -108,6 +109,7 @@ describe('movimientosResponseSchema (sync guarantee)', () => {
           categoria: null,
           ignorado: false,
           sobregiro: false,
+          traspaso: false,
         },
       ],
     });

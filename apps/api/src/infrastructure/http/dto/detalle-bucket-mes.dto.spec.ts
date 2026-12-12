@@ -34,6 +34,7 @@ function recortar(fila: FilaFuente): TransaccionDetalleBucketMes {
     origen: fila.banco || 'Manual',
     monto: fila.cargo,
     ignorado: false,
+    traspaso: false,
   };
 }
 
@@ -149,6 +150,7 @@ describe('aDetalleBucketMesDto', () => {
       'origen',
       'monto',
       'ignorado',
+      'traspaso',
     ]);
     // La PII de cuenta (tipoCuenta/numeroCuenta) no sobrevive al JSON. `BCI`
     // SÍ sobrevive, pero solo como el valor de `origen` (D-02) — es la señal

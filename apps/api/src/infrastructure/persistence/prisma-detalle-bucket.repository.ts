@@ -8,6 +8,7 @@ import { filtroFechaPeriodo } from './periodo-filtro';
 import type { PrismaClient } from '@prisma/client';
 import { construirFiltroBucket } from './bucket-ids';
 import { foldCategoria } from './fold-categoria';
+import { SELECT_TRASPASO, enTraspaso } from './traspaso-filtro';
 import { buscarCategoriaDesconocidaDeseos } from './categoria-desconocida-lookup';
 import { ICryptoService } from '../../application/ports/crypto-service.port';
 import { appLogger } from '../logging/app-logger';
@@ -89,6 +90,7 @@ export class PrismaDetalleBucketRepository implements IDetalleBucketReader {
         bucketId: true, // needed to distinguish null-fold rows from real Deseos rows
         ignorado: true, // MOV-04: listed with a mark, left out of totals by the use cases
         sobregiro: true, // rule 15: listed with a mark
+        ...SELECT_TRASPASO, // rule 4: listed with a mark
         categoria: { select: { id: true, nombre: true, icono: true } },
         account: {
           select: {
@@ -136,6 +138,7 @@ export class PrismaDetalleBucketRepository implements IDetalleBucketReader {
         categoria,
         ignorado: row.ignorado,
         sobregiro: row.sobregiro,
+        traspaso: enTraspaso(row),
         banco: row.account.banco,
         tipoCuenta: row.account.tipoCuenta,
         numeroCuenta: this.crypto.decrypt(row.account.numeroCuenta),

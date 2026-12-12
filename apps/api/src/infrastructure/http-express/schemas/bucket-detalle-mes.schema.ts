@@ -57,6 +57,11 @@ const transaccionDetalleMesSchema = z
       .describe(
         'MOV-04: an ignored movement is listed with this mark but left out of every total.',
       ),
+    traspaso: z
+      .boolean()
+      .describe(
+        'Rule 4: one side of a confirmed own-account transfer. It is neither income nor expense: listed with this mark but left out of every total.',
+      ),
   })
   .strict();
 

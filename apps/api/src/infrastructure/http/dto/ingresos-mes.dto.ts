@@ -34,6 +34,8 @@ export interface IngresosMesDto {
     readonly ignorado: boolean;
     /** Rule 15: an overdraft credit, listed with a mark; left out of `total`. */
     readonly sobregiro: boolean;
+    /** Rule 4: the credit of an own-account transfer, listed with a mark; left out of `total`. */
+    readonly traspaso: boolean;
   }>;
 }
 
@@ -59,6 +61,7 @@ export function aIngresosMesDto(
       monto: String(tx.monto),
       ignorado: tx.ignorado,
       sobregiro: tx.sobregiro,
+      traspaso: tx.traspaso,
     })),
   };
 }

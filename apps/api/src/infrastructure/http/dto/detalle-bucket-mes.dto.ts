@@ -52,6 +52,8 @@ export interface DetalleBucketMesDto {
       readonly monto: string;
       /** MOV-04: listed with a mark; left out of `subtotal` and `total`. */
       readonly ignorado: boolean;
+      /** Rule 4: one side of an own-account transfer, listed with a mark; left out of the subtotal. */
+      readonly traspaso: boolean;
     }>;
   }>;
 }
@@ -89,6 +91,7 @@ export function aDetalleBucketMesDto(
         origen: tx.origen,
         monto: String(tx.monto),
         ignorado: tx.ignorado,
+        traspaso: tx.traspaso,
       })),
     })),
   };

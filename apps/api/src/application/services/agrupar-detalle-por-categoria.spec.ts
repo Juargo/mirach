@@ -29,6 +29,7 @@ const makeRow = (
   categoria: null,
   ignorado: false,
   sobregiro: false,
+  traspaso: false,
   ...overrides,
 });
 
@@ -99,6 +100,7 @@ describe('agruparDetallePorCategoria', () => {
       origen: 'BCI',
       monto: 90000n,
       ignorado: false,
+      traspaso: false,
     });
     // La PII de CUENTA del row de entrada (tipoCuenta/numeroCuenta) jamás
     // llega al output — el stringify es solo para inspeccionar claves, no el
@@ -472,6 +474,30 @@ describe('agruparDetallePorCategoria — refunds (rule 5)', () => {
     ]);
 
     expect(grupos[0].subtotal).toBe(100000n);
+  });
+});
+
+describe('agruparDetallePorCategoria — own transfers (rule 4)', () => {
+  it('leaves both rows of a transfer out of the subtotal, but lists them flagged', () => {
+    const grupos = agruparDetallePorCategoria([
+      makeRow({
+        id: 'tx-compra',
+        cargo: 100000n,
+        categoria: conCategoria('c1', 'Ropa'),
+      }),
+      makeRow({
+        id: 'tx-traspaso',
+        cargo: 50000n,
+        categoria: conCategoria('c1', 'Ropa'),
+        traspaso: true,
+      }),
+    ]);
+
+    expect(grupos[0].subtotal).toBe(100000n);
+    expect(grupos[0].transacciones.map((t) => [t.id, t.traspaso])).toEqual([
+      ['tx-compra', false],
+      ['tx-traspaso', true],
+    ]);
   });
 });
 

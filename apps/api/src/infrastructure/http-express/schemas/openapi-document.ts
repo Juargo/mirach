@@ -24,6 +24,13 @@ import {
   movimientosResponseSchema,
 } from './movimientos.schema';
 import {
+  traspasoCreadoResponseSchema,
+  traspasoParRequestSchema,
+  traspasoPathParamsSchema,
+  traspasosSugeridosQuerySchema,
+  traspasosSugeridosResponseSchema,
+} from './traspasos.schema';
+import {
   bucketsPathParamsSchema,
   bucketsQuerySchema,
   bucketsResponseSchema,
@@ -319,6 +326,102 @@ const movimientosOperation: ZodOpenApiOperationObject = {
     '400': {
       description:
         'Invalid periodo — either a transport-shape mismatch or a malformed YYYY-MM value (domain-level, PeriodoMes VO).',
+    },
+  },
+};
+
+const traspasosSugeridosOperation: ZodOpenApiOperationObject = {
+  summary: 'Suggested transfers between own accounts',
+  description:
+    'Authenticated endpoint (rule 4). Suggests pairs of movements that look like a transfer between ' +
+    "the same user's accounts: a charge in one account and a credit of the same amount in ANOTHER " +
+    'account, at most 3 calendar days apart, neither ignored nor an overdraft credit nor already in a ' +
+    'confirmed transfer. At least one of the two falls in the period. A movement appears in at most one ' +
+    'suggestion (smallest date gap first) and a discarded pair is never suggested again. The user ' +
+    'confirms with `POST /api/traspasos`. Without the second account imported, nothing is suggested. ' +
+    'Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).',
+  requestParams: { query: traspasosSugeridosQuerySchema },
+  responses: {
+    '403': respuesta403MesOculto,
+    '401': respuesta401Protegida,
+    '200': {
+      description: 'Suggested pairs for the resolved period (possibly none).',
+      content: {
+        'application/json': { schema: traspasosSugeridosResponseSchema },
+      },
+    },
+    '400': {
+      description:
+        'Invalid periodo (malformed YYYY-MM, domain-level). `code` PERIODO_INVALIDO.',
+    },
+  },
+};
+
+const traspasosCrearOperation: ZodOpenApiOperationObject = {
+  summary: 'Confirm a transfer between own accounts',
+  description:
+    'Authenticated endpoint (rule 4). Confirms that a charge and a credit are one transfer between the ' +
+    "user's own accounts: from then on neither movement counts as income or expense in any total " +
+    '(summaries, semáforo, bucket details, income), and both are listed with `traspaso: true`. Requires ' +
+    'x-api-key + a valid session (RNF-SEC-006, per-user isolation).',
+  requestBody: {
+    content: { 'application/json': { schema: traspasoParRequestSchema } },
+  },
+  responses: {
+    '401': respuesta401Protegida,
+    '201': {
+      description: 'Transfer confirmed.',
+      content: {
+        'application/json': { schema: traspasoCreadoResponseSchema },
+      },
+    },
+    '400': {
+      description:
+        '`code` BODY_INVALIDO (malformed body) or TRASPASO_INVALIDO (the pair does not meet the criteria: a charge and a credit of the same amount, in different accounts, at most 3 days apart, neither ignored nor an overdraft credit). Nothing was saved.',
+    },
+    '404': {
+      description:
+        'Anti-enumeration: a movement does not exist or does not belong to the authenticated user.',
+    },
+    '409': {
+      description:
+        '`code` TRASPASO_YA_CONFIRMADO: a movement already belongs to a confirmed transfer.',
+    },
+  },
+};
+
+const traspasosDeshacerOperation: ZodOpenApiOperationObject = {
+  summary: 'Undo a transfer between own accounts',
+  description:
+    'Authenticated endpoint (rule 4). Undoes a confirmed transfer: both movements count again. Requires ' +
+    'x-api-key + a valid session (RNF-SEC-006, per-user isolation).',
+  requestParams: { path: traspasoPathParamsSchema },
+  responses: {
+    '401': respuesta401Protegida,
+    '204': { description: 'Transfer undone.' },
+    '404': {
+      description:
+        'Anti-enumeration: the transfer does not exist or does not belong to the authenticated user.',
+    },
+  },
+};
+
+const traspasosDescartarOperation: ZodOpenApiOperationObject = {
+  summary: 'Discard a suggested transfer',
+  description:
+    'Authenticated endpoint (rule 4). Remembers a rejected pair (charge + credit): it is never suggested ' +
+    'again, while each movement can still appear in a different pair. Idempotent. Requires x-api-key + a ' +
+    'valid session (RNF-SEC-006, per-user isolation).',
+  requestBody: {
+    content: { 'application/json': { schema: traspasoParRequestSchema } },
+  },
+  responses: {
+    '401': respuesta401Protegida,
+    '204': { description: 'Pair discarded (also when it already was).' },
+    '400': { description: 'Malformed body. `code` BODY_INVALIDO.' },
+    '404': {
+      description:
+        'Anti-enumeration: a movement does not exist or does not belong to the authenticated user.',
     },
   },
 };
@@ -2376,6 +2479,10 @@ const paths: ZodOpenApiPathsObject = {
   '/api/transacciones/{id}/ignorado': {
     patch: transaccionesIgnoradoOperation,
   },
+  '/api/traspasos/sugeridos': { get: traspasosSugeridosOperation },
+  '/api/traspasos': { post: traspasosCrearOperation },
+  '/api/traspasos/{id}': { delete: traspasosDeshacerOperation },
+  '/api/traspasos/descartados': { post: traspasosDescartarOperation },
   '/api/transacciones/{id}/parecidos': {
     get: transaccionesParecidosOperation,
   },

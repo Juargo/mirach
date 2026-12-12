@@ -8,6 +8,7 @@ import { PeriodoMes } from '../../domain/value-objects/periodo-mes';
 import { DiaCorte } from '../../domain/value-objects/mes-financiero';
 import type { PrismaClient } from '@prisma/client';
 import { resolverBucket } from './bucket-ids';
+import { SIN_TRASPASO } from './traspaso-filtro';
 
 /**
  * "YYYY-MM" financial month of a row (#111): income credits keep the 3-day
@@ -61,6 +62,7 @@ export class PrismaResumenAnualRepository implements IResumenAnualReader {
         fecha: { gte: meses[0].ingresoDesde, lt: meses[11].hasta }, // half-open
         ignorado: false, // MOV-04: an ignored movement counts in no total
         sobregiro: false, // rule 15: an overdraft credit is not income
+        ...SIN_TRASPASO, // rule 4: an own-account transfer is neither income nor expense
       },
       select: { fecha: true, bucketId: true, cargo: true, abono: true },
     });

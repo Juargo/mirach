@@ -47,6 +47,7 @@ const INGRESOS_MES_OK: ObtenerIngresosMesResult = {
       monto: 1_500_000n,
       ignorado: false,
       sobregiro: false,
+      traspaso: false,
     },
     {
       id: 'tx-b',
@@ -56,6 +57,7 @@ const INGRESOS_MES_OK: ObtenerIngresosMesResult = {
       monto: 900_000n,
       ignorado: false,
       sobregiro: false,
+      traspaso: false,
     },
     {
       id: 'tx-c',
@@ -65,6 +67,7 @@ const INGRESOS_MES_OK: ObtenerIngresosMesResult = {
       monto: 600_000n,
       ignorado: false,
       sobregiro: false,
+      traspaso: false,
     },
   ],
 };
@@ -92,6 +95,7 @@ function fakeReader(
         categoria: null,
         ignorado: false,
         sobregiro: false,
+        traspaso: false,
       })),
     ),
   };
@@ -213,6 +217,7 @@ describe('GET /api/ingresos/mes — cadena de auth + aislamiento (US-052)', () =
         monto: '1500000',
         ignorado: false,
         sobregiro: false,
+        traspaso: false,
       },
       {
         id: 'tx-b',
@@ -222,6 +227,7 @@ describe('GET /api/ingresos/mes — cadena de auth + aislamiento (US-052)', () =
         monto: '900000',
         ignorado: false,
         sobregiro: false,
+        traspaso: false,
       },
       {
         id: 'tx-c',
@@ -231,6 +237,7 @@ describe('GET /api/ingresos/mes — cadena de auth + aislamiento (US-052)', () =
         monto: '600000',
         ignorado: false,
         sobregiro: false,
+        traspaso: false,
       },
     ]);
   });

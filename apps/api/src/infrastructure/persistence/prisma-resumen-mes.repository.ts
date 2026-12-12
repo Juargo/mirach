@@ -7,6 +7,7 @@ import { PeriodoMes } from '../../domain/value-objects/periodo-mes';
 import { filtroFechaPeriodo } from './periodo-filtro';
 import type { PrismaClient } from '@prisma/client';
 import { resolverBucket } from './bucket-ids';
+import { SIN_TRASPASO } from './traspaso-filtro';
 
 /**
  * PrismaResumenMesRepository — aggregation repository for the 50/30/20 breakdown.
@@ -44,6 +45,7 @@ export class PrismaResumenMesRepository implements IResumenMesReader {
       ...filtroFechaPeriodo(periodo), // half-open [desde, hasta), income window (#111)
       ignorado: false, // MOV-04: an ignored movement counts in no total, income included
       sobregiro: false, // rule 15: an overdraft credit is debt, not income
+      ...SIN_TRASPASO, // rule 4: an own-account transfer is neither income nor expense
     };
 
     // Two aggregations: `cargo: { gt: 0n }` is added ONLY to the count

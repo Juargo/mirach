@@ -85,6 +85,7 @@ describe('bucketsResponseSchema (sync guarantee)', () => {
           },
           ignorado: false,
           sobregiro: false,
+          traspaso: false,
         },
       ],
     });

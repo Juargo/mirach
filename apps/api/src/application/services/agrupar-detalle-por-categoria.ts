@@ -27,6 +27,8 @@ export interface TransaccionDetalleBucketMes {
   readonly monto: bigint;
   /** MOV-04: listed with a mark; left out of the subtotal. */
   readonly ignorado: boolean;
+  /** Rule 4: one side of an own-account transfer; listed with a mark, left out of the subtotal. */
+  readonly traspaso: boolean;
 }
 
 /**
@@ -112,6 +114,7 @@ function recortarTransaccion(
     origen: fila.banco || 'Manual',
     monto: fila.cargo - fila.abono,
     ignorado: fila.ignorado,
+    traspaso: fila.traspaso,
   };
 }
 
@@ -119,10 +122,11 @@ function recortarTransaccion(
  * What a row adds to its category subtotal: its charge, minus its credit when
  * it is a refund the user moved to this category (rule 5), so a category can
  * go negative. MOV-04: an ignored movement counts as 0; rule 15: so does an
- * overdraft credit, which /resumen leaves out too.
+ * overdraft credit, which /resumen leaves out too; rule 4: so does either row
+ * of an own-account transfer.
  */
 export function montoQueCuenta(fila: DetalleBucketRow): bigint {
-  if (fila.ignorado || fila.sobregiro) return 0n;
+  if (fila.ignorado || fila.sobregiro || fila.traspaso) return 0n;
   return fila.cargo - fila.abono;
 }
 
