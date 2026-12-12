@@ -3,6 +3,7 @@ package app.mirachbudget.android.testing
 import app.mirachbudget.android.core.staging.CartolaFile
 import app.mirachbudget.android.core.networking.AuthCapabilities
 import app.mirachbudget.android.core.networking.Bucket
+import app.mirachbudget.android.core.networking.IngresosMes
 import app.mirachbudget.android.core.networking.BucketDetalle
 import app.mirachbudget.android.core.networking.CategoriaCambios
 import app.mirachbudget.android.core.networking.Parecidos
@@ -45,6 +46,7 @@ class FakeMirachApi : MirachApi {
     /** Unscripted, `lectura()` fails like any other error: the home screen ignores it. */
     var onLectura: suspend (Periodo?) -> LecturaMes = { error("lectura() not scripted") }
     var onPeriodos: suspend () -> List<Periodo> = { error("periodos() not scripted") }
+    var onIngresosMes: suspend (Periodo) -> IngresosMes = { error("ingresosMes() not scripted") }
 
     var onUpdateNombre: suspend (String) -> CurrentUser = { error("updateNombre() not scripted") }
     var onPerfilPresupuesto: suspend () -> PerfilPredefinido? = { error("perfilPresupuesto() not scripted") }
@@ -92,6 +94,7 @@ class FakeMirachApi : MirachApi {
     val resumenCalls = mutableListOf<Periodo?>()
     val lecturaCalls = mutableListOf<Periodo?>()
     var periodosCalls = 0
+    val ingresosMesCalls = mutableListOf<Periodo>()
     val updateNombreCalls = mutableListOf<String>()
     var perfilPresupuestoCalls = 0
     val cambiarPerfilPresupuestoCalls = mutableListOf<PerfilPredefinido>()
@@ -217,6 +220,11 @@ class FakeMirachApi : MirachApi {
     override suspend fun lectura(periodo: Periodo?): LecturaMes {
         lecturaCalls += periodo
         return onLectura(periodo)
+    }
+
+    override suspend fun ingresosMes(periodo: Periodo): IngresosMes {
+        ingresosMesCalls += periodo
+        return onIngresosMes(periodo)
     }
 
     override suspend fun periodos(): List<Periodo> {

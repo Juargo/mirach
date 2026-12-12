@@ -3,6 +3,8 @@ package app.mirachbudget.android.features.resumen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,7 +22,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.role
+import app.mirachbudget.android.features.ingresos.IngresosMessages
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
@@ -164,7 +169,13 @@ private fun Arrow(glyph: String, label: String, target: Periodo?, onSelect: (Per
 
 /** The month with data: verdict, the bucket bars with the half donut, and the income row. */
 @Composable
-fun ResumenContent(mes: ResumenMes, modifier: Modifier = Modifier, lectura: LecturaMes? = null, onOpenBucket: ((Bucket) -> Unit)? = null) {
+fun ResumenContent(
+    mes: ResumenMes,
+    modifier: Modifier = Modifier,
+    lectura: LecturaMes? = null,
+    onOpenBucket: ((Bucket) -> Unit)? = null,
+    onOpenIngresos: (() -> Unit)? = null,
+) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MirachSpacing.m)) {
         MonthVerdict(mes.estadoMes)
         lectura?.frase?.let { phrase ->
@@ -205,7 +216,7 @@ fun ResumenContent(mes: ResumenMes, modifier: Modifier = Modifier, lectura: Lect
                 modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
             )
         }
-        IncomeRow(mes)
+        IncomeRow(mes, onOpen = onOpenIngresos)
         lectura?.sinGastarRow()?.let { SinGastarRowFor(it) }
     }
 }
@@ -249,15 +260,25 @@ private fun MonthVerdict(estado: EstadoSemaforo?) {
     }
 }
 
+/** The income row; with [onOpen] it opens the month's incomes (VIS-10). */
 @Composable
-private fun IncomeRow(mes: ResumenMes) {
+private fun IncomeRow(mes: ResumenMes, onOpen: (() -> Unit)? = null) {
+    val description = mes.incomeRowDescription()
+    val base = Modifier.fillMaxWidth()
     Row(
-        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = mes.incomeRowDescription() },
+        (if (onOpen != null) base.heightIn(min = 48.dp).clickable(onClick = onOpen) else base).clearAndSetSemantics {
+            contentDescription = description
+            if (onOpen != null) {
+                role = Role.Button
+                onClick(label = IngresosMessages.OPEN_HINT) { onOpen(); true }
+            }
+        },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MirachSpacing.s),
     ) {
         Text(INCOME_LABEL, style = MirachTextStyles.etiqueta, color = MirachTheme.colors.base.mutedForeground, modifier = Modifier.weight(1f))
         Text(mes.incomeRowText(), style = MirachTextStyles.etiqueta.mirachFigures(), color = MirachTheme.colors.base.foreground)
+        if (onOpen != null) Text("›", style = MirachTextStyles.cuerpo, color = MirachTheme.colors.base.mutedForeground)
     }
 }
 

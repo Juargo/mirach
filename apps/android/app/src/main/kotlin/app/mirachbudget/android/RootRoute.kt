@@ -4,6 +4,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import app.mirachbudget.android.features.categorias.CategoriasRoute
 import app.mirachbudget.android.features.categorias.DetalleCategoriaRoute
 import app.mirachbudget.android.features.detallebucket.DetalleBucketViewModel
+import app.mirachbudget.android.features.ingresos.IngresosViewModel
 import android.net.Uri
 import app.mirachbudget.android.core.staging.ContentResolverCartolaSource
 import app.mirachbudget.android.features.cartolassubidas.CartolasSubidasViewModel
@@ -269,6 +270,7 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
                                             }
                                         },
                                         onOpenCategory = { resumenCategoria = it },
+                                        ingresosViewModel = { periodo, onChanged -> IngresosViewModel(dependencies.api, periodo, onChanged) },
                                         catalogRevision = catalogRevision,
                                     )
                                 }
