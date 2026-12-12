@@ -485,4 +485,35 @@ class MovimientosViewModelTest {
     }
 
     private val restauranteId = "c-rest"
+
+    // --- MOV-10: delete
+
+    @Test
+    fun deletingReloadsTheThreeBucketsBumpsTheSignalAndAnnouncesWithoutUndo() = runTest {
+        val vm = loaded()
+        api.bucketDetalleCalls.clear()
+        vm.pane(Bucket.Deseos).beginReclassify(DetalleBucketSamples.manual)
+        vm.pane(Bucket.Deseos).askToDelete()
+
+        vm.pane(Bucket.Deseos).confirmDeletion()
+
+        assertEquals(listOf("t5"), api.eliminarManualCalls)
+        assertNull(vm.pane(Bucket.Deseos).state.value.sheetMovement)
+        assertEquals(MoveNotice("Movimiento eliminado", null), vm.current.notice)
+        assertNull(vm.current.warning)
+        assertEquals(3, api.bucketDetalleCalls.size)
+        assertEquals(1, vm.reclassified)
+    }
+
+    @Test
+    fun aRowFromAStatementCannotBeDeleted() = runTest {
+        val vm = loaded()
+        vm.pane(Bucket.Deseos).beginReclassify(cafe)
+
+        vm.pane(Bucket.Deseos).askToDelete()
+        vm.pane(Bucket.Deseos).confirmDeletion()
+
+        assertTrue(api.eliminarManualCalls.isEmpty())
+        assertEquals(0, vm.reclassified)
+    }
 }

@@ -22,6 +22,9 @@ object DetalleBucketSamples {
 
     val ignorado = MovimientoBucket("t4", Instant.parse("2026-09-11T12:00:00Z"), "PAGO REPETIDO", "BCI", 7_000, ignorado = true)
 
+    /** Typed by hand: the only kind that can be deleted. */
+    val manual = MovimientoBucket("t5", Instant.parse("2026-09-12T12:00:00Z"), "PROPINA", "Manual", 2_000)
+
     val restaurantes = CategoriaCatalogo("c-rest", "Restaurantes", Bucket.Deseos, "utensils")
     val vestuario = CategoriaCatalogo("c-ropa", "Ropa", Bucket.Deseos, "shirt")
     val supermercado = CategoriaCatalogo("c-super", "Supermercado", Bucket.Necesidades, "shopping-cart")

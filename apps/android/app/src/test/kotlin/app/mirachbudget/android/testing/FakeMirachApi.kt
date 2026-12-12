@@ -24,6 +24,7 @@ import app.mirachbudget.android.core.networking.CurrentUser
 import app.mirachbudget.android.core.networking.LecturaMes
 import app.mirachbudget.android.core.networking.MirachApi
 import app.mirachbudget.android.core.networking.NuevaCategoria
+import app.mirachbudget.android.core.networking.NuevoMovimientoManual
 import app.mirachbudget.android.core.networking.Periodo
 import app.mirachbudget.android.core.networking.ResumenMes
 import app.mirachbudget.android.core.networking.VersionInfo
@@ -67,6 +68,8 @@ class FakeMirachApi : MirachApi {
     var onEliminarCartola: suspend (String) -> Unit = {}
     var onBucketDetalle: suspend (Bucket, Periodo) -> BucketDetalle = { _, _ -> error("bucketDetalle() not scripted") }
     var onReclasificar: suspend (String, String, Periodo?) -> Reclasificacion = { _, _, _ -> error("reclasificar() not scripted") }
+    var onRegistrarMovimientoManual: suspend (NuevoMovimientoManual) -> Unit = {}
+    var onEliminarMovimientoManual: suspend (String) -> Unit = {}
     var onIgnorarMovimiento: suspend (String, Boolean) -> Boolean = { _, ignorado -> ignorado }
     var onParecidos: suspend (String, String, Periodo) -> Parecidos = { _, _, _ -> error("parecidos() not scripted") }
     var onActualizarCategoria: suspend (String, CategoriaCambios) -> CategoriaCatalogo =
@@ -113,6 +116,9 @@ class FakeMirachApi : MirachApi {
     /** One entry per call: movement, category and `aplicarAParecidos`, as sent. */
     val reclasificarCalls = mutableListOf<Triple<String, String, Periodo?>>()
     /** One entry per call: movement and the flag sent. */
+    /** One entry per call: the movement as the app sent it. */
+    val registrarManualCalls = mutableListOf<NuevoMovimientoManual>()
+    val eliminarManualCalls = mutableListOf<String>()
     val ignorarCalls = mutableListOf<Pair<String, Boolean>>()
     val parecidosCalls = mutableListOf<Triple<String, String, Periodo>>()
     val actualizarCategoriaCalls = mutableListOf<Pair<String, CategoriaCambios>>()
@@ -271,6 +277,16 @@ class FakeMirachApi : MirachApi {
     override suspend fun reclasificar(transaccionId: String, categoriaId: String, aplicarAParecidos: Periodo?): Reclasificacion {
         reclasificarCalls += Triple(transaccionId, categoriaId, aplicarAParecidos)
         return onReclasificar(transaccionId, categoriaId, aplicarAParecidos)
+    }
+
+    override suspend fun registrarMovimientoManual(movimiento: NuevoMovimientoManual) {
+        registrarManualCalls += movimiento
+        onRegistrarMovimientoManual(movimiento)
+    }
+
+    override suspend fun eliminarMovimientoManual(id: String) {
+        eliminarManualCalls += id
+        onEliminarMovimientoManual(id)
     }
 
     override suspend fun ignorarMovimiento(transaccionId: String, ignorado: Boolean): Boolean {

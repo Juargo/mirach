@@ -175,6 +175,20 @@ interface MirachApi {
      */
     suspend fun ignorarMovimiento(transaccionId: String, ignorado: Boolean): Boolean
 
+    /**
+     * `POST /api/movimientos` (MOV-02): saves a movement typed by hand. Throws
+     * [MovimientoManualException.Rechazado] for 400 (its `code` names the field), [MovimientoManualException.PlusRequerido]
+     * for 403 and [SessionExpiredException] for 401.
+     */
+    suspend fun registrarMovimientoManual(movimiento: NuevoMovimientoManual)
+
+    /**
+     * `DELETE /api/movimientos/{id}` (MOV-10): deletes a movement typed by hand. Throws
+     * [ReclasificarException.MovementNotFound] on 404 (it no longer exists, or it came from a statement) and
+     * [SessionExpiredException] on 401.
+     */
+    suspend fun eliminarMovimientoManual(id: String)
+
     /** `GET /api/transacciones/{id}/parecidos`: what «Aplicar a …» would do. Throws [ReclasificarException] for 404. */
     suspend fun parecidos(transaccionId: String, categoriaId: String, periodo: Periodo): Parecidos
 
