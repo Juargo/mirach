@@ -101,6 +101,9 @@ fun PerfilRoute(
     var confirmingDeletion by rememberSaveable { mutableStateOf(false) }
     // The percentages screen is pushed over the tab, as Categorías opens a category.
     var openedPresupuesto by rememberSaveable { mutableStateOf(false) }
+    // The income (48) and the start of the month (51) open the same way.
+    var openedIngreso by rememberSaveable { mutableStateOf(false) }
+    var openedInicioMes by rememberSaveable { mutableStateOf(false) }
     // Runs on entering the tab, cancelled when it goes away; a loaded profile refreshes quietly.
     LaunchedEffect(viewModel) { viewModel.load() }
 
@@ -111,6 +114,15 @@ fun PerfilRoute(
             onSaved = onPresupuestoChanged,
             modifier = modifier,
         )
+        return
+    }
+
+    if (openedIngreso) {
+        IngresoMensualRoute(api = api, onBack = { openedIngreso = false }, onSaved = onPresupuestoChanged, modifier = modifier)
+        return
+    }
+    if (openedInicioMes) {
+        InicioMesRoute(api = api, onBack = { openedInicioMes = false }, onSaved = onPresupuestoChanged, modifier = modifier)
         return
     }
 
@@ -161,7 +173,9 @@ fun PerfilRoute(
                         enabled = !state.isBusyWithSession,
                         onMerge = { accountScope.launch { viewModel.mergeParkedData() } },
                     )
+                    EntryRow(IngresoMensualMessages.ENTRY_ROW, onClick = { openedIngreso = true })
                     PresupuestoRow(onClick = { openedPresupuesto = true })
+                    EntryRow(InicioMesMessages.ENTRY_ROW, onClick = { openedInicioMes = true })
                     // Hidden while the plan is unknown (loading, or its request failed).
                     state.plan?.let { PlanSection(PlanEstado.of(it)) }
                     // Hidden while the status is unknown (loading, or its request failed).
@@ -233,9 +247,13 @@ private fun NameSection(state: PerfilViewModel.State, onChange: (String) -> Unit
 
 /** The entry to the percentages screen (screen 49); the Ajustes tab of the design does not exist yet. */
 @Composable
-private fun PresupuestoRow(onClick: () -> Unit) {
+private fun PresupuestoRow(onClick: () -> Unit) = EntryRow(PerfilPresupuestoMessages.ENTRY_ROW, onClick)
+
+/** A row that opens a settings screen (48, 49 and 51); the Ajustes tab of the design does not exist yet. */
+@Composable
+private fun EntryRow(title: String, onClick: () -> Unit) {
     Text(
-        PerfilPresupuestoMessages.ENTRY_ROW,
+        title,
         style = MirachTextStyles.cuerpo,
         color = MirachTheme.colors.base.foreground,
         modifier = Modifier

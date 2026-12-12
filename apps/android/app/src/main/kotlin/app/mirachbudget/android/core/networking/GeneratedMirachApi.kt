@@ -23,7 +23,10 @@ import app.mirachbudget.android.core.api.generated.models.ApiCuentaFusionarPostR
 import app.mirachbudget.android.core.api.generated.models.ApiCuentaVincularGooglePostRequest
 import app.mirachbudget.android.core.api.generated.models.ApiPerfilPatchRequest
 import app.mirachbudget.android.core.api.generated.models.AuthLoginResponse
+import app.mirachbudget.android.core.api.generated.models.PerfilPresupuestoMetas
+import app.mirachbudget.android.core.api.generated.models.PerfilPresupuestoPersonalizado
 import app.mirachbudget.android.core.api.generated.models.PerfilPresupuestoPredefinido
+import app.mirachbudget.android.core.api.generated.models.PerfilPresupuestoResponse
 import app.mirachbudget.android.core.api.generated.models.TransaccionesIgnoradoRequest
 import app.mirachbudget.android.core.session.Session
 import java.io.IOException
@@ -175,6 +178,43 @@ class GeneratedMirachApi(
     // Money goes as a decimal string, like it comes; `diaCorte` stays as the server has it.
     override suspend fun cambiarPerfilPresupuesto(perfil: PerfilPredefinido, ingresoDeclarado: Long): PerfilPredefinido? =
         guardarPresupuesto(PerfilPresupuestoPredefinido(perfil = perfil.toWire(), ingresoDeclarado = ingresoDeclarado.toString()))
+
+    override suspend fun presupuestoGuardado(): PresupuestoGuardado {
+        val sentToken = tokenProvider.token()
+        val response = api.apiPerfilPresupuestoGet()
+        if (response.code() == 401) throw rejection(response, sentToken)
+        return response.bodyOrThrow("GET /api/perfil/presupuesto").toGuardado()
+    }
+
+    // `perfil` is required, so the saved one goes along; only the changed field is set, the other stays out of the JSON.
+    override suspend fun cambiarPresupuesto(actual: PresupuestoGuardado, cambio: CambioPresupuesto): PresupuestoGuardado {
+        val ingreso = (cambio as? CambioPresupuesto.Ingreso)?.pesos?.toString()
+        val dia = (cambio as? CambioPresupuesto.DiaCorte)?.dia
+        val sentToken = tokenProvider.token()
+        val response = if (actual.perfil != null) {
+            presupuesto.apiPerfilPresupuestoPut(
+                PerfilPresupuestoPredefinido(perfil = actual.perfil.toWire(), diaCorte = dia, ingresoDeclarado = ingreso),
+            )
+        } else {
+            presupuesto.apiPerfilPresupuestoPutPersonalizado(
+                PerfilPresupuestoPersonalizado(
+                    metas = PerfilPresupuestoMetas(ahorro = actual.metas.ahorro, deseos = actual.metas.deseos, necesidades = actual.metas.necesidades),
+                    perfil = PerfilPresupuestoPersonalizado.Perfil.personalizado,
+                    diaCorte = dia,
+                    ingresoDeclarado = ingreso,
+                ),
+            )
+        }
+        if (response.code() == 401) throw rejection(response, sentToken)
+        return response.bodyOrThrow("PUT /api/perfil/presupuesto").toGuardado()
+    }
+
+    private fun PerfilPresupuestoResponse.toGuardado() = PresupuestoGuardado(
+        perfil = perfil.toPredefinido(),
+        metas = MetasPresupuesto(necesidades = metas.necesidades, deseos = metas.deseos, ahorro = metas.ahorro),
+        diaCorte = diaCorte,
+        ingresoDeclarado = ingresoDeclarado?.let { Money.pesos(it) ?: throw IngestaMapper.malformed("amount $it") },
+    )
 
     private suspend fun guardarPresupuesto(body: PerfilPresupuestoPredefinido): PerfilPredefinido? {
         val sentToken = tokenProvider.token()

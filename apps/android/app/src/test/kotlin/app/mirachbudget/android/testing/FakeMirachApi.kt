@@ -7,7 +7,9 @@ import app.mirachbudget.android.core.networking.IngresosMes
 import app.mirachbudget.android.core.networking.BucketDetalle
 import app.mirachbudget.android.core.networking.CategoriaCambios
 import app.mirachbudget.android.core.networking.Parecidos
+import app.mirachbudget.android.core.networking.CambioPresupuesto
 import app.mirachbudget.android.core.networking.PerfilPredefinido
+import app.mirachbudget.android.core.networking.PresupuestoGuardado
 import app.mirachbudget.android.core.networking.PatronCambios
 import app.mirachbudget.android.core.networking.PlanCuenta
 import app.mirachbudget.android.core.networking.PatronCategoria
@@ -52,6 +54,8 @@ class FakeMirachApi : MirachApi {
     var onPerfilPresupuesto: suspend () -> PerfilPredefinido? = { error("perfilPresupuesto() not scripted") }
     var onCambiarPerfilPresupuesto: suspend (PerfilPredefinido) -> PerfilPredefinido? = { error("cambiarPerfilPresupuesto() not scripted") }
     var onIngresoDeclarado: suspend () -> Long? = { error("ingresoDeclarado() not scripted") }
+    var onPresupuestoGuardado: suspend () -> PresupuestoGuardado = { error("presupuestoGuardado() not scripted") }
+    var onCambiarPresupuesto: suspend (PresupuestoGuardado, CambioPresupuesto) -> PresupuestoGuardado = { _, _ -> error("cambiarPresupuesto() not scripted") }
     var onPlan: suspend () -> PlanCuenta = { error("plan() not scripted") }
     var onLogout: suspend () -> Unit = {}
     var onDeleteAccount: suspend (String) -> Unit = {}
@@ -99,6 +103,9 @@ class FakeMirachApi : MirachApi {
     var perfilPresupuestoCalls = 0
     val cambiarPerfilPresupuestoCalls = mutableListOf<PerfilPredefinido>()
     var ingresoDeclaradoCalls = 0
+    var presupuestoGuardadoCalls = 0
+    /** Budget changes: the saved budget they were built from and the one field changed. */
+    val cambiarPresupuestoCalls = mutableListOf<Pair<PresupuestoGuardado, CambioPresupuesto>>()
     /** Saves that carried an income: the profile and the pesos. They answer through [onCambiarPerfilPresupuesto]. */
     val cambiarConIngresoCalls = mutableListOf<Pair<PerfilPredefinido, Long>>()
     var planCalls = 0
@@ -175,6 +182,16 @@ class FakeMirachApi : MirachApi {
     override suspend fun perfilPresupuesto(): PerfilPredefinido? {
         perfilPresupuestoCalls++
         return onPerfilPresupuesto()
+    }
+
+    override suspend fun presupuestoGuardado(): PresupuestoGuardado {
+        presupuestoGuardadoCalls++
+        return onPresupuestoGuardado()
+    }
+
+    override suspend fun cambiarPresupuesto(actual: PresupuestoGuardado, cambio: CambioPresupuesto): PresupuestoGuardado {
+        cambiarPresupuestoCalls += actual to cambio
+        return onCambiarPresupuesto(actual, cambio)
     }
 
     override suspend fun plan(): PlanCuenta {
