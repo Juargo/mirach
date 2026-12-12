@@ -366,6 +366,8 @@ struct CategorySheet<CreateForm: View>: View {
     let onSelect: (String) -> Void
     /// Pinned under the list (the bucket detail's «Aplicar a “…”» and «Guardar»); `nil` shows nothing.
     var footer: AnyView? = nil
+    /// «Crear categoría» on top of the list. The form of a manual movement only picks.
+    var offersCreation = true
     @ViewBuilder let createForm: () -> CreateForm
     @Environment(\.dismiss) private var dismiss
     @State private var showingForm = false
@@ -382,23 +384,25 @@ struct CategorySheet<CreateForm: View>: View {
                             .accessibilityIdentifier("\(idPrefix).sheet.notice")
                         PlusRequiredAction(for: notice).padding(.bottom, MirachSpacing.m)
                     }
-                    Button { showingForm = true } label: {
-                        HStack {
-                            Label("Crear categoría", systemImage: "plus")
-                                .mirachText(.cuerpo)
-                                .foregroundStyle(Color.Mirach.Base.foreground)
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .mirachText(.etiqueta)
-                                .foregroundStyle(Color.Mirach.Base.mutedForeground)
-                                .accessibilityHidden(true)
+                    if offersCreation {
+                        Button { showingForm = true } label: {
+                            HStack {
+                                Label("Crear categoría", systemImage: "plus")
+                                    .mirachText(.cuerpo)
+                                    .foregroundStyle(Color.Mirach.Base.foreground)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .mirachText(.etiqueta)
+                                    .foregroundStyle(Color.Mirach.Base.mutedForeground)
+                                    .accessibilityHidden(true)
+                            }
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                         }
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
+                        .modifier(RowDivider())
+                        .accessibilityIdentifier("\(idPrefix).create")
                     }
-                    .buttonStyle(.plain)
-                    .modifier(RowDivider())
-                    .accessibilityIdentifier("\(idPrefix).create")
                     ForEach(catalog.groups, id: \.bucket) { group in
                         HStack(spacing: 8) {
                             Rectangle().fill(group.bucket.fill).frame(width: 14, height: 14).accessibilityHidden(true)

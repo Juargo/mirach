@@ -52,7 +52,26 @@ struct IngresosView: View {
                 Task { await viewModel.toggleIgnored(ingreso) }
             }
             .accessibilityIdentifier("ingresos.ignore")
+            // Only an income typed by hand can be deleted (MOV-09); the confirmation comes next.
+            if ingreso.esManual {
+                Button(RegistroManualPresentation.deleteAction, role: .destructive) {
+                    viewModel.askToDelete(ingreso)
+                }
+                .accessibilityIdentifier("ingresos.delete")
+            }
             Button("Cancelar", role: .cancel) {}
+        }
+        .alert(
+            RegistroManualPresentation.deleteTitle,
+            isPresented: Binding(get: { viewModel.pendingDeletion != nil }, set: { _ in }),
+            presenting: viewModel.pendingDeletion
+        ) { _ in
+            Button("Cancelar", role: .cancel) { viewModel.cancelDeletion() }
+            Button(RegistroManualPresentation.deleteConfirm, role: .destructive) {
+                Task { await viewModel.confirmDeletion() }
+            }
+        } message: { ingreso in
+            Text("\(ingreso.descripcion). \(RegistroManualPresentation.deleteMessage)")
         }
     }
 

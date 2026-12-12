@@ -137,6 +137,14 @@ protocol MirachAPI: Sendable {
     ) async throws -> PerfilPresupuesto
     /// `GET /api/plan`: the plan of the account, decided by the API.
     func plan() async throws -> PlanCuenta
+    /// `POST /api/movimientos` (MOV-02): saves a movement typed by hand and answers its id. Throws
+    /// `MovimientoManualError.rejected` for the 400 (its `code` names the field) and
+    /// `APIError.plusRequired` for the 403.
+    @discardableResult
+    func registrarMovimiento(_ nuevo: MovimientoManualNuevo) async throws -> String
+    /// `DELETE /api/movimientos/{id}` (MOV-09): removes a movement typed by hand. Throws
+    /// `ReclasificarError.movementNotFound` for the 404 (it no longer exists, or it is not manual).
+    func eliminarMovimiento(id: String) async throws
 }
 
 /// Fallbacks for conformers that only fake the API (the UI-test stub): the plain calls keep
@@ -209,6 +217,14 @@ extension MirachAPI {
     }
 
     func plan() async throws -> PlanCuenta {
+        throw APIError.badStatus(501)
+    }
+
+    func registrarMovimiento(_ nuevo: MovimientoManualNuevo) async throws -> String {
+        throw APIError.badStatus(501)
+    }
+
+    func eliminarMovimiento(id: String) async throws {
         throw APIError.badStatus(501)
     }
 }

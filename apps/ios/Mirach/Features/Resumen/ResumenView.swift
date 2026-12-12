@@ -10,9 +10,9 @@ struct ResumenView: View {
     let catalogRevision: Int
     /// A category opened from a bucket detail may write the catalog: the shell tells every screen.
     let onCatalogChange: @MainActor () -> Void
-    /// «Tu cartola de {banco} está lista» while a preview waits on the Subir tab; `nil` otherwise.
+    /// «Tu cartola de {banco} está lista» while a preview waits in the upload flow of the Agregar tab; `nil` otherwise.
     let readyNotice: String?
-    /// "Subir cartola" in the empty state: the shell opens the Subir tab.
+    /// "Subir cartola" in the empty state: the shell opens the upload flow of the Agregar tab.
     let onUploadStatement: () -> Void
     /// `nil` leaves the PLA-09 notice without its link.
     let planes: PlanesAccess?
@@ -44,7 +44,7 @@ struct ResumenView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if let readyNotice {
-                        // IMP-10: «Revisar ›» opens the Subir tab on the waiting preview.
+                        // IMP-10: «Revisar ›» opens the upload flow on the waiting preview.
                         Aviso(message: readyNotice, action: "Revisar ›", bordered: true, perform: onUploadStatement)
                             .accessibilityIdentifier("resumen.avisoCartolaLista")
                     }

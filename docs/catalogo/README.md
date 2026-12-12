@@ -28,6 +28,8 @@ Especificación de comportamiento de las apps nativas de Mirach (iPhone y Androi
 
 La barra inferior de Figma tiene cinco elementos: Inicio, Movimientos, «+ Agregar transacción», Historial y Ajustes. **Historial (pantalla 13, VIS-13 y VIS-08) queda fuera de la v1.0** (decisiones D3 y D6), así que la v1.0 muestra cuatro: Inicio, Movimientos, «+» y Ajustes. Categorías se abre desde Ajustes.
 
+En las apps, el «+» es la pestaña «Agregar»: abre la 06, con «Subir cartola» y «Registrar a mano».
+
 ```mermaid
 flowchart TD
     bienvenida["00 Bienvenida"]

@@ -1,7 +1,8 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// "Subir cartola": one screen that changes with the view model's `state`.
+/// "Subir cartola": one screen that changes with the view model's `state`. It is pushed from the
+/// «Agregar» tab (`AgregarView`), which owns the navigation stack.
 struct SubirCartolaView: View {
     let viewModel: SubirCartolaViewModel
     /// For "Cartolas subidas", which this screen opens.
@@ -21,52 +22,46 @@ struct SubirCartolaView: View {
     @AccessibilityFocusState private var messageFocused: Bool
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if case .revisando(let preview) = viewModel.state {
-                    // Its own scrolling container: the rows must be lazy.
-                    ReviewView(viewModel: viewModel, preview: preview, onDiscard: { confirmingDiscard = true })
-                } else {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: MirachSpacing.m) {
-                            content
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, MirachSpacing.l)
-                        .padding(.vertical, MirachSpacing.m)
+        Group {
+            if case .revisando(let preview) = viewModel.state {
+                // Its own scrolling container: the rows must be lazy.
+                ReviewView(viewModel: viewModel, preview: preview, onDiscard: { confirmingDiscard = true })
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: MirachSpacing.m) {
+                        content
                     }
-                    // The colour must reach every edge, including the area the keyboard covers
-                    // (the password step), so it ignores all safe areas instead of hugging the content.
-                    .background(Color.Mirach.Base.background.ignoresSafeArea(.all))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, MirachSpacing.l)
+                    .padding(.vertical, MirachSpacing.m)
                 }
+                // The colour must reach every edge, including the area the keyboard covers
+                // (the password step), so it ignores all safe areas instead of hugging the content.
+                .background(Color.Mirach.Base.background.ignoresSafeArea(.all))
             }
-            .navigationTitle("Subir cartola")
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: CartolasSubidasRoute.self) { _ in
-                CartolasSubidasView(api: api, onChange: onCartolaDeleted)
-            }
-            .navigationDestination(for: GuiaBancoRoute.self) { _ in GuiaBancoListView() }
-            // The system document picker, limited to the two formats the API reads. The URL it
-            // returns is only readable inside a "security-scoped" window; staging handles that.
-            .fileImporter(isPresented: $isPickingFile, allowedContentTypes: Self.allowedTypes) { result in
-                guard case .success(let url) = result else { return }
-                Task { await viewModel.chooseFile(url) }
-            }
-            // An alert gives the two explicit options (on iPhone a confirmation dialog can show as a
-            // popover with no visible cancel button).
-            .alert("¿Descartar esta cartola?", isPresented: $confirmingDiscard) {
-                Button("Descartar", role: .destructive) { viewModel.discard() }
-                Button("Seguir con la cartola", role: .cancel) {}
-            } message: {
-                Text("Se perderá la revisión. Nada se ha guardado.")
-            }
-            .onChange(of: viewModel.state) { messageFocused = hasMessage }
-            // The consent (PRI-02) is checked when the flow opens and again whenever it comes back to
-            // the initial screen (a revocation from "Perfil", PRI-06); with a file in progress it does nothing.
-            .task { await viewModel.start() }
-            // The banks of the account for the explanation of the free plan's limit; never blocks the flow.
-            .task { await viewModel.refreshPlan() }
         }
+        .navigationTitle("Subir cartola")
+        .navigationBarTitleDisplayMode(.inline)
+        // The system document picker, limited to the two formats the API reads. The URL it
+        // returns is only readable inside a "security-scoped" window; staging handles that.
+        .fileImporter(isPresented: $isPickingFile, allowedContentTypes: Self.allowedTypes) { result in
+            guard case .success(let url) = result else { return }
+            Task { await viewModel.chooseFile(url) }
+        }
+        // An alert gives the two explicit options (on iPhone a confirmation dialog can show as a
+        // popover with no visible cancel button).
+        .alert("¿Descartar esta cartola?", isPresented: $confirmingDiscard) {
+            Button("Descartar", role: .destructive) { viewModel.discard() }
+            Button("Seguir con la cartola", role: .cancel) {}
+        } message: {
+            Text("Se perderá la revisión. Nada se ha guardado.")
+        }
+        .onChange(of: viewModel.state) { messageFocused = hasMessage }
+        // The consent (PRI-02) is checked when the flow opens and again whenever it comes back to
+        // the initial screen (a revocation from "Perfil", PRI-06); with a file in progress it does nothing.
+        .task { await viewModel.start() }
+        // The banks of the account for the explanation of the free plan's limit; never blocks the flow.
+        .task { await viewModel.refreshPlan() }
     }
 
     private static let allowedTypes: [UTType] = [.pdf, UTType(filenameExtension: "xlsx")].compactMap { $0 }
@@ -205,7 +200,7 @@ struct SubirCartolaView: View {
 
             importsLink
 
-            NavigationLink(value: GuiaBancoRoute()) { Text(SubirCartolaViewModel.guideLink) }
+            NavigationLink(value: AgregarRoute.guiaBanco) { Text(SubirCartolaViewModel.guideLink) }
                 .frame(maxWidth: .infinity)
                 .accessibilityIdentifier("subir.guide")
 
@@ -389,7 +384,7 @@ struct SubirCartolaView: View {
 
     /// The way to the imports already made, to check or undo one.
     private var importsLink: some View {
-        NavigationLink(value: CartolasSubidasRoute()) {
+        NavigationLink(value: AgregarRoute.cartolasSubidas) {
             HStack {
                 Label("Cartolas subidas", systemImage: "tray.full")
                 Spacer()

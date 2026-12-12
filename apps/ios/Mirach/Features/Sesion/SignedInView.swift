@@ -1,14 +1,16 @@
 import SwiftUI
 
 /// The signed-in area: the first-use onboarding for an account that needs it, then the tab bar of
-/// the catalog (Resumen, Movimientos, Subir, Categorías, Perfil).
+/// the catalog (Resumen, Movimientos, Agregar, Categorías, Perfil).
 struct SignedInView: View {
-    enum Tab: Hashable { case resumen, movimientos, subir, categorias, perfil }
+    enum Tab: Hashable { case resumen, movimientos, agregar, categorias, perfil }
 
     let environment: AppEnvironment.Dependencies
     /// The signed-in account: the store sells in its name.
     let userId: String
     @State private var selection = Tab.resumen
+    /// Where the «Agregar» tab is: its root, the upload flow or the form of a manual movement.
+    @State private var agregarPath: [AgregarRoute] = []
     @State private var versionViewModel: ApiVersionViewModel
     /// Bumped after each import so the Resumen reloads the new data.
     @State private var resumenReload = 0
@@ -35,7 +37,7 @@ struct SignedInView: View {
                     .accessibilityIdentifier("signedin.checking")
             case .needed:
                 OnboardingView(api: environment.api) { exit in
-                    if exit == .uploadStatement { selection = .subir }
+                    if exit == .uploadStatement { openUpload() }
                     environment.onboarding.finish(userId: userId)
                 }
             case .notNeeded:
@@ -54,7 +56,7 @@ struct SignedInView: View {
                 catalogRevision: catalogRevision,
                 onCatalogChange: catalogChanged,
                 readyNotice: environment.subir.readyNotice,
-                onUploadStatement: { selection = .subir },
+                onUploadStatement: openUpload,
                 planes: planes
             )
             .tabItem { Label("Resumen", systemImage: "chart.pie") }
@@ -69,15 +71,17 @@ struct SignedInView: View {
             .tabItem { Label("Movimientos", systemImage: "list.bullet") }
             .tag(Tab.movimientos)
 
-            SubirCartolaView(
-                viewModel: environment.subir,
+            AgregarView(
+                path: $agregarPath,
+                subir: environment.subir,
                 api: environment.api,
                 onCartolaDeleted: statementsChanged,
                 onShowSummary: { selection = .resumen },
+                onManualSaved: manualSaved,
                 testFixtureURL: AppEnvironment.uiTestFixtureURL()
             )
-            .tabItem { Label("Subir", systemImage: "square.and.arrow.up") }
-            .tag(Tab.subir)
+            .tabItem { Label("Agregar", systemImage: "plus.circle") }
+            .tag(Tab.agregar)
 
             CategoriasView(api: environment.api, catalogRevision: catalogRevision, onChange: catalogChanged)
                 .tabItem { Label("Categorías", systemImage: "tag") }
@@ -97,8 +101,8 @@ struct SignedInView: View {
         }
         // Every screen that can get "Esta función es parte de Mirach Plus." reads the way to the plans here.
         .environment(\.planesAccess, planes)
-        // Opening the upload tab, any way, settles the «cartola lista» notice.
-        .onChange(of: selection, initial: true) { environment.subir.uploadTabVisibilityChanged(selection == .subir) }
+        // Opening the upload flow, any way, settles the «cartola lista» notice.
+        .onChange(of: isUploadVisible, initial: true) { environment.subir.uploadTabVisibilityChanged(isUploadVisible) }
         .onChange(of: environment.subir.importsCompleted) { statementsChanged() }
         // After a merge the account has new statements, movements and categories: everything reads again.
         .onChange(of: environment.session.mergeRevision) {
@@ -108,6 +112,26 @@ struct SignedInView: View {
         // The whole area leaves the screen on sign-out (also after a 401): drop the file copy
         // and any password. Switching tabs does not trigger this.
         .onDisappear { environment.subir.discard() }
+    }
+
+    /// The upload flow is what the person is looking at: the «Agregar» tab with that screen pushed.
+    private var isUploadVisible: Bool {
+        selection == .agregar && agregarPath.contains(.subirCartola)
+    }
+
+    /// Straight to the upload flow, skipping the choice (the Resumen's button, the notice, the onboarding).
+    private func openUpload() {
+        agregarPath = [.subirCartola]
+        selection = .agregar
+    }
+
+    /// The server saved a movement typed by hand (MOV-02): back to the Resumen, and the
+    /// Movimientos read again, and VoiceOver hears it.
+    private func manualSaved(_ announcement: String) {
+        agregarPath = []
+        selection = .resumen
+        statementsChanged()
+        AccessibilityNotification.Announcement(announcement).post()
     }
 
     /// An import, a deleted statement, a saved profile or a merge: the Resumen and the movements read again.

@@ -104,6 +104,8 @@ final class DetalleBucketViewModel {
     private let onMoved: @MainActor (Move) async -> Void
     /// Awaited after a successful ignore toggle, before the list is read again.
     private let onIgnored: @MainActor (Ignore) async -> Void
+    /// Awaited after a manual movement was deleted, before the list is read again.
+    private let onDeleted: @MainActor (MovimientoBucket) async -> Void
     /// Bumped on every detail request so a late answer for an older choice is dropped.
     private var generation = 0
     private var needsLoad = true
@@ -114,11 +116,13 @@ final class DetalleBucketViewModel {
         api: any MirachAPI, bucket: Bucket, periodo: Periodo,
         onReclassified: @escaping @MainActor () -> Void = {},
         onMoved: @escaping @MainActor (Move) async -> Void = { _ in },
-        onIgnored: @escaping @MainActor (Ignore) async -> Void = { _ in }
+        onIgnored: @escaping @MainActor (Ignore) async -> Void = { _ in },
+        onDeleted: @escaping @MainActor (MovimientoBucket) async -> Void = { _ in }
     ) {
         self.api = api
         self.onMoved = onMoved
         self.onIgnored = onIgnored
+        self.onDeleted = onDeleted
         self.bucket = bucket
         self.periodo = periodo
         self.onReclassified = onReclassified
@@ -428,6 +432,61 @@ final class DetalleBucketViewModel {
             sheetNotice = DetalleBucketPresentation.ignoreFailed(connection: true)
         default:
             sheetNotice = DetalleBucketPresentation.ignoreFailed(connection: false)
+        }
+    }
+
+    // MARK: delete a manual movement (MOV-09)
+
+    /// The movement the delete confirmation is about; `nil` when no confirmation is showing.
+    private(set) var pendingDeletion: MovimientoBucket?
+
+    /// Only a movement typed by hand can be deleted; one from a cartola is removed with its import.
+    var canDeleteSheetMovement: Bool { sheetMovement?.esManual == true }
+
+    /// «Eliminar movimiento» in the sheet: asks for the confirmation, which says what it costs.
+    func askToDelete() {
+        guard reclassifyingId == nil, pendingChange == nil, let movement = sheetMovement, movement.esManual else { return }
+        pendingDeletion = movement
+    }
+
+    func cancelDeletion() {
+        pendingDeletion = nil
+    }
+
+    /// «Eliminar» in the confirmation. The list and the Resumen are read again, never edited here.
+    /// A 404 means the movement is gone already (or never was manual): the list drops it too.
+    func confirmDeletion() async {
+        guard reclassifyingId == nil, let movement = sheetMovement, movement.esManual else { return }
+        pendingDeletion = nil
+        reclassifyingId = movement.id
+        sheetNotice = nil
+        do {
+            try await api.eliminarMovimiento(id: movement.id)
+        } catch ReclasificarError.movementNotFound {
+            reclassifyingId = nil
+            sheetMovement = nil
+            clearSelection()
+            notice = RegistroManualPresentation.deleteGone
+            onReclassified()
+            await fetch(periodo: periodo, keepingContentOnFailure: true)
+            return
+        } catch {
+            reclassifyingId = nil
+            switch error {
+            case APIError.sessionExpired, is CancellationError: break
+            case is URLError: sheetNotice = RegistroManualPresentation.deleteFailed(connection: true)
+            default: sheetNotice = RegistroManualPresentation.deleteFailed(connection: false)
+            }
+            return
+        }
+        reclassifyingId = nil
+        sheetMovement = nil
+        clearSelection()
+        announcement = RegistroManualPresentation.deleted
+        await onDeleted(movement)
+        onReclassified()
+        if await fetch(periodo: periodo, keepingContentOnFailure: true) == false {
+            notice = "No se pudo actualizar la lista."
         }
     }
 

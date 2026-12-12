@@ -19,7 +19,7 @@ Agregar un gasto o un ingreso que no viene en una cartola, por ejemplo un pago e
 |---|---|---|---|
 | GET | `/api/categorias` | Al abrir el formulario de gasto | 200, 401 |
 | POST | `/api/movimientos` | Al confirmar el resumen (43) | 201, 400, 401, 500 |
-| DELETE | `/api/movimientos/{id}` | Al confirmar el borrado desde el detalle (44) | 204, 401, 404 |
+| DELETE | `/api/movimientos/{id}` | Al confirmar el borrado de un movimiento manual (44) | 204, 401, 404 |
 
 ## Acciones
 
@@ -45,8 +45,9 @@ Reglas de contrato:
 
 ## Navegación
 
-- Entrada: «+ Agregar transacción» → 06 → registrar a mano.
-- Salida: [Inicio](inicio-y-movimientos.md) al guardar; el detalle (44) se abre desde la lista de [Movimientos](inicio-y-movimientos.md).
+- Entrada: en las apps, la pestaña «Agregar» abre la 06, con «Subir cartola» y «Registrar a mano» (en Figma es el botón «+ Agregar transacción» de la barra inferior).
+- Salida: [Inicio](inicio-y-movimientos.md) al guardar.
+- Borrado (44): las apps no tienen una pantalla de detalle propia. «Eliminar movimiento» aparece en la hoja que se abre al tocar un movimiento manual en [Movimientos](inicio-y-movimientos.md) o en el detalle de bloque y, en iPhone, también en el diálogo de un ingreso manual. Los movimientos de una cartola no lo ofrecen.
 
 ## Notas por plataforma
 
