@@ -1105,6 +1105,11 @@ final class MirachUITests: XCTestCase {
         // Return closes the keyboard so the group rows below are reachable.
         name.typeWhenFocused("Amigos\n")
         app.buttons["category.bucket.Deseos"].tap()
+        // The icon is optional, with the same picker as Categorías (CLA-11).
+        let icon = app.buttons["category.icon.paw-print"]
+        if !icon.isHittable { app.swipeUp() }
+        icon.tap()
+        XCTAssertTrue(icon.isSelected)
         // The pattern comes prefilled with the row's description.
         let pattern = app.textFields["category.pattern"]
         if !pattern.exists { app.swipeUp() }

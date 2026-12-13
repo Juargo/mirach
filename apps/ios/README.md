@@ -181,11 +181,11 @@ Si el servidor rechaza la clave (401 `API_KEY_INVALIDA`) se muestra la misma pan
 
 ### Crear categoría desde una fila (T5c)
 
-- **Entrada:** la hoja de categorías de una fila editable tiene «Crear categoría», que abre el formulario dentro de la misma hoja: nombre, grupo (Necesidades, Deseos o Ahorro, una fila rotulada cada uno con marca de selección, no solo color) y un patrón opcional que viene con la descripción de la fila (hasta 200 caracteres) y se puede editar o vaciar.
-- **Petición:** `POST /api/categorias` con `{nombre, bucket, patrones: [{patron, matchType: "CONTAINS"}]}`; sin patrón, sin `patrones`. Nunca se envía `icono`.
+- **Entrada:** la hoja de categorías de una fila editable tiene «Crear categoría», que abre el formulario dentro de la misma hoja: nombre, grupo (Necesidades, Deseos o Ahorro, una fila rotulada cada uno con marca de selección, no solo color), un ícono opcional con el mismo selector de la pestaña Categorías (`IconPicker`, `CategoryIcon.options`) y un patrón opcional que viene con la descripción de la fila (hasta 200 caracteres) y se puede editar o vaciar.
+- **Petición:** `POST /api/categorias` con `{nombre, bucket, icono, patrones: [{patron, matchType: "CONTAINS"}]}`; sin patrón, sin `patrones`; `icono` solo si se eligió uno.
 - **Al crear:** la fila queda con la categoría nueva (una edición más), se refresca el catálogo y se repite la vista previa con el mismo archivo y contraseña («Actualizando la vista previa con la nueva categoría…»). Las ediciones manuales se conservan. El aviso es ««X» se aplicó a N filas más»; N cuenta las filas cuya sugerencia ahora es la categoría nueva, **sin** la fila de origen, las filas con edición manual ni los duplicados (sin cambios: «Categoría «X» creada.»). Si la vista previa repetida falla, la revisión sigue con las filas anteriores, la categoría nueva y las ediciones, con un aviso y «Reintentar».
 - **Errores:** cada `code` (`NOMBRE_INVALIDO`, `BUCKET_NO_ASIGNABLE`, `ICONO_INVALIDO`, `PATRON_INVALIDO`, `MATCH_TYPE_INVALIDO`, `REGEX_INVALIDA`, `NOMBRE_DUPLICADO`, `PATRON_DUPLICADO`; `indice` en los anidados) aparece junto a su campo; un código desconocido muestra el `message` del servidor; 401 va por el relé único.
-- **Aplazado:** selector de ícono (la lista de 25 valores no está en el contrato y habría que asociar cada uno a un símbolo). Los tipos de coincidencia distintos de «contiene» (empieza con, expresión regular) no están aplazados: la app no los ofrece (CLA-14).
+- **Fuera de alcance:** los tipos de coincidencia distintos de «contiene» (empieza con, expresión regular): la app no los ofrece (CLA-14).
 
 ### Detalle de bucket (T7)
 

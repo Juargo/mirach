@@ -10,7 +10,7 @@ struct NewCategoryForm: View {
     let onCreate: (NuevaCategoria) -> Void
     /// This sheet may not ask for a pattern (they are added later from the category).
     let offersPattern: Bool
-    /// Only the Categorías screen offers the icon; the review sheets keep the short form.
+    /// Categorías and the review of a cartola (T5c) offer the icon; the bucket detail sheet keeps the short form.
     let offersIcon: Bool
 
     @State private var name = ""
