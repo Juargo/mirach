@@ -34,6 +34,7 @@ import {
   registrarReevaluarCategorias,
   registrarMarcarIgnorado,
 } from './routes/transacciones.routes';
+import { registrarTraspasos } from './routes/traspasos.routes';
 import { registrarIngestas } from './routes/ingesta.routes';
 import { registrarAuthPublic, registrarAuthMe } from './routes/auth.routes';
 import {
@@ -251,6 +252,7 @@ export function createApp(container: Container, env: Env): Express {
       '/movimientos',
       '/ingresos/mes',
       '/transacciones/:id/parecidos',
+      '/traspasos/sugeridos',
     ],
     exigirMesVisible.periodoEnQuery,
   );
@@ -285,6 +287,12 @@ export function createApp(container: Container, env: Env): Express {
   );
   registrarReevaluarCategorias(protectedApi, container.reevaluarCategorias);
   registrarMarcarIgnorado(protectedApi, container.marcarMovimientoIgnorado);
+  registrarTraspasos(protectedApi, {
+    sugerir: container.sugerirTraspasos,
+    confirmar: container.confirmarTraspaso,
+    deshacer: container.deshacerTraspaso,
+    descartar: container.descartarTraspaso,
+  });
   registrarIngestas(protectedApi, {
     eliminarIngesta: container.eliminarIngesta,
     listarIngestas: container.listarIngestas,

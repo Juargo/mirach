@@ -34,6 +34,7 @@ function recortar(fila: FilaFuente): TransaccionIngresoMes {
     monto: fila.abono,
     ignorado: false,
     sobregiro: false,
+    traspaso: false,
   };
 }
 
@@ -103,6 +104,7 @@ type EsperadoTransaccionWire = {
   readonly monto: string;
   readonly ignorado: boolean;
   readonly sobregiro: boolean;
+  readonly traspaso: boolean;
 };
 
 type EsperadoDto = {
@@ -167,6 +169,7 @@ describe('aIngresosMesDto', () => {
       'monto',
       'ignorado',
       'sobregiro',
+      'traspaso',
     ]);
     // Ni las claves ni los VALORES PII/50-30-20 de las filas fuente sobreviven.
     const serialized = JSON.stringify(dto);

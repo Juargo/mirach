@@ -5,7 +5,7 @@ import { Bucket } from '../../../domain/value-objects/bucket';
 
 const BOM = '﻿';
 const HEADER =
-  'Fecha;Descripción;Monto;Bloque;Categoría;Origen;Ignorado;Sobregiro';
+  'Fecha;Descripción;Monto;Bloque;Categoría;Origen;Ignorado;Sobregiro;Traspaso';
 
 function fila(over: Partial<MovimientoMesRow> = {}): MovimientoMesRow {
   return {
@@ -21,6 +21,7 @@ function fila(over: Partial<MovimientoMesRow> = {}): MovimientoMesRow {
     categoria: { id: 'cat-1', nombre: 'Supermercado' },
     ignorado: false,
     sobregiro: false,
+    traspaso: false,
     ...over,
   };
 }
@@ -52,8 +53,8 @@ describe('aCsvMovimientos (PRI-04)', () => {
 
     expect(lineas(csv)).toEqual([
       HEADER,
-      '2026-03-05;Supermercado Lider;-45990;Necesidades;Supermercado;Banco de Chile;No;No',
-      '2026-04-01;Sueldo;1850000;Ingreso;Sueldo;Banco de Chile;No;No',
+      '2026-03-05;Supermercado Lider;-45990;Necesidades;Supermercado;Banco de Chile;No;No;No',
+      '2026-04-01;Sueldo;1850000;Ingreso;Sueldo;Banco de Chile;No;No;No',
     ]);
   });
 
@@ -100,6 +101,14 @@ describe('aCsvMovimientos (PRI-04)', () => {
     expect(linea.split(';')[7]).toBe('Sí');
   });
 
+  it('writes Sí in the last column for a movement of an own transfer (rule 4)', () => {
+    const [, linea] = lineas(
+      aCsvMovimientos([fila({ cargo: 0n, abono: 50000n, traspaso: true })]),
+    );
+    expect(linea.split(';')[7]).toBe('No');
+    expect(linea.split(';')[8]).toBe('Sí');
+  });
+
   it('computes the amount as abono minus cargo with exact integers', () => {
     const grande = 9007199254740993n; // above Number.MAX_SAFE_INTEGER
     const [, a, b] = lineas(
@@ -117,7 +126,7 @@ describe('aCsvMovimientos (PRI-04)', () => {
       aCsvMovimientos([fila({ descripcion: 'Pago "Juan"; cuota\n2' })]),
     );
     expect(linea).toBe(
-      '2026-03-05;"Pago ""Juan""; cuota\n2";-45990;Necesidades;Supermercado;Banco de Chile;No;No',
+      '2026-03-05;"Pago ""Juan""; cuota\n2";-45990;Necesidades;Supermercado;Banco de Chile;No;No;No',
     );
   });
 
@@ -165,7 +174,7 @@ describe('aCsvMovimientos (PRI-04)', () => {
 
   it('quotes a bank name holding the separator', () => {
     const csv = aCsvMovimientos([fila({ banco: 'A;B' })]);
-    expect(csv).toContain(';"A;B";No;No\r\n');
+    expect(csv).toContain(';"A;B";No;No;No\r\n');
   });
 
   it('never prefixes a negative amount', () => {

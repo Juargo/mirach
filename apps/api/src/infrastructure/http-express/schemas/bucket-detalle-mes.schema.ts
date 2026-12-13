@@ -49,11 +49,18 @@ const transaccionDetalleMesSchema = z
       ),
     monto: z
       .string()
-      .describe('BigInt-safe decimal string amount (never a JSON number).'),
+      .describe(
+        'BigInt-safe decimal string amount (never a JSON number). Negative for a refund the user moved to this category (rule 5).',
+      ),
     ignorado: z
       .boolean()
       .describe(
         'MOV-04: an ignored movement is listed with this mark but left out of every total.',
+      ),
+    traspaso: z
+      .boolean()
+      .describe(
+        'Rule 4: one side of a confirmed own-account transfer. It is neither income nor expense: listed with this mark but left out of every total.',
       ),
   })
   .strict();
@@ -74,7 +81,9 @@ const grupoDetalleMesSchema = z.object({
   icono: z.string().nullable().optional(),
   subtotal: z
     .string()
-    .describe('BigInt-safe decimal string amount (never a JSON number).'),
+    .describe(
+      'BigInt-safe decimal string amount (never a JSON number). Charges minus refunds (rule 5), so it can be negative.',
+    ),
   conteo: z.number().int().nonnegative(),
   transacciones: z
     .array(transaccionDetalleMesSchema)
@@ -98,7 +107,9 @@ export const bucketDetalleMesResponseSchema = z
       ),
     total: z
       .string()
-      .describe('BigInt-safe decimal string amount (never a JSON number).'),
+      .describe(
+        'BigInt-safe decimal string amount (never a JSON number). Charges minus refunds (rule 5), never below 0.',
+      ),
     totalTransacciones: z.number().int().nonnegative(),
     totalCategorias: z
       .number()

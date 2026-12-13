@@ -27,6 +27,8 @@ export interface DetalleBucketTransaccionDto {
   readonly ignorado: boolean;
   /** Rule 15: an overdraft credit, shown with a mark, counts in no total. */
   readonly sobregiro: boolean;
+  /** Rule 4: one side of an own-account transfer, shown with a mark, counts in no total. */
+  readonly traspaso: boolean;
 }
 
 /**
@@ -68,6 +70,7 @@ export function aDetalleBucketDto(
         : null,
       ignorado: tx.ignorado,
       sobregiro: tx.sobregiro,
+      traspaso: tx.traspaso,
     })),
   };
 }

@@ -22,11 +22,13 @@ export interface TransaccionDetalleBucketMes {
    *  2ª ocurrencia de `fila.banco || 'Manual'`; anotado por DRY (regla de
    *  los 3 strikes), no extraído todavía. */
   readonly origen: string;
-  /** Monto = cargo del row. El allowlist del use case excluye Ingreso, así
-   *  que nunca hay abono aquí (D-08). BigInt hasta el DTO (CA-05). */
+  /** Monto = cargo − abono del row: positive for a charge, negative for a
+   *  refund the user moved here (rule 5). BigInt hasta el DTO (CA-05). */
   readonly monto: bigint;
   /** MOV-04: listed with a mark; left out of the subtotal. */
   readonly ignorado: boolean;
+  /** Rule 4: one side of an own-account transfer; listed with a mark, left out of the subtotal. */
+  readonly traspaso: boolean;
 }
 
 /**
@@ -110,14 +112,22 @@ function recortarTransaccion(
     // una fila hipotética con banco vacío cae a la rama Manual (D-02, 2ª
     // ocurrencia — ver `obtener-ingresos-mes.use-case.ts`).
     origen: fila.banco || 'Manual',
-    monto: fila.cargo,
+    monto: fila.cargo - fila.abono,
     ignorado: fila.ignorado,
+    traspaso: fila.traspaso,
   };
 }
 
-/** MOV-04: an ignored movement counts as 0 in every total. */
-export function cargoQueCuenta(fila: DetalleBucketRow): bigint {
-  return fila.ignorado ? 0n : fila.cargo;
+/**
+ * What a row adds to its category subtotal: its charge, minus its credit when
+ * it is a refund the user moved to this category (rule 5), so a category can
+ * go negative. MOV-04: an ignored movement counts as 0; rule 15: so does an
+ * overdraft credit, which /resumen leaves out too; rule 4: so does either row
+ * of an own-account transfer.
+ */
+export function montoQueCuenta(fila: DetalleBucketRow): bigint {
+  if (fila.ignorado || fila.sobregiro || fila.traspaso) return 0n;
+  return fila.cargo - fila.abono;
 }
 
 /**
@@ -130,8 +140,8 @@ export function cargoQueCuenta(fila: DetalleBucketRow): bigint {
  * web y para mobile):
  * - clave de grupo: `categoriaId` (filas con `categoria: null` → grupo
  *   sintético "Sin categoría" con `categoriaId: null`);
- * - subtotal = Σ `cargo` en BigInt (el allowlist del use case excluye
- *   Ingreso, así que no hay rama defensiva abono — D-03);
+ * - subtotal = Σ `montoQueCuenta` en BigInt: cargos menos devoluciones
+ *   (rule 5), así que puede quedar negativo;
  * - grupos ordenados por `subtotal` DESCENDENTE, "Sin categoría" siempre al
  *   final, nombre es-CL como desempate (ver `compararGrupos`);
  * - solo categorías presentes (nunca grupos vacíos); input vacío → `[]`;
@@ -149,7 +159,7 @@ export function agruparDetallePorCategoria(
     const clave = fila.categoria?.id ?? CLAVE_SIN_CATEGORIA;
     const existente = grupos.get(clave);
     if (existente) {
-      existente.subtotal += cargoQueCuenta(fila);
+      existente.subtotal += montoQueCuenta(fila);
       existente.transacciones.push(recortarTransaccion(fila));
       continue;
     }
@@ -160,7 +170,7 @@ export function agruparDetallePorCategoria(
       // categoría" como para cualquier fila sin categoría asignada — en
       // ambos casos `?? null` ya produce el `null` que MBD-02 exige.
       icono: fila.categoria?.icono ?? null,
-      subtotal: cargoQueCuenta(fila),
+      subtotal: montoQueCuenta(fila),
       transacciones: [recortarTransaccion(fila)],
     });
   }

@@ -344,6 +344,13 @@ model Transaccion {
   sobregiro   Boolean            @default(false)
   creadoEn    DateTime           @default(now())
 
+  // Rule 4: a movement is in an own-account transfer when it has a row in
+  // `Traspaso` (derived from the relation, never a flag that could go stale).
+  traspasoComoCargo    Traspaso?              @relation("TraspasoCargo")
+  traspasoComoAbono    Traspaso?              @relation("TraspasoAbono")
+  descartadosComoCargo TraspasoDescartado[]   @relation("TraspasoDescartadoCargo")
+  descartadosComoAbono TraspasoDescartado[]   @relation("TraspasoDescartadoAbono")
+
   // US-005: acota la lectura de detección de duplicados por (accountId,
   // fecha ∈ [min,max] del batch entrante) — nunca un full-history scan.
   // Non-unique deliberadamente: un índice único abortaría el createMany
@@ -351,4 +358,29 @@ model Transaccion {
   // índice sobre `descripcion` (rompería bajo cifrado real + filtraría
   // texto plano-adyacente en un índice, ADR-013).
   @@index([accountId, fecha])
+}
+
+// Rule 4: a confirmed own-account transfer, a charge and a credit of the same
+// amount in two accounts of the user. Neither row counts in any total.
+// Deleting a movement deletes its transfer, so nothing stale is left behind.
+model Traspaso {
+  id       String      @id @default(cuid())
+  cargoId  String      @unique
+  cargo    Transaccion @relation("TraspasoCargo", fields: [cargoId], references: [id], onDelete: Cascade)
+  abonoId  String      @unique
+  abono    Transaccion @relation("TraspasoAbono", fields: [abonoId], references: [id], onDelete: Cascade)
+  creadoEn DateTime    @default(now())
+}
+
+// Rule 4: a suggested pair the user rejected; it is never suggested again.
+model TraspasoDescartado {
+  id       String      @id @default(cuid())
+  cargoId  String
+  cargo    Transaccion @relation("TraspasoDescartadoCargo", fields: [cargoId], references: [id], onDelete: Cascade)
+  abonoId  String
+  abono    Transaccion @relation("TraspasoDescartadoAbono", fields: [abonoId], references: [id], onDelete: Cascade)
+  creadoEn DateTime    @default(now())
+
+  @@unique([cargoId, abonoId])
+  @@index([abonoId])
 }

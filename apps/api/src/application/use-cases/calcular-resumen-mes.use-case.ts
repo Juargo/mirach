@@ -28,7 +28,8 @@ export interface CalcularResumenMesResult {
  *      with data (fallback PeriodoMes.actual() if none); present → PeriodoMes.crear()
  *   2. Call reader.sumarPorBucket(userId, periodoVO)
  *   3. Extract totalIngreso from Ingreso row's totalAbono (0n if absent)
- *   4. For each spend bucket: total = totalCargo of that row (0n if absent)
+ *   4. For each spend bucket: total = totalCargo − totalAbono, floored at
+ *      0n (rule 5: a refund subtracts from its bucket; 0n if absent)
  *   5. Build ResumenMes.crear(...) → VO computes percentages via helper
  *   6. Return Result.ok({ periodo, resumen })
  *

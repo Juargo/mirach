@@ -42,7 +42,7 @@ class IngresosApiTest {
         origen: String = "Banco de Chile",
         ignorado: Boolean = false,
         sobregiro: Boolean = false,
-    ) = """{"id":"$id","fecha":"$fecha","descripcion":"SUELDO EMPRESA","origen":"$origen","monto":"$monto","ignorado":$ignorado,"sobregiro":$sobregiro}"""
+    ) = """{"id":"$id","fecha":"$fecha","descripcion":"SUELDO EMPRESA","origen":"$origen","monto":"$monto","ignorado":$ignorado,"sobregiro":$sobregiro,"traspaso":false}"""
 
     private fun body(total: String = "1650000", conteo: Int = 1, items: List<String> = listOf(item())) =
         """{"fechaInicio":"2026-09-01","fechaFin":"2026-09-30","total":"$total","conteo":$conteo,"transacciones":[${items.joinToString(",")}]}"""

@@ -35,7 +35,7 @@ import kotlinx.serialization.Contextual
  * @param categoriaId null for the synthetic group.
  * @param conteo 
  * @param nombre 
- * @param subtotal BigInt-safe decimal string amount (never a JSON number).
+ * @param subtotal BigInt-safe decimal string amount (never a JSON number). Charges minus refunds (rule 5), so it can be negative.
  * @param transacciones Complete list — never truncated or paged (MBD-02).
  * @param icono 
  */
@@ -53,7 +53,7 @@ data class BucketDetalleMesResponseGruposInner (
     @SerialName(value = "nombre")
     val nombre: kotlin.String,
 
-    /* BigInt-safe decimal string amount (never a JSON number). */
+    /* BigInt-safe decimal string amount (never a JSON number). Charges minus refunds (rule 5), so it can be negative. */
     @SerialName(value = "subtotal")
     val subtotal: kotlin.String,
 

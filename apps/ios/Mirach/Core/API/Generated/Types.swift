@@ -375,6 +375,34 @@ internal protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /api/transacciones/reevaluar`.
     /// - Remark: Generated from `#/paths//api/transacciones/reevaluar/post`.
     func post_sol_api_sol_transacciones_sol_reevaluar(_ input: Operations.post_sol_api_sol_transacciones_sol_reevaluar.Input) async throws -> Operations.post_sol_api_sol_transacciones_sol_reevaluar.Output
+    /// Confirm a transfer between own accounts
+    ///
+    /// Authenticated endpoint (rule 4). Confirms that a charge and a credit are one transfer between the user's own accounts: from then on neither movement counts as income or expense in any total (summaries, semáforo, bucket details, income), and both are listed with `traspaso: true`. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `POST /api/traspasos`.
+    /// - Remark: Generated from `#/paths//api/traspasos/post`.
+    func post_sol_api_sol_traspasos(_ input: Operations.post_sol_api_sol_traspasos.Input) async throws -> Operations.post_sol_api_sol_traspasos.Output
+    /// Undo a transfer between own accounts
+    ///
+    /// Authenticated endpoint (rule 4). Undoes a confirmed transfer: both movements count again. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `DELETE /api/traspasos/{id}`.
+    /// - Remark: Generated from `#/paths//api/traspasos/{id}/delete`.
+    func delete_sol_api_sol_traspasos_sol__lcub_id_rcub_(_ input: Operations.delete_sol_api_sol_traspasos_sol__lcub_id_rcub_.Input) async throws -> Operations.delete_sol_api_sol_traspasos_sol__lcub_id_rcub_.Output
+    /// Discard a suggested transfer
+    ///
+    /// Authenticated endpoint (rule 4). Remembers a rejected pair (charge + credit): it is never suggested again, while each movement can still appear in a different pair. Idempotent. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `POST /api/traspasos/descartados`.
+    /// - Remark: Generated from `#/paths//api/traspasos/descartados/post`.
+    func post_sol_api_sol_traspasos_sol_descartados(_ input: Operations.post_sol_api_sol_traspasos_sol_descartados.Input) async throws -> Operations.post_sol_api_sol_traspasos_sol_descartados.Output
+    /// Suggested transfers between own accounts
+    ///
+    /// Authenticated endpoint (rule 4). Suggests pairs of movements that look like a transfer between the same user's accounts: a charge in one account and a credit of the same amount in ANOTHER account, at most 3 calendar days apart, neither ignored nor an overdraft credit nor already in a confirmed transfer. At least one of the two falls in the period. A movement appears in at most one suggestion (smallest date gap first) and a discarded pair is never suggested again. The user confirms with `POST /api/traspasos`. Without the second account imported, nothing is suggested. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `GET /api/traspasos/sugeridos`.
+    /// - Remark: Generated from `#/paths//api/traspasos/sugeridos/get`.
+    func get_sol_api_sol_traspasos_sol_sugeridos(_ input: Operations.get_sol_api_sol_traspasos_sol_sugeridos.Input) async throws -> Operations.get_sol_api_sol_traspasos_sol_sugeridos.Output
     /// Deployed build info
     ///
     /// Public, unauthenticated endpoint exposing the currently deployed build (ADR-030).
@@ -1095,6 +1123,66 @@ extension APIProtocol {
     /// - Remark: Generated from `#/paths//api/transacciones/reevaluar/post`.
     internal func post_sol_api_sol_transacciones_sol_reevaluar(headers: Operations.post_sol_api_sol_transacciones_sol_reevaluar.Input.Headers = .init()) async throws -> Operations.post_sol_api_sol_transacciones_sol_reevaluar.Output {
         try await post_sol_api_sol_transacciones_sol_reevaluar(Operations.post_sol_api_sol_transacciones_sol_reevaluar.Input(headers: headers))
+    }
+    /// Confirm a transfer between own accounts
+    ///
+    /// Authenticated endpoint (rule 4). Confirms that a charge and a credit are one transfer between the user's own accounts: from then on neither movement counts as income or expense in any total (summaries, semáforo, bucket details, income), and both are listed with `traspaso: true`. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `POST /api/traspasos`.
+    /// - Remark: Generated from `#/paths//api/traspasos/post`.
+    internal func post_sol_api_sol_traspasos(
+        headers: Operations.post_sol_api_sol_traspasos.Input.Headers = .init(),
+        body: Operations.post_sol_api_sol_traspasos.Input.Body? = nil
+    ) async throws -> Operations.post_sol_api_sol_traspasos.Output {
+        try await post_sol_api_sol_traspasos(Operations.post_sol_api_sol_traspasos.Input(
+            headers: headers,
+            body: body
+        ))
+    }
+    /// Undo a transfer between own accounts
+    ///
+    /// Authenticated endpoint (rule 4). Undoes a confirmed transfer: both movements count again. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `DELETE /api/traspasos/{id}`.
+    /// - Remark: Generated from `#/paths//api/traspasos/{id}/delete`.
+    internal func delete_sol_api_sol_traspasos_sol__lcub_id_rcub_(
+        path: Operations.delete_sol_api_sol_traspasos_sol__lcub_id_rcub_.Input.Path,
+        headers: Operations.delete_sol_api_sol_traspasos_sol__lcub_id_rcub_.Input.Headers = .init()
+    ) async throws -> Operations.delete_sol_api_sol_traspasos_sol__lcub_id_rcub_.Output {
+        try await delete_sol_api_sol_traspasos_sol__lcub_id_rcub_(Operations.delete_sol_api_sol_traspasos_sol__lcub_id_rcub_.Input(
+            path: path,
+            headers: headers
+        ))
+    }
+    /// Discard a suggested transfer
+    ///
+    /// Authenticated endpoint (rule 4). Remembers a rejected pair (charge + credit): it is never suggested again, while each movement can still appear in a different pair. Idempotent. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `POST /api/traspasos/descartados`.
+    /// - Remark: Generated from `#/paths//api/traspasos/descartados/post`.
+    internal func post_sol_api_sol_traspasos_sol_descartados(
+        headers: Operations.post_sol_api_sol_traspasos_sol_descartados.Input.Headers = .init(),
+        body: Operations.post_sol_api_sol_traspasos_sol_descartados.Input.Body? = nil
+    ) async throws -> Operations.post_sol_api_sol_traspasos_sol_descartados.Output {
+        try await post_sol_api_sol_traspasos_sol_descartados(Operations.post_sol_api_sol_traspasos_sol_descartados.Input(
+            headers: headers,
+            body: body
+        ))
+    }
+    /// Suggested transfers between own accounts
+    ///
+    /// Authenticated endpoint (rule 4). Suggests pairs of movements that look like a transfer between the same user's accounts: a charge in one account and a credit of the same amount in ANOTHER account, at most 3 calendar days apart, neither ignored nor an overdraft credit nor already in a confirmed transfer. At least one of the two falls in the period. A movement appears in at most one suggestion (smallest date gap first) and a discarded pair is never suggested again. The user confirms with `POST /api/traspasos`. Without the second account imported, nothing is suggested. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `GET /api/traspasos/sugeridos`.
+    /// - Remark: Generated from `#/paths//api/traspasos/sugeridos/get`.
+    internal func get_sol_api_sol_traspasos_sol_sugeridos(
+        query: Operations.get_sol_api_sol_traspasos_sol_sugeridos.Input.Query = .init(),
+        headers: Operations.get_sol_api_sol_traspasos_sol_sugeridos.Input.Headers = .init()
+    ) async throws -> Operations.get_sol_api_sol_traspasos_sol_sugeridos.Output {
+        try await get_sol_api_sol_traspasos_sol_sugeridos(Operations.get_sol_api_sol_traspasos_sol_sugeridos.Input(
+            query: query,
+            headers: headers
+        ))
     }
     /// Deployed build info
     ///

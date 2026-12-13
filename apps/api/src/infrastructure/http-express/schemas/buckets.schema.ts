@@ -65,6 +65,11 @@ const bucketTransaccionSchema = z.object({
     .describe(
       'Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but counts in no total or percentage.',
     ),
+  traspaso: z
+    .boolean()
+    .describe(
+      'Rule 4: one side of a confirmed own-account transfer. It is neither income nor expense: listed with this mark but counts in no total or percentage.',
+    ),
 });
 
 /**

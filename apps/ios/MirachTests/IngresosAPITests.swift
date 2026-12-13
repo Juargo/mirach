@@ -15,7 +15,7 @@ struct IngresosAPITests {
         id: String = "i-1", fecha: String = "2026-09-02T00:00:00.000Z", descripcion: String = "SUELDO EMPRESA",
         origen: String = "Banco de Chile", monto: String = "1650000", ignorado: Bool = false, sobregiro: Bool = false
     ) -> String {
-        #"{"id":"\#(id)","fecha":"\#(fecha)","descripcion":"\#(descripcion)","origen":"\#(origen)","monto":"\#(monto)","ignorado":\#(ignorado),"sobregiro":\#(sobregiro)}"#
+        #"{"id":"\#(id)","fecha":"\#(fecha)","descripcion":"\#(descripcion)","origen":"\#(origen)","monto":"\#(monto)","ignorado":\#(ignorado),"sobregiro":\#(sobregiro),"traspaso":false}"#
     }
 
     private func body(total: String = "1650000", conteo: Int = 1, items: [String]? = nil) -> String {

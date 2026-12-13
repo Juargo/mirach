@@ -14,7 +14,7 @@ import { ILogger } from '../ports/logger.port';
 import { IPerfilPresupuestoReader } from '../ports/perfil-presupuesto.port';
 import {
   agruparDetallePorCategoria,
-  cargoQueCuenta,
+  montoQueCuenta,
   GrupoDetalleCategoria,
 } from '../services/agrupar-detalle-por-categoria';
 import { resolverPeriodo } from './resolver-periodo';
@@ -138,11 +138,13 @@ export class ObtenerDetalleBucketMesUseCase {
     );
 
     const grupos = agruparDetallePorCategoria(rows);
-    // MOV-04: an ignored movement is listed but counts in no total.
-    const total = rows.reduce(
-      (acumulado, fila) => acumulado + cargoQueCuenta(fila),
+    // MOV-04: an ignored movement is listed but counts in no total. Rule 5:
+    // refunds subtract, and the block never goes below $0, like /resumen.
+    const neto = rows.reduce(
+      (acumulado, fila) => acumulado + montoQueCuenta(fila),
       0n,
     );
+    const total = neto > 0n ? neto : 0n;
 
     // 5. Header (MBD-01/03/05, D-04/D-05): metaBp null ⇒ porcentajeBp null
     //    (SinCategoria); si hay meta, % single-shot round-half-up vs los

@@ -83,6 +83,14 @@ import { PrismaUltimoPeriodoConDatosReader } from '../infrastructure/persistence
 import { PrismaReclasificarCategoriaRepository } from '../infrastructure/persistence/prisma-reclasificar-categoria.repository';
 import { PrismaMarcarIgnoradoRepository } from '../infrastructure/persistence/prisma-marcar-ignorado.repository';
 import { MarcarMovimientoIgnoradoUseCase } from '../application/use-cases/marcar-movimiento-ignorado.use-case';
+import {
+  PrismaTraspasoSugeridosReader,
+  PrismaTraspasoWriter,
+} from '../infrastructure/persistence/prisma-traspaso.repository';
+import { SugerirTraspasosUseCase } from '../application/use-cases/sugerir-traspasos.use-case';
+import { ConfirmarTraspasoUseCase } from '../application/use-cases/confirmar-traspaso.use-case';
+import { DeshacerTraspasoUseCase } from '../application/use-cases/deshacer-traspaso.use-case';
+import { DescartarTraspasoUseCase } from '../application/use-cases/descartar-traspaso.use-case';
 import { PrismaCatalogoClasificacionRepository } from '../infrastructure/persistence/prisma-catalogo-clasificacion.repository';
 import { PrismaReevaluarCategoriasReader } from '../infrastructure/persistence/prisma-reevaluar-categorias.reader';
 import { PrismaReevaluarCategoriasWriter } from '../infrastructure/persistence/prisma-reevaluar-categorias.writer';
@@ -145,6 +153,14 @@ export interface Container {
   readonly reclasificarTransaccion: ReclasificarTransaccionUseCase;
   /** MOV-04 — PATCH /api/transacciones/:id/ignorado. */
   readonly marcarMovimientoIgnorado: MarcarMovimientoIgnoradoUseCase;
+  /** Rule 4 — GET /api/traspasos/sugeridos. */
+  readonly sugerirTraspasos: SugerirTraspasosUseCase;
+  /** Rule 4 — POST /api/traspasos. */
+  readonly confirmarTraspaso: ConfirmarTraspasoUseCase;
+  /** Rule 4 — DELETE /api/traspasos/:id. */
+  readonly deshacerTraspaso: DeshacerTraspasoUseCase;
+  /** Rule 4 — POST /api/traspasos/descartados. */
+  readonly descartarTraspaso: DescartarTraspasoUseCase;
   /** Re-evaluación masiva por patrones — POST /api/transacciones/reevaluar.
    * Re-corre CategorizarTransaccionUseCase con el catálogo ACTUAL del
    * usuario sobre TODAS sus transacciones persistidas. */
@@ -435,6 +451,15 @@ export function createContainer(
   const marcarMovimientoIgnorado = new MarcarMovimientoIgnoradoUseCase(
     new PrismaMarcarIgnoradoRepository(prisma),
   );
+  const traspasoWriter = new PrismaTraspasoWriter(prisma);
+  const sugerirTraspasos = new SugerirTraspasosUseCase(
+    new PrismaTraspasoSugeridosReader(prisma, crypto),
+    new PrismaUltimoPeriodoConDatosReader(prisma),
+    perfilPresupuesto,
+  );
+  const confirmarTraspaso = new ConfirmarTraspasoUseCase(traspasoWriter);
+  const deshacerTraspaso = new DeshacerTraspasoUseCase(traspasoWriter);
+  const descartarTraspaso = new DescartarTraspasoUseCase(traspasoWriter);
   // POST /api/transacciones/reevaluar: instancia PROPIA de
   // PrismaCatalogoClasificacionRepository (mismo patrón un-`new`-por-use-case
   // que PrismaResumenMesRepository arriba — stateless, sin costo) en vez de
@@ -532,6 +557,10 @@ export function createContainer(
     exportarMovimientos,
     reclasificarTransaccion,
     marcarMovimientoIgnorado,
+    sugerirTraspasos,
+    confirmarTraspaso,
+    deshacerTraspaso,
+    descartarTraspaso,
     reevaluarCategorias,
     previewIngesta,
     commitIngesta,

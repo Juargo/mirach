@@ -32,6 +32,8 @@ export interface TransaccionIngresoMes {
   readonly ignorado: boolean;
   /** Rule 15: an overdraft credit is listed with a mark; left out of `total`. */
   readonly sobregiro: boolean;
+  /** Rule 4: the credit of an own-account transfer is listed with a mark; left out of `total`. */
+  readonly traspaso: boolean;
 }
 
 /**
@@ -72,6 +74,7 @@ function recortarTransaccionIngreso(
     monto: fila.abono,
     ignorado: fila.ignorado,
     sobregiro: fila.sobregiro,
+    traspaso: fila.traspaso,
   };
 }
 
@@ -137,11 +140,12 @@ export class ObtenerIngresosMesUseCase {
     });
 
     // 3. Header (MID-01/05, D-02): Σ abono en BigInt + proyección recortada.
-    // MOV-04 and rule 15: an ignored income or an overdraft credit is listed
-    // but counts in no total.
+    // MOV-04, rule 15 and rule 4: an ignored income, an overdraft credit or a
+    // transfer credit is listed but counts in no total.
     const total = rows.reduce(
       (acumulado, fila) =>
-        acumulado + (fila.ignorado || fila.sobregiro ? 0n : fila.abono),
+        acumulado +
+        (fila.ignorado || fila.sobregiro || fila.traspaso ? 0n : fila.abono),
       0n,
     );
     const transacciones = rows.map(recortarTransaccionIngreso);

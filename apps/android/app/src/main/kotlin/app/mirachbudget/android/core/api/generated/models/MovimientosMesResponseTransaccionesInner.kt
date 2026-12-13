@@ -44,6 +44,7 @@ import kotlinx.serialization.Contextual
  * @param numeroCuenta 
  * @param sobregiro Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but counts in no total or percentage.
  * @param tipoCuenta 
+ * @param traspaso Rule 4: one side of a confirmed own-account transfer. It is neither income nor expense: listed with this mark but counts in no total or percentage.
  */
 @Serializable
 
@@ -89,7 +90,11 @@ data class MovimientosMesResponseTransaccionesInner (
     val sobregiro: kotlin.Boolean,
 
     @SerialName(value = "tipoCuenta")
-    val tipoCuenta: kotlin.String
+    val tipoCuenta: kotlin.String,
+
+    /* Rule 4: one side of a confirmed own-account transfer. It is neither income nor expense: listed with this mark but counts in no total or percentage. */
+    @SerialName(value = "traspaso")
+    val traspaso: kotlin.Boolean
 
 ) {
 

@@ -44,6 +44,7 @@ const makeRow = (
   categoria: null,
   ignorado: false,
   sobregiro: false,
+  traspaso: false,
   ...overrides,
 });
 
@@ -431,6 +432,7 @@ describe('ObtenerDetalleBucketMesUseCase', () => {
         origen: 'BCI',
         monto: 50000n,
         ignorado: false,
+        traspaso: false,
       });
       const serializedGrupos = JSON.stringify(header.grupos, (_clave, valor) =>
         typeof valor === 'bigint' ? valor.toString() : valor,
@@ -473,6 +475,48 @@ describe('ObtenerDetalleBucketMesUseCase', () => {
       expect(serializedContexts).not.toContain('Compra supermercado');
       expect(serializedContexts).not.toContain('12345678');
     });
+  });
+});
+
+describe('ObtenerDetalleBucketMesUseCase — refunds (rule 5)', () => {
+  it('a refund subtracts from the header total', async () => {
+    const readers = makeReaders(
+      [
+        makeRow({ id: 'tx-compra', cargo: 100000n }),
+        makeRow({ id: 'tx-devolucion', cargo: 0n, abono: 30000n }),
+      ],
+      [incomeRow(1000000n)],
+    );
+
+    const result = await makeUseCase(readers).execute({
+      userId: 'user-a',
+      bucket: Bucket.Deseos,
+      periodo: '2026-07',
+    });
+
+    expect(result.getValue().total).toBe(70000n);
+  });
+
+  it('the header total never goes below 0 while the category stays negative', async () => {
+    const categoria = { id: 'cat-ropa', nombre: 'Ropa', icono: null };
+    const readers = makeReaders(
+      [
+        makeRow({ id: 'tx-compra', cargo: 10000n, categoria }),
+        makeRow({ id: 'tx-devolucion', cargo: 0n, abono: 45000n, categoria }),
+      ],
+      [incomeRow(1000000n)],
+    );
+
+    const result = await makeUseCase(readers).execute({
+      userId: 'user-a',
+      bucket: Bucket.Deseos,
+      periodo: '2026-07',
+    });
+
+    const header = result.getValue();
+    expect(header.total).toBe(0n);
+    expect(header.porcentajeBp).toBe(0n);
+    expect(header.grupos[0].subtotal).toBe(-35000n);
   });
 });
 
@@ -596,5 +640,28 @@ describe('ObtenerDetalleBucketMesUseCase — ignored movements (MOV-04)', () => 
       .flatMap((g) => g.transacciones)
       .find((t) => t.id === 'tx-b');
     expect(ignorada?.ignorado).toBe(true);
+  });
+});
+
+describe('ObtenerDetalleBucketMesUseCase — own transfers (rule 4)', () => {
+  it('leaves a transfer out of the header total and the percentage', async () => {
+    const readers = makeReaders(
+      [
+        makeRow({ id: 'tx-compra', cargo: 100000n }),
+        makeRow({ id: 'tx-traspaso', cargo: 400000n, traspaso: true }),
+      ],
+      [incomeRow(1000000n)],
+    );
+
+    const result = await makeUseCase(readers).execute({
+      userId: 'user-a',
+      bucket: Bucket.Deseos,
+      periodo: '2026-07',
+    });
+
+    const header = result.getValue();
+    expect(header.total).toBe(100000n);
+    expect(header.grupos[0].subtotal).toBe(100000n);
+    expect(header.totalTransacciones).toBe(2);
   });
 });

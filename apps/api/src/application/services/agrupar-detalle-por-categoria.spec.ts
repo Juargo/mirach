@@ -29,6 +29,7 @@ const makeRow = (
   categoria: null,
   ignorado: false,
   sobregiro: false,
+  traspaso: false,
   ...overrides,
 });
 
@@ -99,6 +100,7 @@ describe('agruparDetallePorCategoria', () => {
       origen: 'BCI',
       monto: 90000n,
       ignorado: false,
+      traspaso: false,
     });
     // La PII de CUENTA del row de entrada (tipoCuenta/numeroCuenta) jamás
     // llega al output — el stringify es solo para inspeccionar claves, no el
@@ -410,27 +412,92 @@ describe('agruparDetallePorCategoria', () => {
     const sintetico = grupos.find((g) => g.categoriaId === null);
     expect(sintetico?.icono).toBeNull();
   });
+});
 
-  it('subtotal = Σ cargo únicamente — los abonos jamás entran al subtotal', () => {
-    const filas = [
+describe('agruparDetallePorCategoria — refunds (rule 5)', () => {
+  it('a credit moved to a spending category subtracts from its subtotal and is listed with a negative monto', () => {
+    const grupos = agruparDetallePorCategoria([
       makeRow({
-        id: 'tx-1',
-        cargo: 50000n,
+        id: 'tx-compra',
+        cargo: 100000n,
+        categoria: conCategoria('c1', 'Ropa'),
+      }),
+      makeRow({
+        id: 'tx-devolucion',
+        cargo: 0n,
         abono: 30000n,
-        categoria: conCategoria('cat-a', 'A'),
+        categoria: conCategoria('c1', 'Ropa'),
+      }),
+    ]);
+
+    expect(grupos[0].subtotal).toBe(70000n);
+    expect(grupos[0].transacciones.map((t) => [t.id, t.monto])).toEqual([
+      ['tx-compra', 100000n],
+      ['tx-devolucion', -30000n],
+    ]);
+  });
+
+  it('a refund larger than the month spending leaves the category negative', () => {
+    const grupos = agruparDetallePorCategoria([
+      makeRow({
+        id: 'tx-devolucion',
+        cargo: 0n,
+        abono: 45000n,
+        categoria: conCategoria('c1', 'Ropa'),
+      }),
+    ]);
+
+    expect(grupos[0].subtotal).toBe(-45000n);
+  });
+
+  it('an ignored refund or an overdraft credit counts as 0, like any excluded movement', () => {
+    const grupos = agruparDetallePorCategoria([
+      makeRow({
+        id: 'tx-compra',
+        cargo: 100000n,
+        categoria: conCategoria('c1', 'Ropa'),
       }),
       makeRow({
-        id: 'tx-2',
-        cargo: 70000n,
-        abono: 900000n,
-        categoria: conCategoria('cat-a', 'A'),
+        id: 'tx-ignorada',
+        cargo: 0n,
+        abono: 30000n,
+        categoria: conCategoria('c1', 'Ropa'),
+        ignorado: true,
       }),
-    ];
+      makeRow({
+        id: 'tx-sobregiro',
+        cargo: 0n,
+        abono: 20000n,
+        categoria: conCategoria('c1', 'Ropa'),
+        sobregiro: true,
+      }),
+    ]);
 
-    const grupos = agruparDetallePorCategoria(filas);
+    expect(grupos[0].subtotal).toBe(100000n);
+  });
+});
 
-    expect(grupos[0].subtotal).toBe(120000n);
-    expect(grupos[0].subtotal).not.toBe(1050000n);
+describe('agruparDetallePorCategoria — own transfers (rule 4)', () => {
+  it('leaves both rows of a transfer out of the subtotal, but lists them flagged', () => {
+    const grupos = agruparDetallePorCategoria([
+      makeRow({
+        id: 'tx-compra',
+        cargo: 100000n,
+        categoria: conCategoria('c1', 'Ropa'),
+      }),
+      makeRow({
+        id: 'tx-traspaso',
+        cargo: 50000n,
+        categoria: conCategoria('c1', 'Ropa'),
+        traspaso: true,
+      }),
+    ]);
+
+    expect(grupos[0].subtotal).toBe(100000n);
+    expect(grupos[0].transacciones.map((t) => [t.id, t.traspaso])).toEqual([
+      ['tx-compra', false],
+      ['tx-traspaso', true],
+    ]);
   });
 });
 

@@ -38,6 +38,8 @@ export interface MovimientoMesRow {
   readonly ignorado: boolean;
   /** Rule 15: an overdraft credit, shown with a mark; counts in no total. */
   readonly sobregiro: boolean;
+  /** Rule 4: one side of a confirmed own-account transfer, shown with a mark; counts in no total. */
+  readonly traspaso: boolean;
 }
 
 /**

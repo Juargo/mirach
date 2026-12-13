@@ -37,6 +37,7 @@ function recortar(fila: FilaFuente): TransaccionIngresoMes {
     monto: fila.abono,
     ignorado: false,
     sobregiro: false,
+    traspaso: false,
   };
 }
 

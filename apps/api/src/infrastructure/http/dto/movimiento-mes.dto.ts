@@ -31,6 +31,8 @@ export interface MovimientoMesItemDto {
   ignorado: boolean;
   /** Rule 15: an overdraft credit, shown with a mark, counts in no total. */
   sobregiro: boolean;
+  /** Rule 4: one side of an own-account transfer, shown with a mark, counts in no total. */
+  traspaso: boolean;
 }
 
 /**
@@ -69,6 +71,7 @@ export function aMovimientosMesDto(
       categoria: tx.categoria,
       ignorado: tx.ignorado,
       sobregiro: tx.sobregiro,
+      traspaso: tx.traspaso,
     })),
   };
 }

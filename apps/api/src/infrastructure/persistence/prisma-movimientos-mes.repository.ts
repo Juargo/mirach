@@ -9,6 +9,7 @@ import { filtroFechaPeriodo } from './periodo-filtro';
 import type { PrismaClient } from '@prisma/client';
 import { resolverBucket } from './bucket-ids';
 import { foldCategoria } from './fold-categoria';
+import { SELECT_TRASPASO, enTraspaso } from './traspaso-filtro';
 import { buscarCategoriaDesconocidaDeseos } from './categoria-desconocida-lookup';
 import { ICryptoService } from '../../application/ports/crypto-service.port';
 import { appLogger } from '../logging/app-logger';
@@ -90,6 +91,7 @@ export class PrismaMovimientosMesRepository
         bucketId: true,
         ignorado: true, // MOV-04: listed with a mark
         sobregiro: true, // rule 15: listed with a mark
+        ...SELECT_TRASPASO, // rule 4: listed with a mark
         categoria: { select: { id: true, nombre: true } },
         account: {
           select: {
@@ -135,6 +137,7 @@ export class PrismaMovimientosMesRepository
         categoria,
         ignorado: row.ignorado,
         sobregiro: row.sobregiro,
+        traspaso: enTraspaso(row),
         banco: row.account.banco,
         tipoCuenta: row.account.tipoCuenta,
         numeroCuenta: this.crypto.decrypt(row.account.numeroCuenta),

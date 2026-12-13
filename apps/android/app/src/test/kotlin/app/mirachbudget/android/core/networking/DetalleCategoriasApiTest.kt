@@ -65,9 +65,9 @@ class DetalleCategoriasApiTest {
                 """"fuenteIngreso":"detectado","total":"52300","porcentajeBp":2150,"metaBp":5000,"totalTransacciones":2,""" +
                 """"totalCategorias":2,"grupos":[{"categoriaId":"c-s","nombre":"Supermercado","icono":"shopping-cart",""" +
                 """"subtotal":"32400","conteo":1,"transacciones":[{"id":"t-1","fecha":"2026-09-14T00:00:00.000Z",""" +
-                """"descripcion":"JUMBO","origen":"Banco de Chile","monto":"32400","ignorado":false}]},{"categoriaId":null,"nombre":"Sin categoría",""" +
+                """"descripcion":"JUMBO","origen":"Banco de Chile","monto":"32400","ignorado":false,"traspaso":false}]},{"categoriaId":null,"nombre":"Sin categoría",""" +
                 """"subtotal":"19900","conteo":1,"transacciones":[{"id":"t-2","fecha":"2026-09-20T00:00:00.000Z",""" +
-                """"descripcion":"PAGO","origen":"BCI","monto":"19900","ignorado":false}]}]}""",
+                """"descripcion":"PAGO","origen":"BCI","monto":"19900","ignorado":false,"traspaso":false}]}]}""",
         )
 
         val detalle = api().bucketDetalle(Bucket.Necesidades, Periodo(2026, 9))
@@ -118,8 +118,8 @@ class DetalleCategoriasApiTest {
             """{"bucket":"Deseos","periodo":"2026-09","fechaInicio":"2026-09-01","fechaFin":"2026-09-30",""" +
                 """"fuenteIngreso":"detectado","total":"0","porcentajeBp":null,"metaBp":null,"totalTransacciones":2,""" +
                 """"totalCategorias":1,"grupos":[{"categoriaId":"c-s","nombre":"Ropa","icono":null,"subtotal":"0","conteo":2,""" +
-                """"transacciones":[{"id":"t-1","fecha":"2026-09-14T00:00:00.000Z","descripcion":"A","origen":"BCI","monto":"100","ignorado":true},""" +
-                """{"id":"t-2","fecha":"2026-09-15T00:00:00.000Z","descripcion":"B","origen":"BCI","monto":"200","ignorado":false}]}]}""",
+                """"transacciones":[{"id":"t-1","fecha":"2026-09-14T00:00:00.000Z","descripcion":"A","origen":"BCI","monto":"100","ignorado":true,"traspaso":false},""" +
+                """{"id":"t-2","fecha":"2026-09-15T00:00:00.000Z","descripcion":"B","origen":"BCI","monto":"200","ignorado":false,"traspaso":false}]}]}""",
         )
 
         val movements = api().bucketDetalle(Bucket.Deseos, Periodo(2026, 9)).grupos.single().transacciones

@@ -47,6 +47,7 @@ const DETALLE_MES_OK: ObtenerDetalleBucketMesResult = {
           origen: 'BCI',
           monto: 90_000n,
           ignorado: false,
+          traspaso: false,
         },
         {
           id: 'tx-2',
@@ -55,6 +56,7 @@ const DETALLE_MES_OK: ObtenerDetalleBucketMesResult = {
           origen: 'BCI',
           monto: 40_000n,
           ignorado: false,
+          traspaso: false,
         },
         {
           id: 'tx-3',
@@ -63,6 +65,7 @@ const DETALLE_MES_OK: ObtenerDetalleBucketMesResult = {
           origen: 'Manual',
           monto: 20_000n,
           ignorado: false,
+          traspaso: false,
         },
       ],
     },
@@ -80,6 +83,7 @@ const DETALLE_MES_OK: ObtenerDetalleBucketMesResult = {
           origen: 'BCI',
           monto: 60_000n,
           ignorado: false,
+          traspaso: false,
         },
         {
           id: 'tx-5',
@@ -88,6 +92,7 @@ const DETALLE_MES_OK: ObtenerDetalleBucketMesResult = {
           origen: 'Manual',
           monto: 40_000n,
           ignorado: false,
+          traspaso: false,
         },
       ],
     },

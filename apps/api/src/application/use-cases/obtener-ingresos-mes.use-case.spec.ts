@@ -36,6 +36,7 @@ const makeRow = (
   categoria: null,
   ignorado: false,
   sobregiro: false,
+  traspaso: false,
   ...overrides,
 });
 
@@ -92,6 +93,7 @@ type EsperadoTransaccion = {
   readonly monto: bigint;
   readonly ignorado: boolean;
   readonly sobregiro: boolean;
+  readonly traspaso: boolean;
 };
 
 type EsperadoResultado = {
@@ -393,6 +395,7 @@ describe('ObtenerIngresosMesUseCase', () => {
         monto: 1500000n,
         ignorado: false,
         sobregiro: false,
+        traspaso: false,
       });
 
       const serializado = conBigInts(header);
@@ -500,6 +503,26 @@ describe('ObtenerIngresosMesUseCase — overdraft credits (rule 15)', () => {
     expect(ingresos.transacciones.map((t) => [t.id, t.sobregiro])).toEqual([
       ['tx-sueldo', false],
       ['tx-sobregiro', true],
+    ]);
+  });
+});
+
+describe('ObtenerIngresosMesUseCase — own transfers (rule 4)', () => {
+  it('leaves the credit of a transfer out of the total, but lists it flagged', async () => {
+    const readers = makeReaders([
+      makeRow({ id: 'tx-sueldo', abono: 1500000n }),
+      makeRow({ id: 'tx-traspaso', abono: 400000n, traspaso: true }),
+    ]);
+    const uc = makeUseCase(readers);
+
+    const result = await uc.execute({ userId: 'user-a', periodo: '2026-07' });
+
+    const ingresos = result.getValue();
+    expect(ingresos.total).toBe(1500000n);
+    expect(ingresos.conteo).toBe(2);
+    expect(ingresos.transacciones.map((t) => [t.id, t.traspaso])).toEqual([
+      ['tx-sueldo', false],
+      ['tx-traspaso', true],
     ]);
   });
 });

@@ -76,6 +76,9 @@ import app.mirachbudget.android.core.api.generated.models.TransaccionesCategoria
 import app.mirachbudget.android.core.api.generated.models.TransaccionesIgnoradoRequest
 import app.mirachbudget.android.core.api.generated.models.TransaccionesIgnoradoResponse
 import app.mirachbudget.android.core.api.generated.models.TransaccionesParecidosResponse
+import app.mirachbudget.android.core.api.generated.models.TraspasoCreadoResponse
+import app.mirachbudget.android.core.api.generated.models.TraspasoParRequest
+import app.mirachbudget.android.core.api.generated.models.TraspasosSugeridosResponse
 import app.mirachbudget.android.core.api.generated.models.UnauthorizedResponse
 import app.mirachbudget.android.core.api.generated.models.VersionResponse
 import app.mirachbudget.android.core.api.generated.models.VinculacionRechazadaResponse
@@ -937,6 +940,70 @@ interface DefaultApi {
      */
     @POST("api/transacciones/reevaluar")
     suspend fun apiTransaccionesReevaluarPost(): Response<ReevaluarCategoriasResponse>
+
+    /**
+     * POST api/traspasos/descartados
+     * Discard a suggested transfer
+     * Authenticated endpoint (rule 4). Remembers a rejected pair (charge + credit): it is never suggested again, while each movement can still appear in a different pair. Idempotent. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+     * Responses:
+     *  - 204: Pair discarded (also when it already was).
+     *  - 400: Malformed body. `code` BODY_INVALIDO.
+     *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 404: Anti-enumeration: a movement does not exist or does not belong to the authenticated user.
+     *
+     * @param traspasoParRequest  (optional)
+     * @return [Unit]
+     */
+    @POST("api/traspasos/descartados")
+    suspend fun apiTraspasosDescartadosPost(@Body traspasoParRequest: TraspasoParRequest? = null): Response<Unit>
+
+    /**
+     * DELETE api/traspasos/{id}
+     * Undo a transfer between own accounts
+     * Authenticated endpoint (rule 4). Undoes a confirmed transfer: both movements count again. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+     * Responses:
+     *  - 204: Transfer undone.
+     *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 404: Anti-enumeration: the transfer does not exist or does not belong to the authenticated user.
+     *
+     * @param id Transfer id (raw path param).
+     * @return [Unit]
+     */
+    @DELETE("api/traspasos/{id}")
+    suspend fun apiTraspasosIdDelete(@Path("id") id: kotlin.String): Response<Unit>
+
+    /**
+     * POST api/traspasos
+     * Confirm a transfer between own accounts
+     * Authenticated endpoint (rule 4). Confirms that a charge and a credit are one transfer between the user&#39;s own accounts: from then on neither movement counts as income or expense in any total (summaries, semáforo, bucket details, income), and both are listed with &#x60;traspaso: true&#x60;. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+     * Responses:
+     *  - 201: Transfer confirmed.
+     *  - 400: `code` BODY_INVALIDO (malformed body) or TRASPASO_INVALIDO (the pair does not meet the criteria: a charge and a credit of the same amount, in different accounts, at most 3 days apart, neither ignored nor an overdraft credit). Nothing was saved.
+     *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 404: Anti-enumeration: a movement does not exist or does not belong to the authenticated user.
+     *  - 409: `code` TRASPASO_YA_CONFIRMADO: a movement already belongs to a confirmed transfer.
+     *
+     * @param traspasoParRequest  (optional)
+     * @return [TraspasoCreadoResponse]
+     */
+    @POST("api/traspasos")
+    suspend fun apiTraspasosPost(@Body traspasoParRequest: TraspasoParRequest? = null): Response<TraspasoCreadoResponse>
+
+    /**
+     * GET api/traspasos/sugeridos
+     * Suggested transfers between own accounts
+     * Authenticated endpoint (rule 4). Suggests pairs of movements that look like a transfer between the same user&#39;s accounts: a charge in one account and a credit of the same amount in ANOTHER account, at most 3 calendar days apart, neither ignored nor an overdraft credit nor already in a confirmed transfer. At least one of the two falls in the period. A movement appears in at most one suggestion (smallest date gap first) and a discarded pair is never suggested again. The user confirms with &#x60;POST /api/traspasos&#x60;. Without the second account imported, nothing is suggested. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+     * Responses:
+     *  - 200: Suggested pairs for the resolved period (possibly none).
+     *  - 400: Invalid periodo (malformed YYYY-MM, domain-level). `code` PERIODO_INVALIDO.
+     *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 403: The account is on the free plan and the month asked for is before the months it sees (the latest month with movements and the ones before it, up to `planGratis.mesesVisibles` of `GET /api/config`). `code` PLAN_PLUS_REQUERIDO. Nothing was read or written; the data stays stored and Plus sees it.
+     *
+     * @param periodo Month period, format YYYY-MM (e.g. 2026-07), resolved with the cut-off day of the user like the other month endpoints. Absent defaults to the latest month with at least one transaction for this user. Format is validated by the domain, not this schema. (optional)
+     * @return [TraspasosSugeridosResponse]
+     */
+    @GET("api/traspasos/sugeridos")
+    suspend fun apiTraspasosSugeridosGet(@Query("periodo") periodo: kotlin.String? = null): Response<TraspasosSugeridosResponse>
 
     /**
      * GET version
