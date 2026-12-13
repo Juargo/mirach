@@ -229,6 +229,7 @@ private fun IncomeRow(ingreso: Ingreso, enabled: Boolean, onTap: () -> Unit) {
                 // Color never goes alone: the muted amount comes with these words.
                 if (ingreso.ignorado) Text(DetalleBucketMessages.IGNORED_MARK, style = MirachTextStyles.etiqueta, color = colors.base.mutedForeground)
                 if (ingreso.sobregiro) Text(IngresosMessages.OVERDRAFT_MARK, style = MirachTextStyles.etiqueta, color = colors.base.mutedForeground)
+                if (ingreso.traspaso) Text(DetalleBucketMessages.TRANSFER_MARK, style = MirachTextStyles.etiqueta, color = colors.base.mutedForeground)
             }
         }
         HorizontalDivider(color = colors.base.border)

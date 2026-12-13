@@ -17,6 +17,7 @@ internal object IngresosMapper {
                 monto = money(it.monto),
                 ignorado = it.ignorado,
                 sobregiro = it.sobregiro,
+                traspaso = it.traspaso,
             )
         },
     )

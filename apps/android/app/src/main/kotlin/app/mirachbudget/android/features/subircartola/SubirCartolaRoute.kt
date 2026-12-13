@@ -51,6 +51,7 @@ import app.mirachbudget.android.features.cartolassubidas.CartolasSubidasMessages
 import app.mirachbudget.android.features.cartolassubidas.CartolasSubidasScreen
 import app.mirachbudget.android.features.cartolassubidas.CartolasSubidasViewModel
 import app.mirachbudget.android.features.subircartola.SubirCartolaViewModel.Step
+import app.mirachbudget.android.features.traspasos.TraspasosEntry
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -70,6 +71,9 @@ fun SubirCartolaRoute(
     modifier: Modifier = Modifier,
     cartolasSubidasViewModel: ((onChange: () -> Unit) -> CartolasSubidasViewModel)? = null,
     onCartolaDeleted: () -> Unit = {},
+    /** Suggested own-account transfers after an import; the entry to screen 25 shows in the success step only when there are some. */
+    traspasosCount: Int = 0,
+    onOpenTraspasos: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Uploads outlive the tab: leaving it mid-commit must not cancel the request.
@@ -163,6 +167,7 @@ fun SubirCartolaRoute(
                 verticalArrangement = Arrangement.spacedBy(MirachSpacing.m),
             ) {
                 StepContent(viewModel, state, actions)
+                if (state.step is Step.Exito) TraspasosEntry(traspasosCount, onOpenTraspasos)
                 if (SubirCartolaDisplay.offersBankGuide(state.step)) {
                     MirachSecondaryButton(SubirCartolaMessages.GUIDE_LINK, onClick = { showingGuide = true }, modifier = Modifier.testTag("subir.guiaBanco"))
                 }
