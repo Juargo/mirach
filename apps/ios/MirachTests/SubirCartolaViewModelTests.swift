@@ -111,6 +111,7 @@ struct SubirCartolaViewModelTests {
             (IngestaError.rejected(message: "Banco no reconocido"), .rejected(message: "Banco no reconocido"), "Banco no reconocido"),
             (IngestaError.scannedPDF, .scannedPDF, Self.scannedCopy),
             (IngestaError.bankNotRecognized, .bankNotRecognized, Self.unknownBankCopy),
+            (IngestaError.creditCardStatement, .creditCardStatement, Self.creditCardCopy),
             (IngestaError.catalogUnavailable, .temporarilyUnavailable, "No se pudo analizar ahora, intenta de nuevo."),
             (IngestaError.serverFailure, .server, "No pudimos analizar la cartola. Inténtalo de nuevo en unos segundos."),
             (URLError(.notConnectedToInternet), .connection, "Problema de conexión. Revisa tu conexión e inténtalo de nuevo."),
@@ -133,10 +134,13 @@ struct SubirCartolaViewModelTests {
         "Este PDF es una imagen escaneada y no podemos leer sus movimientos. Descarga la cartola desde la web o la app de tu banco y vuelve a subirla."
     private static let unknownBankCopy =
         "No reconocimos el banco de esta cartola. Mirach lee cartolas de Banco de Chile, BancoEstado, BCI, Santander e Itaú."
+    private static let creditCardCopy =
+        "Este archivo es un estado de cuenta de tarjeta de crédito. Mirach todavía no los lee: sube la cartola de tu cuenta corriente, cuenta vista o CuentaRUT."
 
     @Test func scannedAndUnknownBankErrorsOfAPreviewOfferNoRetry() {
         #expect(SubirCartolaViewModel.PreviewFailure.scannedPDF.isRetryable == false)
         #expect(SubirCartolaViewModel.PreviewFailure.bankNotRecognized.isRetryable == false)
+        #expect(SubirCartolaViewModel.PreviewFailure.creditCardStatement.isRetryable == false)
         #expect(SubirCartolaViewModel.PreviewFailure.rejected(message: "x").isRetryable)
         #expect(SubirCartolaViewModel.PreviewFailure.server.isRetryable)
     }
@@ -144,6 +148,7 @@ struct SubirCartolaViewModelTests {
     @Test(arguments: [
         (IngestaError.scannedPDF, SubirCartolaViewModel.PreviewFailure.scannedPDF),
         (IngestaError.bankNotRecognized, SubirCartolaViewModel.PreviewFailure.bankNotRecognized),
+        (IngestaError.creditCardStatement, SubirCartolaViewModel.PreviewFailure.creditCardStatement),
     ])
     func aScannedOrUnknownBankFileOnCommitEndsInTheSameScreenAsOnPreview(
         error: IngestaError, failure: SubirCartolaViewModel.PreviewFailure

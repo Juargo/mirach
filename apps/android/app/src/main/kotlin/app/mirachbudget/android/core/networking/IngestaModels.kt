@@ -117,6 +117,9 @@ sealed class IngestaException(message: String) : Exception(message) {
     /** 400 `BANCO_NO_RECONOCIDO`: the file matches none of the supported banks. */
     class UnknownBank : IngestaException("Unknown bank")
 
+    /** 400 `CARTOLA_TARJETA_NO_SOPORTADA`: a credit card statement, which v1 does not read. */
+    class CreditCardStatement : IngestaException("Credit card statement")
+
     /** Any other 400 (file, structure...). [serverMessage] is `null` when the server sent none. */
     class Rejected(val serverMessage: String?) : IngestaException("Rejected: $serverMessage")
 

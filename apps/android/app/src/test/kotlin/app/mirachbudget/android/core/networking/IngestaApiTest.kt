@@ -296,6 +296,15 @@ class IngestaApiTest {
     }
 
     @Test
+    fun aCreditCardStatementIsItsOwnError() {
+        json(400, """{"code":"CARTOLA_TARJETA_NO_SOPORTADA","message":"x"}""")
+
+        assertThrows(IngestaException.CreditCardStatement::class.java) {
+            runBlocking { api().previewIngesta(cartola(), null) }
+        }
+    }
+
+    @Test
     fun anyOther400KeepsTheServerMessage() {
         json(400, """{"message":"Estructura no válida."}""")
 
@@ -426,6 +435,11 @@ class IngestaApiTest {
             Triple(400, """{"code":"SIN_MOVIMIENTOS","message":"x"}""", IngestaException.NoMovements::class.java),
             Triple(400, """{"code":"PDF_ESCANEADO","message":"x"}""", IngestaException.ScannedPdf::class.java),
             Triple(400, """{"code":"BANCO_NO_RECONOCIDO","message":"x"}""", IngestaException.UnknownBank::class.java),
+            Triple(
+                400,
+                """{"code":"CARTOLA_TARJETA_NO_SOPORTADA","message":"x"}""",
+                IngestaException.CreditCardStatement::class.java,
+            ),
             Triple(400, """{"message":"edits inválido"}""", IngestaException.Rejected::class.java),
             Triple(409, """{"code":"CONSENTIMIENTO_CARTOLAS_REQUERIDO","message":"x"}""", IngestaException.ConsentRequired::class.java),
             Triple(409, """{"code":"CATALOGO_INCOMPLETO","message":"x"}""", IngestaException.CatalogIncomplete::class.java),

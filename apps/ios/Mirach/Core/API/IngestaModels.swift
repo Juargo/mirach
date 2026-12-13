@@ -191,6 +191,8 @@ enum IngestaError: Error, Equatable {
     case scannedPDF
     /// 400 `BANCO_NO_RECONOCIDO`: the file matches no supported bank.
     case bankNotRecognized
+    /// 400 `CARTOLA_TARJETA_NO_SOPORTADA`: a credit card statement, which v1 does not read.
+    case creditCardStatement
     /// Any other 400 (file, unknown bank, structure...): the server's own `message`.
     case rejected(message: String)
     /// 409 `CATALOGO_INCOMPLETO` (or any other 409): permanent, a problem of the account.

@@ -103,6 +103,10 @@ object SubirCartolaMessages {
     const val UNKNOWN_BANK =
         "No reconocimos el banco de esta cartola. Mirach lee cartolas de Banco de Chile, BancoEstado, BCI, Santander e Itaú."
 
+    const val CREDIT_CARD_STATEMENT =
+        "Este archivo es un estado de cuenta de tarjeta de crédito. Mirach todavía no los lee: " +
+            "sube la cartola de tu cuenta corriente, cuenta vista o CuentaRUT."
+
     /** A preview whose [duplicados] movements are all in Mirach already. */
     fun alreadyLoaded(duplicados: Int): String {
         val movements = if (duplicados == 1) "su único movimiento ya está" else "sus $duplicados movimientos ya están"
@@ -113,6 +117,7 @@ object SubirCartolaMessages {
         PreviewFailure.NoMovements -> NO_MOVEMENTS
         PreviewFailure.ScannedPdf -> SCANNED_PDF
         PreviewFailure.UnknownBank -> UNKNOWN_BANK
+        PreviewFailure.CreditCardStatement -> CREDIT_CARD_STATEMENT
         is PreviewFailure.Rejected -> failure.message
         PreviewFailure.TemporarilyUnavailable -> "No se pudo analizar ahora, intenta de nuevo."
         PreviewFailure.AccountProblem -> ACCOUNT_PROBLEM

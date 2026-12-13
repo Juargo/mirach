@@ -53,6 +53,11 @@ class SubirCartolaViewModel(
             override val isRetryable = false
         }
 
+        /** 400 `CARTOLA_TARJETA_NO_SOPORTADA` (IMP-02, screen 37): only another file helps. */
+        data object CreditCardStatement : PreviewFailure {
+            override val isRetryable = false
+        }
+
         /** The server's own message for a bad file, unknown bank or bad structure (or the app's fallback). */
         data class Rejected(val message: String) : PreviewFailure
         data object TemporarilyUnavailable : PreviewFailure
@@ -566,6 +571,7 @@ class SubirCartolaViewModel(
             is IngestaException.NoMovements -> setStep(Step.ErrorPrevia(PreviewFailure.NoMovements))
             is IngestaException.ScannedPdf -> setStep(Step.ErrorPrevia(PreviewFailure.ScannedPdf))
             is IngestaException.UnknownBank -> setStep(Step.ErrorPrevia(PreviewFailure.UnknownBank))
+            is IngestaException.CreditCardStatement -> setStep(Step.ErrorPrevia(PreviewFailure.CreditCardStatement))
             is IngestaException.Rejected -> setStep(Step.ErrorPrevia(PreviewFailure.Rejected(rejectedMessage(error))))
             is IngestaException.CatalogUnavailable -> setStep(Step.ErrorPrevia(PreviewFailure.TemporarilyUnavailable))
             is IngestaException.CatalogIncomplete -> setStep(Step.ErrorPrevia(PreviewFailure.AccountProblem))
@@ -619,6 +625,10 @@ class SubirCartolaViewModel(
             error is IngestaException.UnknownBank -> {
                 clear()
                 setStep(Step.ErrorPrevia(PreviewFailure.UnknownBank))
+            }
+            error is IngestaException.CreditCardStatement -> {
+                clear()
+                setStep(Step.ErrorPrevia(PreviewFailure.CreditCardStatement))
             }
             error is IngestaException.CatalogIncomplete -> setStep(Step.ErrorImportacion(ImportFailure.AccountProblem, fromReview))
             error is IngestaException.CatalogUnavailable ->

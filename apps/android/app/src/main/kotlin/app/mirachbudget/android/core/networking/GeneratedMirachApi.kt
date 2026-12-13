@@ -598,6 +598,7 @@ class GeneratedMirachApi(
                 "SIN_MOVIMIENTOS" -> IngestaException.NoMovements()
                 "PDF_ESCANEADO" -> IngestaException.ScannedPdf()
                 "BANCO_NO_RECONOCIDO" -> IngestaException.UnknownBank()
+                "CARTOLA_TARJETA_NO_SOPORTADA" -> IngestaException.CreditCardStatement()
                 else -> IngestaException.Rejected(error?.message?.takeIf { it.isNotEmpty() })
             }
             409 -> if (error?.code == "CONSENTIMIENTO_CARTOLAS_REQUERIDO") IngestaException.ConsentRequired() else IngestaException.CatalogIncomplete()

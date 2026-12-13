@@ -271,6 +271,7 @@ struct IngestaAPITests {
         ("SIN_MOVIMIENTOS", IngestaError.noMovements),
         ("PDF_ESCANEADO", IngestaError.scannedPDF),
         ("BANCO_NO_RECONOCIDO", IngestaError.bankNotRecognized),
+        ("CARTOLA_TARJETA_NO_SOPORTADA", IngestaError.creditCardStatement),
     ])
     func previewMapsTheNamed400Codes(code: String, expected: IngestaError) async throws {
         let transport = FakeTransport.json(#"{"message":"texto del servidor","code":"\#(code)"}"#, status: .badRequest)
@@ -284,6 +285,7 @@ struct IngestaAPITests {
     @Test(arguments: [
         ("PDF_ESCANEADO", IngestaError.scannedPDF),
         ("BANCO_NO_RECONOCIDO", IngestaError.bankNotRecognized),
+        ("CARTOLA_TARJETA_NO_SOPORTADA", IngestaError.creditCardStatement),
     ])
     func commitMapsTheScannedAndUnknownBank400Codes(code: String, expected: IngestaError) async throws {
         let transport = FakeTransport.json(#"{"message":"texto del servidor","code":"\#(code)"}"#, status: .badRequest)
