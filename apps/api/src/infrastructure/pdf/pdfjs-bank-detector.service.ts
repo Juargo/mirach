@@ -7,6 +7,8 @@ import { BancoNoReconocidoError } from '../../domain/errors/banco-no-reconocido.
 import { PdfInvalidoError } from '../../domain/errors/pdf-invalido.error';
 import { PdfSinTextoError } from '../../domain/errors/pdf-sin-texto.error';
 import { PdfProtegidoError } from '../../domain/errors/pdf-protegido.error';
+import { CartolaTarjetaNoSoportadaError } from '../../domain/errors/cartola-tarjeta-no-soportada.error';
+import { esEstadoCuentaTarjeta } from './estado-cuenta-tarjeta';
 import { PdfTextExtractor } from './pdf-text-extractor';
 import { BancoEstadoPdfStrategy } from './strategies/banco-estado.strategy';
 import { BancoChilePdfStrategy } from './strategies/banco-chile.strategy';
@@ -24,7 +26,8 @@ import { BciPdfStrategy } from './strategies/bci.strategy';
  * ExcelBankDetectorService; Itaú solo existe en PDF.
  *
  * Solo se evalúan los anclas de la página 1 — todos los bancos ponen su
- * encabezado ahí.
+ * encabezado ahí. Antes de las estrategias se descarta un estado de cuenta de
+ * tarjeta de crédito (IMP-02, `estado-cuenta-tarjeta.ts`).
  */
 export class PdfjsBankDetectorService implements IPdfBankDetector {
   private readonly extractor = new PdfTextExtractor();
@@ -47,6 +50,7 @@ export class PdfjsBankDetectorService implements IPdfBankDetector {
       | PdfInvalidoError
       | PdfSinTextoError
       | PdfProtegidoError
+      | CartolaTarjetaNoSoportadaError
     >
   > {
     const extraido = await this.extractor.extract(
@@ -59,6 +63,12 @@ export class PdfjsBankDetectorService implements IPdfBankDetector {
     }
 
     const tokensPagina1 = extraido.getValue().filter((t) => t.page === 1);
+
+    // IMP-02: a credit card statement is rejected before any bank strategy,
+    // so it never ends up as BANCO_NO_RECONOCIDO (or worse, read as a cartola).
+    if (esEstadoCuentaTarjeta(tokensPagina1)) {
+      return Result.fail(new CartolaTarjetaNoSoportadaError(originalName));
+    }
 
     for (const strategy of this.strategies) {
       if (strategy.matches(tokensPagina1)) {

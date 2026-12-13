@@ -44,6 +44,7 @@ import { NormalizacionInvalidaError } from '../../domain/errors/normalizacion-in
 import { RowIndexFueraDeRangoError } from '../../domain/errors/row-index-fuera-de-rango.error';
 import { CategoriaFueraDeCatalogoError } from '../../domain/errors/categoria-fuera-de-catalogo.error';
 import { PdfProtegidoError } from '../../domain/errors/pdf-protegido.error';
+import { CartolaTarjetaNoSoportadaError } from '../../domain/errors/cartola-tarjeta-no-soportada.error';
 import { SinMovimientosError } from '../../domain/errors/sin-movimientos.error';
 import { CatalogoIncompletoError } from '../../domain/errors/catalogo-incompleto.error';
 import type { IFileReader } from '../ports/file-reader.port';
@@ -1101,6 +1102,23 @@ describe('CommitIngestaUseCase', () => {
       expect(fallidaWriter.calls).toHaveLength(1);
       expect(fallidaWriter.calls[0].nombreArchivo).toBe('cartola.xlsx');
       expect(fallidaWriter.calls[0].userId).toBe(USUARIO_ID);
+    });
+
+    it('credit card statement (CartolaTarjetaNoSoportadaError) → nothing stored, FALLIDA NOT registered (IMP-02)', async () => {
+      const bankDetector = new FakeBankDetector();
+      bankDetector.failWith = new CartolaTarjetaNoSoportadaError('tarjeta.pdf');
+      const fallidaWriter = new FakeFallidaWriter();
+      const { sut } = buildSut({ bankDetector, fallidaWriter });
+
+      const result = await sut.execute({
+        fileReader: FILE_READER,
+        userId: USUARIO_ID,
+        edits: NO_EDITS,
+      });
+
+      expect(result.isFail()).toBe(true);
+      expect(result.getError()).toBeInstanceOf(CartolaTarjetaNoSoportadaError);
+      expect(fallidaWriter.calls).toHaveLength(0); // NO FALLIDA: nothing is stored
     });
 
     it('pipeline failure (NormalizacionInvalidaError) → FALLIDA registered', async () => {

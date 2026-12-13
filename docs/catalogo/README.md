@@ -118,7 +118,6 @@ Lo que las pantallas necesitan y el contrato o el servidor aún no ofrecen. Ning
 |---|---|---|---|
 | 7 | Mensajes del servidor con voseo o jerga (por ejemplo `CONFIRMACION_INVALIDA`, `BUCKET_NO_ASIGNABLE`). La app usa copia propia para esos `code`. | Categorías, Cuenta | — |
 | 9 | Orden de las listas sin documentar: `GET /api/ingestas` entrega la más reciente primero y `GET /api/categorias` ordena por nombre. | Importaciones, Categorías | — |
-| 13 | Rechazo de estados de cuenta de tarjeta con código propio. | Subir cartola | #176 |
 | 14 | Confirmación de traspasos propios y devoluciones (reglas 4 y 5). Los sobregiros ya quedan fuera del cálculo y marcados con `sobregiro` (regla 15). | Subir cartola, Movimientos | #142 |
 | 18 | Cerrar sesión en todos los dispositivos (AUTH-06). | Cuenta | #146 |
 | 20 | Coincidencia de patrones sin distinguir tildes y desempate por largo (CLA-12, CLA-14). | Categorías, Subir cartola | #129 |

@@ -12,6 +12,7 @@ import { EstructuraInvalidaError } from '../../domain/errors/estructura-invalida
 import { NormalizacionInvalidaError } from '../../domain/errors/normalizacion-invalida.error';
 import { PdfInvalidoError } from '../../domain/errors/pdf-invalido.error';
 import { PdfSinTextoError } from '../../domain/errors/pdf-sin-texto.error';
+import { CartolaTarjetaNoSoportadaError } from '../../domain/errors/cartola-tarjeta-no-soportada.error';
 import { PdfProtegidoError } from '../../domain/errors/pdf-protegido.error';
 import { EstructuraPdfInvalidaError } from '../../domain/errors/estructura-pdf-invalida.error';
 import { RangoFechasInvalidoError } from '../../domain/errors/rango-fechas-invalido.error';
@@ -98,6 +99,7 @@ export type CommitIngestaError =
   | NormalizacionInvalidaError
   | PdfInvalidoError
   | PdfSinTextoError
+  | CartolaTarjetaNoSoportadaError
   | PdfProtegidoError
   | EstructuraPdfInvalidaError
   | RangoFechasInvalidoError
@@ -230,8 +232,12 @@ export class CommitIngestaUseCase {
       const error = pipelineResult.getError();
       // D-09 carve-out: a locked/wrong-password PDF is a validation error,
       // NOT a failed ingesta — it must NOT appear in the ingesta history.
+      // IMP-02: a credit card statement is rejected storing nothing either.
       // Every OTHER pipeline failure still registers FALLIDA as before.
-      if (!(error instanceof PdfProtegidoError)) {
+      if (!(
+        error instanceof PdfProtegidoError ||
+        error instanceof CartolaTarjetaNoSoportadaError
+      )) {
         await this.registrarFallo(
           input.userId,
           input.fileReader.getOriginalName(),

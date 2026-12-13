@@ -18,6 +18,7 @@ export const CODIGOS_INGESTA_400 = [
   'SIN_MOVIMIENTOS',
   'PDF_ESCANEADO',
   'BANCO_NO_RECONOCIDO',
+  'CARTOLA_TARJETA_NO_SOPORTADA',
 ] as const;
 
 export const ingestaErrorResponseSchema = z
@@ -31,14 +32,15 @@ export const ingestaErrorResponseSchema = z
           'PDF_PASSWORD_INCORRECTA: the `password` sent does not unlock the PDF — ask again. ' +
           'SIN_MOVIMIENTOS: the file is valid but holds zero movements. ' +
           'PDF_ESCANEADO: the PDF has no text layer (a scan or an image). ' +
-          'BANCO_NO_RECONOCIDO: the file does not match any supported bank. Absent for every other 400 cause.',
+          'BANCO_NO_RECONOCIDO: the file does not match any supported bank. ' +
+          'CARTOLA_TARJETA_NO_SOPORTADA: the file is a credit card statement, which is not read; nothing is stored. Absent for every other 400 cause.',
       ),
   })
   .meta({
     id: 'IngestaErrorResponse',
     description:
       '400 body of the upload endpoints. `code` is present only for PDF_PROTEGIDO, ' +
-      'PDF_PASSWORD_INCORRECTA, SIN_MOVIMIENTOS, PDF_ESCANEADO and BANCO_NO_RECONOCIDO.',
+      'PDF_PASSWORD_INCORRECTA, SIN_MOVIMIENTOS, PDF_ESCANEADO, BANCO_NO_RECONOCIDO and CARTOLA_TARJETA_NO_SOPORTADA.',
   });
 
 export const ingestaCatalogoIncompletoResponseSchema = z

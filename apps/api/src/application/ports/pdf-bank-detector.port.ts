@@ -3,6 +3,7 @@ import { DetectedBank } from './bank-detector.port';
 import { BancoNoReconocidoError } from '../../domain/errors/banco-no-reconocido.error';
 import { PdfInvalidoError } from '../../domain/errors/pdf-invalido.error';
 import { PdfSinTextoError } from '../../domain/errors/pdf-sin-texto.error';
+import { CartolaTarjetaNoSoportadaError } from '../../domain/errors/cartola-tarjeta-no-soportada.error';
 import { PdfProtegidoError } from '../../domain/errors/pdf-protegido.error';
 
 export type { DetectedBank };
@@ -33,6 +34,7 @@ export interface IPdfBankDetector {
       | BancoNoReconocidoError
       | PdfInvalidoError
       | PdfSinTextoError
+      | CartolaTarjetaNoSoportadaError
       | PdfProtegidoError
     >
   >;

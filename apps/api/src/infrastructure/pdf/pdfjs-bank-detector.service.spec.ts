@@ -6,6 +6,7 @@ import { BancoNoReconocidoError } from '../../domain/errors/banco-no-reconocido.
 import { PdfInvalidoError } from '../../domain/errors/pdf-invalido.error';
 import { PdfSinTextoError } from '../../domain/errors/pdf-sin-texto.error';
 import { PdfProtegidoError } from '../../domain/errors/pdf-protegido.error';
+import { CartolaTarjetaNoSoportadaError } from '../../domain/errors/cartola-tarjeta-no-soportada.error';
 
 // Debe coincidir EXACTAMENTE con `PASSWORD_FIXTURE` en
 // `test/fixtures/pdf/generar-protegida-test.ts`. No se importa ese módulo
@@ -47,6 +48,18 @@ describe('PdfjsBankDetectorService', () => {
 
     expect(result.isFail()).toBe(true);
     expect(result.getError()).toBeInstanceOf(BancoNoReconocidoError);
+  });
+
+  it('rejects a credit card statement with CartolaTarjetaNoSoportadaError, not BancoNoReconocidoError (IMP-02)', async () => {
+    const buffer = await readFile(
+      join(fixturesDir, 'tarjeta-credito-test.pdf'),
+    );
+
+    const result = await service.detect(buffer, 'tarjeta-credito-test.pdf');
+
+    expect(result.isFail()).toBe(true);
+    expect(result.getError()).toBeInstanceOf(CartolaTarjetaNoSoportadaError);
+    expect(result.getError().message).toContain('tarjeta-credito-test.pdf');
   });
 
   it('retorna Fail(PdfSinTextoError) para un PDF válido sin texto extraíble', async () => {
