@@ -48,6 +48,10 @@ object DetalleBucketMessages {
     const val IGNORE_FAILED_CONNECTION = "No pudimos actualizar el movimiento. Revisa tu conexión e inténtalo de nuevo."
     const val IGNORE_FAILED = "No pudimos actualizar el movimiento. Inténtalo de nuevo."
 
+    // --- confirmed own-account transfers (rule 4)
+    const val TRANSFER_MARK = "Traspaso"
+    const val TRANSFER_SPOKEN = "traspaso entre tus cuentas, no cuenta en los totales"
+
     // --- delete a movement typed by hand (MOV-10)
     const val DELETE = "Eliminar movimiento"
     const val DELETE_TITLE = "¿Eliminar este movimiento?"
@@ -100,8 +104,12 @@ object DetalleBucketMessages {
 
     fun rowLabel(movement: MovimientoBucket): String {
         val base = "${movement.descripcion}. ${Format.spokenExpense(movement.monto)}. ${Format.shortDate(movement.fecha)}. ${movement.origen}"
-        return if (movement.ignorado) "$base. $IGNORED_SPOKEN" else base
+        return base + marksSpoken(movement)
     }
+
+    /** What TalkBack adds to a row for the marks it carries (ignored, transfer), each as «. text». */
+    fun marksSpoken(movement: MovimientoBucket): String =
+        (if (movement.ignorado) ". $IGNORED_SPOKEN" else "") + (if (movement.traspaso) ". $TRANSFER_SPOKEN" else "")
 
     /** «Este movimiento pasará de Gustos a Necesidades y cambiará el cálculo del mes.» */
     fun bucketChangeMessage(from: Bucket, to: Bucket): String =

@@ -46,6 +46,11 @@ import app.mirachbudget.android.features.shell.SignedInShell
 import app.mirachbudget.android.features.onboarding.OnboardingCheckingScreen
 import app.mirachbudget.android.features.onboarding.OnboardingGate
 import app.mirachbudget.android.features.onboarding.OnboardingRoute
+import app.mirachbudget.android.core.networking.Periodo
+import app.mirachbudget.android.features.traspasos.TraspasosEntryViewModel
+import app.mirachbudget.android.features.traspasos.TraspasosScreen
+import app.mirachbudget.android.features.traspasos.TraspasosViewModel
+import java.util.UUID
 import app.mirachbudget.android.features.signin.SignInRoute
 import app.mirachbudget.android.features.signin.SignInViewModel
 import app.mirachbudget.android.features.version.ApiVersionState
@@ -65,9 +70,16 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
     // Counts the sessions that ended, so a ViewModel never outlives its session: the same person
     // signing in again gets a fresh Perfil (no stale lock, no stale deletion suspicion).
     var sessionsEnded by rememberSaveable { mutableIntStateOf(0) }
+    // Screen 25 «Confirmar traspaso propio» opens over the shell, from Movimientos or after an import. The opening's id
+    // is kept across rotation; the month it asks for (`AAAA-MM`, null: the latest) with it.
+    var traspasosOpening by rememberSaveable { mutableStateOf<String?>(null) }
+    var traspasosPeriodo by rememberSaveable { mutableStateOf<String?>(null) }
+    // Grows whenever transfers changed (or screen 25 was left): the screens that show them read their data again.
+    var traspasosRevision by rememberSaveable { mutableIntStateOf(0) }
     // Signing out also deletes any statement copy still staged for upload.
     LaunchedEffect(phase == Phase.SignedOut) {
         if (phase == Phase.SignedOut) {
+            traspasosOpening = null
             sessionsEnded++
             dependencies.staging.purgeAll()
         }
@@ -126,10 +138,25 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
                 key = "registro-${(phase as Phase.SignedIn).userId}-$sessionsEnded",
                 factory = viewModelFactory { initializer { RegistroManualViewModel(dependencies.api) } },
             )
+            val movimientosEntry = viewModel<TraspasosEntryViewModel>(
+                key = "traspasos-movimientos-${(phase as Phase.SignedIn).userId}-$sessionsEnded",
+                factory = viewModelFactory { initializer { TraspasosEntryViewModel(dependencies.api) } },
+            )
+            val subirEntry = viewModel<TraspasosEntryViewModel>(
+                key = "traspasos-subir-${(phase as Phase.SignedIn).userId}-$sessionsEnded",
+                factory = viewModelFactory { initializer { TraspasosEntryViewModel(dependencies.api) } },
+            )
             // A finished import changes the months with data: reload Resumen even while its tab is hidden.
             val subirState by subirViewModel.state.collectAsStateWithLifecycle()
             LaunchedEffect(subirState.importsCompleted) {
                 if (subirState.importsCompleted > 0) {
+                    resumenViewModel.load()
+                    movimientosViewModel.reload()
+                }
+            }
+            // Confirming, undoing or leaving screen 25 changes what every total shows: read them again.
+            LaunchedEffect(traspasosRevision) {
+                if (traspasosRevision > 0) {
                     resumenViewModel.load()
                     movimientosViewModel.reload()
                 }
@@ -189,6 +216,21 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
             val resumenStates = rememberSaveableStateHolder()
             val userId = (phase as Phase.SignedIn).userId
             var selectedTab by rememberSaveable { mutableStateOf("resumen") }
+            // The entries to screen 25 show only when the API suggests something. Movimientos asks for the month on screen
+            // while its tab is shown; Subir cartola asks for the latest month after each import.
+            val movimientosCount by movimientosEntry.count.collectAsStateWithLifecycle()
+            val subirCount by subirEntry.count.collectAsStateWithLifecycle()
+            val movimientosShown = selectedTab == "movimientos" && traspasosOpening == null
+            LaunchedEffect(movimientosShown, movimientosState.periodo, traspasosRevision, subirState.importsCompleted, cartolasDeleted, mergeRevision) {
+                if (movimientosShown) movimientosEntry.refresh(movimientosState.periodo)
+            }
+            LaunchedEffect(subirState.importsCompleted, traspasosRevision) {
+                if (subirState.importsCompleted > 0) subirEntry.refresh(null)
+            }
+            val openTraspasos = { periodo: Periodo? ->
+                traspasosPeriodo = periodo?.apiValue
+                traspasosOpening = UUID.randomUUID().toString()
+            }
             // A movement saved by hand adds to the month: Resumen and Movimientos read again, Resumen is shown
             // and «Movimiento guardado» is announced (MOV-02).
             var agregarModo by rememberSaveable { mutableStateOf(AgregarModo.Opciones.name) }
@@ -243,7 +285,18 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
                         onboarding.finish(userId)
                     },
                 )
-                OnboardingGate.Phase.NotNeeded -> SignedInShell(
+                OnboardingGate.Phase.NotNeeded -> if (traspasosOpening != null) {
+                    val opening = traspasosOpening
+                    val traspasosViewModel = viewModel<TraspasosViewModel>(
+                        key = "traspasos-$userId-$sessionsEnded-$opening",
+                        factory = viewModelFactory {
+                            initializer {
+                                TraspasosViewModel(dependencies.api, traspasosPeriodo?.let(Periodo::parse), onChanged = { traspasosRevision++ })
+                            }
+                        },
+                    )
+                    TraspasosScreen(traspasosViewModel, onBack = { traspasosOpening = null; traspasosRevision++ })
+                } else SignedInShell(
                     tabs = listOf(
                         ShellTab("resumen", "Resumen") {
                             val categoria = resumenCategoria
@@ -277,7 +330,11 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
                             }
                         },
                         ShellTab("movimientos", MovimientosMessages.TITLE) {
-                            MovimientosRoute(movimientosViewModel)
+                            MovimientosRoute(
+                                movimientosViewModel,
+                                traspasosCount = movimientosCount,
+                                onOpenTraspasos = { openTraspasos(movimientosState.periodo) },
+                            )
                         },
                         ShellTab("subir", RegistroManualMessages.ADD_TITLE) {
                             AgregarRoute(
@@ -290,6 +347,8 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
                                         onShowResumen = { selectedTab = "resumen" },
                                         cartolasSubidasViewModel = { onChange -> CartolasSubidasViewModel(dependencies.api, onChange) },
                                         onCartolaDeleted = { cartolasDeleted++ },
+                                        traspasosCount = subirCount,
+                                        onOpenTraspasos = { openTraspasos(null) },
                                     )
                                 },
                                 // Mid-statement the flow keeps the tab: back only leaves it at its start or its end.

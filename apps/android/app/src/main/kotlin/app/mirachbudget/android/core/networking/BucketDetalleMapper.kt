@@ -54,6 +54,7 @@ internal object BucketDetalleMapper {
                 origen = it.origen,
                 monto = money(it.monto),
                 ignorado = it.ignorado,
+                traspaso = it.traspaso,
             )
         },
     )

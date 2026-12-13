@@ -26,9 +26,11 @@ data class Ingreso(
     val ignorado: Boolean = false,
     /** Rule 15: an automatic credit from the overdraft line. Listed with its mark, counted in no total. */
     val sobregiro: Boolean = false,
+    /** Rule 4: one side of a confirmed own-account transfer. Listed with its mark, counted in no total. */
+    val traspaso: Boolean = false,
 ) {
-    /** Ignored or an overdraft credit: shown muted, because it counts in no total. */
-    val outsideTotals: Boolean get() = ignorado || sobregiro
+    /** Ignored, an overdraft credit or a transfer: shown muted, because it counts in no total. */
+    val outsideTotals: Boolean get() = ignorado || sobregiro || traspaso
 
     /** Typed by hand (MOV-02): the only kind that can be deleted (MOV-10). */
     val isManual: Boolean get() = origen == MovimientoBucket.ORIGEN_MANUAL

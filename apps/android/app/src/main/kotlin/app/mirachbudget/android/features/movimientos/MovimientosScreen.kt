@@ -65,6 +65,7 @@ import app.mirachbudget.android.features.detallebucket.DetalleBucketViewModel
 import app.mirachbudget.android.features.detallebucket.ReclassifySheet
 import app.mirachbudget.android.features.movimientos.MovimientosViewModel.Content
 import app.mirachbudget.android.features.resumen.MonthSelector
+import app.mirachbudget.android.features.traspasos.TraspasosEntry
 import app.mirachbudget.android.features.resumen.fill
 import app.mirachbudget.android.features.resumen.isLargeText
 import app.mirachbudget.android.features.resumen.label
@@ -79,7 +80,13 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MovimientosRoute(viewModel: MovimientosViewModel, modifier: Modifier = Modifier) {
+fun MovimientosRoute(
+    viewModel: MovimientosViewModel,
+    modifier: Modifier = Modifier,
+    /** Suggested own-account transfers of the month on screen; the entry to screen 25 shows only when there are some. */
+    traspasosCount: Int = 0,
+    onOpenTraspasos: () -> Unit = {},
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Collecting each pane makes this screen recompose when any of them changes.
     val paneStates = viewModel.panes.map { it.state.collectAsStateWithLifecycle().value }
@@ -106,6 +113,7 @@ fun MovimientosRoute(viewModel: MovimientosViewModel, modifier: Modifier = Modif
                     val onMove: (MovimientoBucket, DetalleBucketViewModel) -> Unit = { movement, pane -> scope.launch { pane.beginReclassify(movement) } }
                     Column(Modifier.fillMaxSize().padding(horizontal = MirachSpacing.l)) {
                         MonthSelector(state.periodo, state.anterior, state.siguiente, onSelect = { scope.launch { viewModel.select(it) } })
+                        TraspasosEntry(traspasosCount, onOpenTraspasos, Modifier.padding(bottom = MirachSpacing.s))
                         if (isLargeText()) {
                             LargeTextList(viewModel, state, content.detalles, busy, onMove)
                         } else {
@@ -299,13 +307,14 @@ private fun MovementRow(movement: MovimientoBucket, enabled: Boolean, onMove: ()
             Text(Format.shortDate(movement.fecha), style = MirachTextStyles.etiqueta, color = colors.base.mutedForeground)
             // Color never goes alone: the muted amount comes with this word.
             if (movement.ignorado) Text(DetalleBucketMessages.IGNORED_MARK, style = MirachTextStyles.etiqueta, color = colors.base.mutedForeground)
+            if (movement.traspaso) Text(DetalleBucketMessages.TRANSFER_MARK, style = MirachTextStyles.etiqueta, color = colors.base.mutedForeground)
         }
     }
     val amount: @Composable () -> Unit = {
         Text(
             Format.money(movement.monto),
             style = MirachTextStyles.cuerpoDestacado.mirachFigures(),
-            color = if (movement.ignorado) colors.base.mutedForeground else colors.base.foreground,
+            color = if (movement.outsideTotals) colors.base.mutedForeground else colors.base.foreground,
         )
     }
     val button: @Composable () -> Unit = { MoveButton(movement, enabled, onMove) }

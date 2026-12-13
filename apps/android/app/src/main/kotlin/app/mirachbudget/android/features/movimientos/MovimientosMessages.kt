@@ -43,6 +43,6 @@ object MovimientosMessages {
     /** A movement as TalkBack reads it: description, amount and date. */
     fun movementLabel(movement: MovimientoBucket): String {
         val base = "${movement.descripcion}. ${Format.money(movement.monto)}. ${Format.shortDate(movement.fecha)}"
-        return if (movement.ignorado) "$base. ${DetalleBucketMessages.IGNORED_SPOKEN}" else base
+        return base + DetalleBucketMessages.marksSpoken(movement)
     }
 }

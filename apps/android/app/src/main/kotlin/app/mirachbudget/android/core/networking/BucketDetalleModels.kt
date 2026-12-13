@@ -24,6 +24,7 @@ data class GrupoCategoria(
     val categoriaId: String?,
     val nombre: String,
     val icono: String?,
+    /** Whole pesos; negative when refunds exceed the category's spend (rule 5). */
     val subtotal: Long,
     val conteo: Int,
     val transacciones: List<MovimientoBucket>,
@@ -39,11 +40,16 @@ data class MovimientoBucket(
     val descripcion: String,
     /** The statement's bank. */
     val origen: String,
-    /** Whole pesos, positive. */
+    /** Whole pesos. Negative for a refund (rule 5). */
     val monto: Long,
     /** MOV-04: listed and marked, but left out of every total by the API. */
     val ignorado: Boolean = false,
+    /** Rule 4: one side of a confirmed own-account transfer, listed and marked but left out of every total. */
+    val traspaso: Boolean = false,
 ) {
+    /** Ignored or a transfer: the amount is muted because it counts in no total. */
+    val outsideTotals: Boolean get() = ignorado || traspaso
+
     /** Typed by hand (MOV-02): the only kind that can be deleted (MOV-10). The bank of a statement never reads «Manual». */
     val isManual: Boolean get() = origen == ORIGEN_MANUAL
 

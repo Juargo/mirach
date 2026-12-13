@@ -72,6 +72,7 @@ object IngresosMessages {
         val base = "${ingreso.descripcion}. ${Format.spokenIncome(ingreso.monto)}. ${Format.shortDate(ingreso.fecha)}. ${ingreso.origen}"
         return base +
             (if (ingreso.ignorado) ". ${DetalleBucketMessages.IGNORED_SPOKEN}" else "") +
-            (if (ingreso.sobregiro) ". $OVERDRAFT_SPOKEN" else "")
+            (if (ingreso.sobregiro) ". $OVERDRAFT_SPOKEN" else "") +
+            (if (ingreso.traspaso) ". ${DetalleBucketMessages.TRANSFER_SPOKEN}" else "")
     }
 }

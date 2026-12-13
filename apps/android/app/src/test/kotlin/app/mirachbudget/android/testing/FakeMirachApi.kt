@@ -30,6 +30,7 @@ import app.mirachbudget.android.core.networking.NuevaCategoria
 import app.mirachbudget.android.core.networking.NuevoMovimientoManual
 import app.mirachbudget.android.core.networking.Periodo
 import app.mirachbudget.android.core.networking.ResumenMes
+import app.mirachbudget.android.core.networking.TraspasosSugeridos
 import app.mirachbudget.android.core.networking.VersionInfo
 import app.mirachbudget.android.core.session.Session
 
@@ -77,6 +78,10 @@ class FakeMirachApi : MirachApi {
     var onRegistrarMovimientoManual: suspend (NuevoMovimientoManual) -> Unit = {}
     var onEliminarMovimientoManual: suspend (String) -> Unit = {}
     var onIgnorarMovimiento: suspend (String, Boolean) -> Boolean = { _, ignorado -> ignorado }
+    var onTraspasosSugeridos: suspend (Periodo?) -> TraspasosSugeridos = { error("traspasosSugeridos() not scripted") }
+    var onConfirmarTraspaso: suspend (String, String) -> String = { _, _ -> error("confirmarTraspaso() not scripted") }
+    var onDeshacerTraspaso: suspend (String) -> Unit = {}
+    var onDescartarTraspaso: suspend (String, String) -> Unit = { _, _ -> }
     var onParecidos: suspend (String, String, Periodo) -> Parecidos = { _, _, _ -> error("parecidos() not scripted") }
     var onActualizarCategoria: suspend (String, CategoriaCambios) -> CategoriaCatalogo =
         { _, _ -> error("actualizarCategoria() not scripted") }
@@ -130,6 +135,11 @@ class FakeMirachApi : MirachApi {
     val registrarManualCalls = mutableListOf<NuevoMovimientoManual>()
     val eliminarManualCalls = mutableListOf<String>()
     val ignorarCalls = mutableListOf<Pair<String, Boolean>>()
+    val traspasosSugeridosCalls = mutableListOf<Periodo?>()
+    /** One entry per call: charge id and credit id, as sent. */
+    val confirmarTraspasoCalls = mutableListOf<Pair<String, String>>()
+    val deshacerTraspasoCalls = mutableListOf<String>()
+    val descartarTraspasoCalls = mutableListOf<Pair<String, String>>()
     val parecidosCalls = mutableListOf<Triple<String, String, Periodo>>()
     val actualizarCategoriaCalls = mutableListOf<Pair<String, CategoriaCambios>>()
     val eliminarCategoriaCalls = mutableListOf<String>()
@@ -317,6 +327,26 @@ class FakeMirachApi : MirachApi {
     override suspend fun ignorarMovimiento(transaccionId: String, ignorado: Boolean): Boolean {
         ignorarCalls += transaccionId to ignorado
         return onIgnorarMovimiento(transaccionId, ignorado)
+    }
+
+    override suspend fun traspasosSugeridos(periodo: Periodo?): TraspasosSugeridos {
+        traspasosSugeridosCalls += periodo
+        return onTraspasosSugeridos(periodo)
+    }
+
+    override suspend fun confirmarTraspaso(cargoId: String, abonoId: String): String {
+        confirmarTraspasoCalls += cargoId to abonoId
+        return onConfirmarTraspaso(cargoId, abonoId)
+    }
+
+    override suspend fun deshacerTraspaso(id: String) {
+        deshacerTraspasoCalls += id
+        onDeshacerTraspaso(id)
+    }
+
+    override suspend fun descartarTraspaso(cargoId: String, abonoId: String) {
+        descartarTraspasoCalls += cargoId to abonoId
+        onDescartarTraspaso(cargoId, abonoId)
     }
 
     override suspend fun parecidos(transaccionId: String, categoriaId: String, periodo: Periodo): Parecidos {
