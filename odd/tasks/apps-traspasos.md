@@ -1,0 +1,40 @@
+# Apps: confirm own transfers and show refunds (#373)
+
+App side of rules 4 and 5 (API in #142 / PR #371): screen 25 to confirm or discard suggested own-account transfers, the «Traspaso» mark on rows, and refunds as negative amounts in the bucket detail. Thin clients: they only show what the API returns.
+Branch `feat/apps-traspasos`. Delivery: `ask-on-risk`. Runners: iOS `MirachTests` (xcodebuild), Android `./gradlew testDebugUnitTest`.
+
+## Specs
+
+- **S1** Issue #373, verbatim: "Pantalla 25 «Confirmar traspaso propio» en iOS y Android: lista las sugerencias del mes con cargo, abono, cuentas y fecha; permite confirmar o descartar cada par, con aviso y «Deshacer» (que llama a `DELETE /api/traspasos/{id}`)."
+- **S2** Issue #373, verbatim: "Punto de entrada a la pantalla 25 desde Subir cartola y Movimientos cuando hay sugerencias."
+- **S3** Issue #373, verbatim: "Marca «Traspaso» en la fila de los movimientos confirmados, con el monto atenuado y el texto para VoiceOver y TalkBack («traspaso entre tus cuentas, no cuenta en los totales»)."
+- **S4** Issue #373, verbatim: "Mostrar la devolución en el detalle de bloque: monto negativo en la fila y subtotal de categoría que puede ser negativo."
+- **S5** Issue #373, verbatim: "Catálogo de pantallas actualizado (`docs/catalogo/flujos/subir-cartola.md`, brecha 14 en `docs/catalogo/README.md`)."
+- **S6** API already in production (contract `apps/api/openapi.json`, generated clients already include it):
+  - `GET /api/traspasos/sugeridos?periodo=YYYY-MM` (optional; absent = latest month) → `{periodo, sugerencias: [{cargo, abono}]}`, each side `{id, fecha (ISO UTC), descripcion, monto (decimal string), origen (bank name or 'Manual')}`. `403 PLAN_PLUS_REQUERIDO` for a month the free plan does not see.
+  - `POST /api/traspasos` `{cargoId, abonoId}` → `201 {id}`; `400` criteria fail, `404` a row is not the user's, `409` a row is already in a transfer.
+  - `DELETE /api/traspasos/{id}` → `204`; `404`.
+  - `POST /api/traspasos/descartados` `{cargoId, abonoId}` → `204`, idempotent and permanent (no undo endpoint); `404`.
+  - `traspaso: boolean` on rows of `BucketDetalleMesResponse` (grupos[].transacciones[]), `IngresosMesResponse` and `MovimientosMesResponse`. `BucketDetalleMesResponse` `grupos[].subtotal` and row `monto` can be negative (rule 5).
+- **S7** Parent design (assumptions, not user strings; adjust only with a logged reason):
+  - Screen 25 title «Confirmar traspaso propio»; intro «Estos movimientos parecen un traspaso entre tus cuentas. Si lo confirmas, no cuentan como ingreso ni gasto.» Each card: amount, «Sale de {origen}» with the charge's description and date, «Llega a {origen}» with the credit's description and date. Actions «Confirmar» and «No es traspaso». Empty state «No hay traspasos por confirmar este mes.»
+  - After confirm: the pair leaves the list; notice «Traspaso confirmado» with «Deshacer» (DELETE with the returned id; on success the pair is read again from the API). After discard: the pair leaves the list; notice «No volveremos a sugerir este par.» without «Deshacer» (the API has no undo for it).
+  - Errors on confirm/discard/undo: `409` → «Uno de estos movimientos ya está en otro traspaso.»; `404` → «Ese movimiento ya no existe.»; `400` → «Estos movimientos ya no forman un traspaso.» (those three reload the list); network → «No pudimos guardar el cambio. Revisa tu conexión e inténtalo de nuevo.»; other → «No pudimos guardar el cambio. Inténtalo de nuevo.»; `401` uses the existing session-expiry relay. Load errors reuse the screen's existing load-error pattern.
+  - Entry points: Movimientos shows «Revisar {n} traspaso(s) posible(s)» for the shown month when the suggestions call returns at least one; after a successful import, Subir cartola shows the same entry for the imported month (or the latest month when the import result has none). The entry is hidden when the call fails or returns none; it never blocks the screen. Returning from screen 25 reloads the host screen's data (the app never recomputes totals).
+  - «Traspaso» mark: on every row carrying `traspaso: true` that the app shows (bucket detail, income detail, Movimientos), same pattern as «Sobregiro»/«Ignorado»: visible text «Traspaso» (color never goes alone), muted amount, accessibility label adds «traspaso entre tus cuentas, no cuenta en los totales».
+  - Refund: a refund shows with the opposite sign of spending on the same screen, using the formatter that screen already uses: in Movimientos (`Format.money`, spending without sign) a negative `monto` shows «-$5.000»; in the bucket detail (`Format.expense`, spending shown as «-$4.500») it shows «+$5.000». A negative category subtotal follows the same rule. Amounts parse as signed integers (never `Double`). (Rewritten by L4.)
+- **S8** Tests: mapper/decoding, presentation and view model tests in both apps for S1-S4 and S7. Docs: `docs/catalogo/flujos/subir-cartola.md`, `docs/catalogo/flujos/inicio-y-movimientos.md` and brecha 14 in `docs/catalogo/README.md` (parent); each app README where it describes these screens (its writer).
+
+## Tasks
+
+- [x] T1 iOS: S1-S4, S6-S8 — delegated writer (Writer trigger (a): parallel with T2, disjoint surface `apps/ios/`) — commit: feat(ios) in `git log`
+- [x] T2 Android: S1-S4, S6-S8 — delegated writer (Writer trigger (a): parallel with T1, disjoint surface `apps/android/`) — commit: feat(android) in `git log`
+- [ ] T3 Catalog docs (S5), seam check, PR — inline — commit: docs(catalogo) in `git log`; PR pending the user's yes
+
+## Log
+
+- L1 (2026-12-13, user): "si", to "¿Arrancamos con el #373?".
+- L2 (2026-12-13) Contract read: suggestions, confirm, undo and discard endpoints exist; `traspaso` is on the bucket-month detail, income and month-movement rows; bucket-month subtotal and row `monto` are signed. Discard has no undo endpoint, so its notice has no «Deshacer» (S7). Risk: none expected (client screens over an existing contract; no stored data, auth or contract change).
+- L3 (2026-12-13) T2 Android done (writer): new `features/traspasos/` (view model, entry view model, messages, screen), `Traspasos*` networking, `traspaso` on bucket and income rows, entry in Movimientos and Subir cartola, wiring in `RootRoute.kt` (path added to the surface by the parent: same objective, no other writer on it). RED: 219 compile errors such as `Unresolved reference 'traspasosSugeridos'`; mutation: removing `onChanged()` from confirm turned 2 tests red. Checks: `testDebugUnitTest` and `assembleDebug lint` successful. Subir cartola asks for the latest month (`periodo = null`): the import result carries no month.
+- L4 (2026-12-13) T1 iOS done (writer): new `Features/Traspasos/`, `Traspasos*` models and mapper, adapter methods at the end of `MirachAPI.swift`, marks in DetalleBucket, Movimientos and Ingresos, entry in Movimientos and the Subir cartola success screen (`AgregarRoute.traspasos`). Implementation came before the tests, so RED was shown by mutation: 8 behaviors broken at once, 8 named tests red (e.g. `confirmingNamesTheAnswersTheCatalogKnows`: expected `.alreadyInTransfer`, got `.criteriaNotMet`). A 403 `PLAN_PLUS_REQUERIDO` on load shows the existing Plus note. No UI test for screen 25 (the UI stub answers 501 for the new calls, so the entry stays hidden there). Both writers kept the bucket detail's `Format.expense`, where spending already shows «-$4.500»: a refund as «-$5.000» would read as spending, so it shows «+$5.000» there and «-$5.000» in Movimientos. S7 refund line rewritten to that rule (a parent assumption, not a user string; S4 holds: the sign is the opposite of spending in each screen).
+- L5 (2026-12-13) T3: catalog updated (brecha 14 closed, screen 25 section in `subir-cartola.md`, marks and refunds in `inicio-y-movimientos.md`). Seam check, once: Android `testDebugUnitTest` successful; iOS `MirachTests` 1184 tests in 90 suites passed. RDD is off (global). Risk: none (client screens over an existing contract; the `MirachApi`/`MirachAPI` protocols are internal to each app). Size vs main: iOS ~1.77k, Android ~1.32k authored lines, mostly tests; delivery strategy asked when publishing.
