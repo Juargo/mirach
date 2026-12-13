@@ -65,7 +65,8 @@ struct ReviewView: View {
                         errors: viewModel.categoryFormErrors,
                         isCreating: viewModel.isCreatingCategory,
                         onAppear: { viewModel.resetCategoryForm() },
-                        onCreate: { new in Task { await viewModel.createCategory(new, forRow: row.rowIndex) } }
+                        onCreate: { new in Task { await viewModel.createCategory(new, forRow: row.rowIndex) } },
+                        offersIcon: true
                     )
                 }
             )
