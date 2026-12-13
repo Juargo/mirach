@@ -43,12 +43,12 @@ export const CATEGORIA_TEMPLATE = [
     bucket: Bucket.Necesidades,
     icono: 'shopping-cart',
   },
-  { nombre: 'Combustible', bucket: Bucket.Necesidades, icono: 'fuel' },
+  { nombre: 'Combustible', bucket: Bucket.Necesidades, icono: 'car' },
   { nombre: 'Farmacia', bucket: Bucket.Necesidades, icono: 'pill' },
   { nombre: 'Salud', bucket: Bucket.Necesidades, icono: 'heart-pulse' },
   { nombre: 'Transporte', bucket: Bucket.Necesidades, icono: 'bus' },
   { nombre: 'Streaming', bucket: Bucket.Deseos, icono: 'tv' },
-  { nombre: 'Delivery', bucket: Bucket.Deseos, icono: 'bike' },
+  { nombre: 'Delivery', bucket: Bucket.Deseos, icono: 'package' },
   { nombre: 'Ahorro', bucket: Bucket.Ahorro, icono: 'piggy-bank' },
   {
     nombre: 'Deuda',
@@ -60,7 +60,7 @@ export const CATEGORIA_TEMPLATE = [
   {
     nombre: 'Internet y telefonía',
     bucket: Bucket.Necesidades,
-    icono: 'wifi',
+    icono: 'smartphone',
   },
   // ── Step 2 of the classification plan (2026-11-06): measured on a real
   // statement, these three groups were the largest share left in
@@ -70,7 +70,7 @@ export const CATEGORIA_TEMPLATE = [
   // Transporte in Necesidades explicitly. Same name across buckets is
   // allowed (ADR-042).
   { nombre: 'Transporte', bucket: Bucket.Deseos, icono: 'car' },
-  { nombre: 'Seguros', bucket: Bucket.Necesidades, icono: 'shield' },
+  { nombre: 'Seguros', bucket: Bucket.Necesidades, icono: 'circle-help' },
   {
     nombre: 'Comisiones bancarias',
     bucket: Bucket.Necesidades,
