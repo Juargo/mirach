@@ -36,6 +36,8 @@ Checklist de CI para el API: lint, `tsc`, tests unitarios, `env:example:check`, 
 | Santander | A2 | Comienza con `"Cuenta Corriente:"` + contiene `"0-000-"` |
 | BCI | A1 + A8 | `"Últimos Movimientos"` + `"Fecha Transacción"` |
 
+Un estado de cuenta de tarjeta de crédito en PDF se rechaza antes de probar los bancos (`estado-cuenta-tarjeta.ts`, IMP-02): título `ESTADO DE CUENTA ... DE TARJETA DE CRÉDITO` en un solo token de la página 1 (BCI lo escribe sin tilde) más `CUPO TOTAL`. Se verificó contra estados de cuenta reales de Banco de Chile, Santander y BCI (2026-12-12); BancoEstado e Itaú no se vieron. No hay detección en Excel: no hay ninguna muestra de un estado de cuenta en ese formato.
+
 ## Fixtures de prueba
 
 Los fixtures llevan sufijo `-test` y contienen datos anonimizados (los originales, con info sensible real, se eliminaron del repo).

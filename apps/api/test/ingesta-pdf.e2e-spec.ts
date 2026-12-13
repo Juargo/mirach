@@ -30,6 +30,7 @@ describe('IngestaController (e2e) — POST /api/ingestas/commit con .pdf', () =>
   const fixturesDir = join(__dirname, 'fixtures', 'pdf');
   const pdfFixture = join(fixturesDir, 'santander-cartola-test.pdf');
   const noBancoPdfFixture = join(fixturesDir, 'no-banco-test.pdf');
+  const tarjetaPdfFixture = join(fixturesDir, 'tarjeta-credito-test.pdf');
 
   const createdIngestaIds: string[] = [];
 
@@ -168,5 +169,26 @@ describe('IngestaController (e2e) — POST /api/ingestas/commit con .pdf', () =>
 
     expect(fallida).not.toBeNull();
     expect(fallida?.motivoFallo).toBeTruthy();
+  });
+
+  it('rejects a credit card statement with CARTOLA_TARJETA_NO_SOPORTADA and stores nothing (IMP-02)', async () => {
+    const nombreArchivo = `tarjeta-${RUN_ID}.pdf`;
+
+    const response = await request(app)
+      .post('/api/ingestas/commit')
+      .set('x-api-key', API_KEY)
+      .set('Cookie', sesion.cookie)
+      .attach('file', tarjetaPdfFixture, nombreArchivo)
+      .expect(400);
+
+    const guardada = await prisma.ingesta.findFirst({
+      where: { nombreArchivo },
+    });
+    // Track before any expect() so a failure never leaves an orphan row.
+    if (guardada) createdIngestaIds.push(guardada.id);
+
+    expect(response.body.code).toBe('CARTOLA_TARJETA_NO_SOPORTADA');
+    expect(response.body.message).toContain('tarjeta de crédito');
+    expect(guardada).toBeNull();
   });
 });

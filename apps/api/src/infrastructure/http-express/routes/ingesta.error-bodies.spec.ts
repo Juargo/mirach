@@ -7,6 +7,7 @@ import { errorMiddleware } from '../middleware/error.middleware';
 import { Result } from '../../../shared/result';
 import { BancoNoReconocidoError } from '../../../domain/errors/banco-no-reconocido.error';
 import { PdfSinTextoError } from '../../../domain/errors/pdf-sin-texto.error';
+import { CartolaTarjetaNoSoportadaError } from '../../../domain/errors/cartola-tarjeta-no-soportada.error';
 import {
   CODIGOS_INGESTA_400,
   ingestaCatalogoIncompletoResponseSchema,
@@ -131,6 +132,13 @@ describe.each(ENDPOINTS)(
         400,
         ingestaErrorResponseSchema,
         { code: 'BANCO_NO_RECONOCIDO' },
+      ],
+      [
+        'CARTOLA_TARJETA_NO_SOPORTADA',
+        falla(new CartolaTarjetaNoSoportadaError('c.pdf')),
+        400,
+        ingestaErrorResponseSchema,
+        { code: 'CARTOLA_TARJETA_NO_SOPORTADA' },
       ],
       [
         'a file validation error carries no code',
@@ -277,6 +285,7 @@ describe('upload error bodies — the 400 code enum', () => {
     expect([...CODIGOS_INGESTA_400].sort()).toEqual(
       [
         'BANCO_NO_RECONOCIDO',
+        'CARTOLA_TARJETA_NO_SOPORTADA',
         'PDF_ESCANEADO',
         'PDF_PASSWORD_INCORRECTA',
         'PDF_PROTEGIDO',

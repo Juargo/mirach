@@ -24,6 +24,7 @@ import { EstructuraInvalidaError } from '../../../domain/errors/estructura-inval
 import { NormalizacionInvalidaError } from '../../../domain/errors/normalizacion-invalida.error';
 import { PdfInvalidoError } from '../../../domain/errors/pdf-invalido.error';
 import { PdfSinTextoError } from '../../../domain/errors/pdf-sin-texto.error';
+import { CartolaTarjetaNoSoportadaError } from '../../../domain/errors/cartola-tarjeta-no-soportada.error';
 import { EstructuraPdfInvalidaError } from '../../../domain/errors/estructura-pdf-invalida.error';
 import { RangoFechasInvalidoError } from '../../../domain/errors/rango-fechas-invalido.error';
 import { SinMovimientosError } from '../../../domain/errors/sin-movimientos.error';
@@ -442,6 +443,14 @@ function aCommitHttpError(error: CommitIngestaError): {
       code: 'BANCO_NO_RECONOCIDO',
     };
   }
+  // IMP-02: a credit card statement is not read in v1 (screen 37).
+  if (error instanceof CartolaTarjetaNoSoportadaError) {
+    return {
+      status: 400,
+      message: error.message,
+      code: 'CARTOLA_TARJETA_NO_SOPORTADA',
+    };
+  }
   // Catálogo DISPONIBLE pero INCOMPLETO (#778 tramo 3/5) → 409, no 400: el
   // archivo del cliente está bien, lo que está mal es el ESTADO de la cuenta
   // (falta la categoría Desconocido del bucket por defecto) — y reintentar
@@ -526,6 +535,14 @@ function aHttpError(error: ProcessIngestaError | PlanPlusRequeridoError): {
       status: 400,
       message: error.message,
       code: 'BANCO_NO_RECONOCIDO',
+    };
+  }
+  // IMP-02: a credit card statement is not read in v1 (screen 37).
+  if (error instanceof CartolaTarjetaNoSoportadaError) {
+    return {
+      status: 400,
+      message: error.message,
+      code: 'CARTOLA_TARJETA_NO_SOPORTADA',
     };
   }
   // Catálogo DISPONIBLE pero INCOMPLETO (#778 tramo 3/5) → 409, no 400: mismo

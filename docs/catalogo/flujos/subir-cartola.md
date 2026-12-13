@@ -102,9 +102,12 @@ Ambos endpoints aceptan el campo multipart **`password`**, opcional; ausente o v
 
 ## Pendiente en el API
 
-- Brecha 13 (#176): rechazo de estados de cuenta de tarjeta (pantalla 37).
 - Brecha 14 (#142): confirmación de traspasos propios (pantalla 25).
 - Brecha 20 (#129): coincidencia sin tildes.
+
+## Pendiente en las apps
+
+- Pantalla 37 (#135): el API ya responde 400 `CARTOLA_TARJETA_NO_SOPORTADA` a un estado de cuenta de tarjeta de crédito en PDF, sin guardar nada (#176). Las apps todavía muestran el mensaje del servidor en la pantalla de error genérica.
 
 ## Notas por plataforma
 
