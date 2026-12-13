@@ -40,6 +40,8 @@ final class SubirCartolaViewModel {
         case scannedPDF
         /// 400 `BANCO_NO_RECONOCIDO` (screen 22): no retry, only another file.
         case bankNotRecognized
+        /// 400 `CARTOLA_TARJETA_NO_SOPORTADA` (IMP-02, screen 37): no retry, only another file.
+        case creditCardStatement
         /// The server's own message for a bad file, unknown bank or bad structure.
         case rejected(message: String)
         case temporarilyUnavailable
@@ -562,6 +564,7 @@ final class SubirCartolaViewModel {
         case IngestaError.noMovements: state = .errorPrevia(.noMovements)
         case IngestaError.scannedPDF: state = .errorPrevia(.scannedPDF)
         case IngestaError.bankNotRecognized: state = .errorPrevia(.bankNotRecognized)
+        case IngestaError.creditCardStatement: state = .errorPrevia(.creditCardStatement)
         case IngestaError.rejected(let message): state = .errorPrevia(.rejected(message: message))
         case IngestaError.catalogUnavailable: state = .errorPrevia(.temporarilyUnavailable)
         case IngestaError.catalogIncomplete: state = .errorPrevia(.accountProblem)
@@ -603,6 +606,7 @@ final class SubirCartolaViewModel {
             state = .inicial(message: Self.noMovementsMessage)
         case IngestaError.scannedPDF: rejectCommitWithoutRetry(.scannedPDF)
         case IngestaError.bankNotRecognized: rejectCommitWithoutRetry(.bankNotRecognized)
+        case IngestaError.creditCardStatement: rejectCommitWithoutRetry(.creditCardStatement)
         case IngestaError.fileUnreadable:
             clear()
             state = .inicial(message: Self.unreadableCopyMessage)

@@ -337,10 +337,11 @@ class SubirCartolaViewModelTest : SubirCartolaTestBase() {
     }
 
     @Test
-    fun `a scanned pdf or an unknown bank in the preview offers only choosing another file`() = runTest {
+    fun `a scanned pdf, an unknown bank or a card statement in the preview offers only choosing another file`() = runTest {
         val cases = listOf(
             IngestaException.ScannedPdf() to SCANNED_COPY,
             IngestaException.UnknownBank() to UNKNOWN_BANK_COPY,
+            IngestaException.CreditCardStatement() to CREDIT_CARD_COPY,
         )
         for ((error, copy) in cases) {
             api.onPreviewIngesta = { _, _ -> throw error }
@@ -362,10 +363,11 @@ class SubirCartolaViewModelTest : SubirCartolaTestBase() {
     }
 
     @Test
-    fun `a scanned pdf or an unknown bank in the commit ends without retry and deletes the copy`() = runTest {
+    fun `a scanned pdf, an unknown bank or a card statement in the commit ends without retry and deletes the copy`() = runTest {
         val cases = listOf(
             IngestaException.ScannedPdf() to SCANNED_COPY,
             IngestaException.UnknownBank() to UNKNOWN_BANK_COPY,
+            IngestaException.CreditCardStatement() to CREDIT_CARD_COPY,
         )
         for ((error, copy) in cases) {
             api.onCommitIngesta = { _, _, _ -> throw error }
@@ -665,3 +667,6 @@ private const val SCANNED_COPY =
         "Descarga la cartola desde la web o la app de tu banco y vuelve a subirla."
 private const val UNKNOWN_BANK_COPY =
     "No reconocimos el banco de esta cartola. Mirach lee cartolas de Banco de Chile, BancoEstado, BCI, Santander e Itaú."
+private const val CREDIT_CARD_COPY =
+    "Este archivo es un estado de cuenta de tarjeta de crédito. Mirach todavía no los lee: " +
+        "sube la cartola de tu cuenta corriente, cuenta vista o CuentaRUT."

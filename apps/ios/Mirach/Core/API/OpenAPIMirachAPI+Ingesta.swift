@@ -170,6 +170,7 @@ extension OpenAPIMirachAPI {
         case "SIN_MOVIMIENTOS": .noMovements
         case "PDF_ESCANEADO": .scannedPDF
         case "BANCO_NO_RECONOCIDO": .bankNotRecognized
+        case "CARTOLA_TARJETA_NO_SOPORTADA": .creditCardStatement
         default: .rejected(message: message.isEmpty ? genericRejection : message)
         }
     }
