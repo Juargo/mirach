@@ -12,6 +12,7 @@ import {
 import { BUCKET_IDS } from './bucket-ids';
 import { Bucket } from '../../domain/value-objects/bucket';
 import {
+  ICONOS_CATEGORIA,
   esIconoCategoria,
   type IconoCategoria,
 } from '../../domain/value-objects/icono-categoria';
@@ -36,12 +37,12 @@ describe('CATEGORIA_TEMPLATE', () => {
       bucket: Bucket.Necesidades,
       icono: 'shopping-cart',
     },
-    { nombre: 'Combustible', bucket: Bucket.Necesidades, icono: 'fuel' },
+    { nombre: 'Combustible', bucket: Bucket.Necesidades, icono: 'car' },
     { nombre: 'Farmacia', bucket: Bucket.Necesidades, icono: 'pill' },
     { nombre: 'Salud', bucket: Bucket.Necesidades, icono: 'heart-pulse' },
     { nombre: 'Transporte', bucket: Bucket.Necesidades, icono: 'bus' },
     { nombre: 'Streaming', bucket: Bucket.Deseos, icono: 'tv' },
-    { nombre: 'Delivery', bucket: Bucket.Deseos, icono: 'bike' },
+    { nombre: 'Delivery', bucket: Bucket.Deseos, icono: 'package' },
     { nombre: 'Ahorro', bucket: Bucket.Ahorro, icono: 'piggy-bank' },
     {
       nombre: 'Deuda',
@@ -53,12 +54,12 @@ describe('CATEGORIA_TEMPLATE', () => {
     {
       nombre: 'Internet y telefonía',
       bucket: Bucket.Necesidades,
-      icono: 'wifi',
+      icono: 'smartphone',
     },
     // Step 2 of the classification plan (2026-11-06).
     { nombre: 'Suscripciones', bucket: Bucket.Deseos, icono: 'smartphone' },
     { nombre: 'Transporte', bucket: Bucket.Deseos, icono: 'car' },
-    { nombre: 'Seguros', bucket: Bucket.Necesidades, icono: 'shield' },
+    { nombre: 'Seguros', bucket: Bucket.Necesidades, icono: 'circle-help' },
     {
       nombre: 'Comisiones bancarias',
       bucket: Bucket.Necesidades,
@@ -108,6 +109,12 @@ describe('CATEGORIA_TEMPLATE', () => {
   it('cada icono de la plantilla pertenece a la allowlist curada (CATICO-01)', () => {
     for (const entry of CATEGORIA_TEMPLATE) {
       expect(esIconoCategoria(entry.icono)).toBe(true);
+    }
+  });
+
+  it('uses only offered icons, never a value CLA-11 dropped (issue #159)', () => {
+    for (const entry of CATEGORIA_TEMPLATE) {
+      expect(ICONOS_CATEGORIA).toContain(entry.icono);
     }
   });
 });

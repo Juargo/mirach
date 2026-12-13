@@ -31,8 +31,8 @@ struct CategoriasPresentationTests {
     }
 
     @Test func theIconListKeepsTheCatalogsOrderAndHasNoRepeats() {
-        #expect(CategoryIcon.options.count == 25)
-        #expect(Set(CategoryIcon.allowedValues).count == 25)
+        #expect(CategoryIcon.options.count == 24)
+        #expect(Set(CategoryIcon.allowedValues).count == 24)
         #expect(CategoryIcon.allowedValues.first == "shopping-cart")
         #expect(CategoryIcon.allowedValues.last == "circle-help")
     }

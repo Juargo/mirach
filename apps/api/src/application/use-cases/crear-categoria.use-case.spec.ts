@@ -179,6 +179,27 @@ describe('CrearCategoriaUseCase', () => {
     });
   });
 
+  it('a value CLA-11 dropped is still saved: published app versions offer it (#159)', async () => {
+    const repo = makeRepo();
+    const patronRepo = makePatronRepo();
+    const useCase = new CrearCategoriaUseCase(repo, patronRepo);
+
+    const result = await useCase.execute({
+      userId: 'user-1',
+      nombre: 'Bencina',
+      bucket: 'Necesidades',
+      icono: 'fuel',
+    });
+
+    expect(result.isOk()).toBe(true);
+    expect(repo.crearConPatrones).toHaveBeenCalledWith('user-1', {
+      nombre: 'Bencina',
+      bucket: 'Necesidades',
+      icono: 'fuel',
+      patrones: [],
+    });
+  });
+
   it('icono omitido persiste null (CATICO-02)', async () => {
     const repo = makeRepo();
     const patronRepo = makePatronRepo();

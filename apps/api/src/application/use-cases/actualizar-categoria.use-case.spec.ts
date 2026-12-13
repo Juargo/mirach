@@ -342,6 +342,23 @@ describe('ActualizarCategoriaUseCase', () => {
     });
   });
 
+  it('a value CLA-11 dropped still SETS the icon: published app versions offer it (#159)', async () => {
+    const repo = makeRepo();
+    const useCase = new ActualizarCategoriaUseCase(repo);
+
+    const result = await useCase.execute({
+      userId: 'user-1',
+      id: 'cat-1',
+      icono: 'gamepad-2',
+    });
+
+    expect(result.isOk()).toBe(true);
+    expect(repo.actualizar).toHaveBeenCalledWith('user-1', 'cat-1', {
+      nombreEfectivo: 'Delivery',
+      icono: 'gamepad-2',
+    });
+  });
+
   it('icono: null LIMPIA un icono previamente seteado (patch.icono: null)', async () => {
     const repo = makeRepo();
     const useCase = new ActualizarCategoriaUseCase(repo);

@@ -56,7 +56,7 @@ Reglas de contrato:
 
 ### Íconos
 
-El campo `icono` acepta solo la allowlist de `apps/api/src/domain/value-objects/icono-categoria.ts` (cualquier otro valor responde 400 `ICONO_INVALIDO`): `shopping-cart`, `fuel`, `pill`, `heart-pulse`, `bus`, `house`, `zap`, `wifi`, `smartphone`, `graduation-cap`, `shield`, `car`, `paw-print`, `tv`, `bike`, `utensils`, `shirt`, `plane`, `gamepad-2`, `gift`, `dumbbell`, `piggy-bank`, `trending-up`, `credit-card`, `circle-help`. Un `icono` desconocido o `null` se muestra con un símbolo genérico, sin error. Esta lista no coincide con el set de 24 íconos de CLA-11 (brecha 23).
+El campo `icono` acepta la allowlist de `apps/api/src/domain/value-objects/icono-categoria.ts` (cualquier otro valor responde 400 `ICONO_INVALIDO`). El selector ofrece los 24 íconos de CLA-11, en este orden: `shopping-cart`, `car`, `bus`, `pill`, `heart-pulse`, `house`, `zap`, `credit-card`, `shopping-bag`, `package`, `tv`, `coffee`, `utensils`, `piggy-bank`, `trending-up`, `paw-print`, `book`, `shirt`, `plane`, `gift`, `smartphone`, `dumbbell`, `arrow-left-right` y `circle-help`. Los seis valores que CLA-11 retiró (`fuel`, `wifi`, `graduation-cap`, `shield`, `bike` y `gamepad-2`) ya no se ofrecen, pero el API los sigue aceptando porque el selector de iOS 0.3.0 los ofrece, y las apps los siguen dibujando en las categorías que ya los tienen (#159). Un `icono` desconocido o `null` se muestra con un símbolo genérico, sin error.
 
 ## Estados
 
@@ -76,7 +76,6 @@ El campo `icono` acepta solo la allowlist de `apps/api/src/domain/value-objects/
 ## Pendiente en el API
 
 - Brecha 20 (#129, #130): coincidencia sin tildes y desempate por largo; la app deja de ofrecer los otros tipos.
-- Brecha 23 (#159): allowlist de íconos distinta del set de CLA-11.
 
 ## Notas por plataforma
 
