@@ -27,6 +27,7 @@ import app.mirachbudget.android.core.api.generated.models.PerfilPresupuestoMetas
 import app.mirachbudget.android.core.api.generated.models.PerfilPresupuestoPersonalizado
 import app.mirachbudget.android.core.api.generated.models.PerfilPresupuestoPredefinido
 import app.mirachbudget.android.core.api.generated.models.PerfilPresupuestoResponse
+import app.mirachbudget.android.core.api.generated.models.TraspasoParRequest
 import app.mirachbudget.android.core.api.generated.models.TransaccionesIgnoradoRequest
 import app.mirachbudget.android.core.session.Session
 import java.io.IOException
@@ -372,6 +373,44 @@ class GeneratedMirachApi(
         // 400 means a bucket or month the app built itself is wrong: a bug, not a user error.
         if (response.code() == 401) throw rejection(response, sentToken)
         return BucketDetalleMapper.detalle(response.bodyOrThrow("GET /api/buckets/{bucket}/detalle"))
+    }
+
+    override suspend fun traspasosSugeridos(periodo: Periodo?): TraspasosSugeridos {
+        val sentToken = tokenProvider.token()
+        val response = api.apiTraspasosSugeridosGet(periodo?.apiValue)
+        if (response.code() == 401) throw rejection(response, sentToken)
+        return TraspasosMapper.map(response.bodyOrThrow("GET /api/traspasos/sugeridos"))
+    }
+
+    override suspend fun confirmarTraspaso(cargoId: String, abonoId: String): String {
+        val sentToken = tokenProvider.token()
+        val response = api.apiTraspasosPost(TraspasoParRequest(abonoId = abonoId, cargoId = cargoId))
+        throwTraspasoRefusal(response, sentToken)
+        return response.bodyOrThrow("POST /api/traspasos").id
+    }
+
+    override suspend fun deshacerTraspaso(id: String) {
+        val sentToken = tokenProvider.token()
+        val response = api.apiTraspasosIdDelete(id)
+        throwTraspasoRefusal(response, sentToken)
+        if (!response.isSuccessful) throw ApiException(response.code())
+    }
+
+    override suspend fun descartarTraspaso(cargoId: String, abonoId: String) {
+        val sentToken = tokenProvider.token()
+        val response = api.apiTraspasosDescartadosPost(TraspasoParRequest(abonoId = abonoId, cargoId = cargoId))
+        throwTraspasoRefusal(response, sentToken)
+        if (!response.isSuccessful) throw ApiException(response.code())
+    }
+
+    /** The statuses the transfer endpoints name; anything else is the caller's [ApiException]. */
+    private fun throwTraspasoRefusal(response: Response<*>, sentToken: String?) {
+        when (response.code()) {
+            400 -> throw TraspasoException.NoLongerValid()
+            401 -> throw rejection(response, sentToken)
+            404 -> throw TraspasoException.NotFound()
+            409 -> throw TraspasoException.AlreadyConfirmed()
+        }
     }
 
     override suspend fun ingresosMes(periodo: Periodo): IngresosMes {

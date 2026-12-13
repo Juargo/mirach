@@ -177,6 +177,28 @@ interface MirachApi {
      */
     suspend fun ingresosMes(periodo: Periodo): IngresosMes
 
+    /**
+     * `GET /api/traspasos/sugeridos` (rule 4): the pairs of movements that look like a transfer between the
+     * user's own accounts. A `null` [periodo] lets the API pick the latest month; the answer names it.
+     * Throws [SessionExpiredException] on 401 and [ApiException] otherwise (403 for a month the plan does not see).
+     */
+    suspend fun traspasosSugeridos(periodo: Periodo?): TraspasosSugeridos
+
+    /**
+     * `POST /api/traspasos`: confirms the pair as one transfer and returns the transfer's id (for [deshacerTraspaso]).
+     * Throws [TraspasoException] for 400, 404 and 409, and [SessionExpiredException] on 401.
+     */
+    suspend fun confirmarTraspaso(cargoId: String, abonoId: String): String
+
+    /** `DELETE /api/traspasos/{id}`. Throws [TraspasoException.NotFound] on 404 and [SessionExpiredException] on 401. */
+    suspend fun deshacerTraspaso(id: String)
+
+    /**
+     * `POST /api/traspasos/descartados`: the pair is never suggested again (idempotent; the API has no undo).
+     * Throws [TraspasoException.NotFound] on 404 and [SessionExpiredException] on 401.
+     */
+    suspend fun descartarTraspaso(cargoId: String, abonoId: String)
+
     /** `GET /api/buckets/{bucket}/detalle?periodo`: the bucket's month, grouped by category. */
     suspend fun bucketDetalle(bucket: Bucket, periodo: Periodo): BucketDetalle
 

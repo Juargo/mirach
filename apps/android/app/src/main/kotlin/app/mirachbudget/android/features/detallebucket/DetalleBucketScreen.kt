@@ -425,7 +425,7 @@ private fun MovementRow(movement: MovimientoBucket, isMoving: Boolean, isEnabled
                     Format.expense(movement.monto),
                     style = MirachTextStyles.cuerpoDestacado.mirachFigures(),
                     maxLines = 1,
-                    color = if (movement.ignorado) colors.base.mutedForeground else colors.feedback.expenseText,
+                    color = if (movement.outsideTotals) colors.base.mutedForeground else colors.feedback.expenseText,
                 )
             }
             if (isLargeText()) {
@@ -439,6 +439,7 @@ private fun MovementRow(movement: MovimientoBucket, isMoving: Boolean, isEnabled
             }
             // Color never goes alone: the muted amount comes with this word.
             if (movement.ignorado) Text(DetalleBucketMessages.IGNORED_MARK, style = MirachTextStyles.etiqueta, color = colors.base.mutedForeground)
+            if (movement.traspaso) Text(DetalleBucketMessages.TRANSFER_MARK, style = MirachTextStyles.etiqueta, color = colors.base.mutedForeground)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(DetalleBucketMessages.rowSubtitle(movement), style = MirachTextStyles.etiqueta, color = colors.base.mutedForeground, modifier = Modifier.weight(1f))
                 if (isMoving) {
