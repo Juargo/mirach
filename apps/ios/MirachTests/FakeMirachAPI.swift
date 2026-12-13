@@ -38,6 +38,11 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
         let ignorado: Bool
     }
 
+    struct TraspasoParCall: Equatable {
+        let cargoId: String
+        let abonoId: String
+    }
+
     struct ParecidosCall: Equatable {
         let transaccionId: String
         let categoriaId: String
@@ -140,6 +145,17 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
     private var _reclasificarCalls: [ReclasificarCall] = []
     private var _reclasificarGate: Gate?
     private var ignorarResults: [Result<Bool, any Error>] = []
+    private var traspasosResults: [Result<TraspasosSugeridos, any Error>] = [
+        .success(TraspasosSugeridos(periodo: Periodo("2026-09")!, sugerencias: []))
+    ]
+    private var _traspasosCalls: [Periodo?] = []
+    private var confirmarTraspasoResults: [Result<String, any Error>] = []
+    private var deshacerTraspasoResults: [Result<Void, any Error>] = []
+    private var descartarTraspasoResults: [Result<Void, any Error>] = []
+    private var _confirmarTraspasoCalls: [TraspasoParCall] = []
+    private var _deshacerTraspasoCalls: [String] = []
+    private var _descartarTraspasoCalls: [TraspasoParCall] = []
+    private var _traspasoGate: Gate?
     private var registrarResults: [Result<String, any Error>] = []
     private var _registrarCalls: [MovimientoManualNuevo] = []
     private var _registrarGate: Gate?
@@ -804,6 +820,80 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
             _eliminarMovimientoCalls.append(id)
             guard !eliminarMovimientoResults.isEmpty else { return .success(()) }
             return eliminarMovimientoResults.count > 1 ? eliminarMovimientoResults.removeFirst() : eliminarMovimientoResults[0]
+        }
+        await gate?.wait()
+        try result.get()
+    }
+
+    // MARK: own-account transfers (rule 4)
+
+    /// Answers for the next `traspasosSugeridos` calls, in order; the last one repeats. No pairs by default.
+    func setTraspasosResults(_ results: [Result<TraspasosSugeridos, any Error>]) {
+        lock.withLock { traspasosResults = results }
+    }
+
+    /// The month each `traspasosSugeridos` call asked for (`nil`: the latest).
+    var traspasosCalls: [Periodo?] { lock.withLock { _traspasosCalls } }
+
+    func traspasosSugeridos(periodo: Periodo?) async throws -> TraspasosSugeridos {
+        let result = lock.withLock { () -> Result<TraspasosSugeridos, any Error> in
+            _traspasosCalls.append(periodo)
+            return traspasosResults.count > 1 ? traspasosResults.removeFirst() : traspasosResults[0]
+        }
+        return try result.get()
+    }
+
+    /// Answers for the next `confirmarTraspaso` calls, in order; the last one repeats. Answers «tr-1» by default.
+    func setConfirmarTraspasoResults(_ results: [Result<String, any Error>]) {
+        lock.withLock { confirmarTraspasoResults = results }
+    }
+
+    func setDeshacerTraspasoResults(_ results: [Result<Void, any Error>]) {
+        lock.withLock { deshacerTraspasoResults = results }
+    }
+
+    func setDescartarTraspasoResults(_ results: [Result<Void, any Error>]) {
+        lock.withLock { descartarTraspasoResults = results }
+    }
+
+    var confirmarTraspasoCalls: [TraspasoParCall] { lock.withLock { _confirmarTraspasoCalls } }
+    var deshacerTraspasoCalls: [String] { lock.withLock { _deshacerTraspasoCalls } }
+    var descartarTraspasoCalls: [TraspasoParCall] { lock.withLock { _descartarTraspasoCalls } }
+
+    /// When set, every transfer write waits at the gate before answering.
+    var traspasoGate: Gate? {
+        get { lock.withLock { _traspasoGate } }
+        set { lock.withLock { _traspasoGate = newValue } }
+    }
+
+    func confirmarTraspaso(cargoId: String, abonoId: String) async throws -> String {
+        let gate = lock.withLock { _traspasoGate }
+        let result = lock.withLock { () -> Result<String, any Error> in
+            _confirmarTraspasoCalls.append(TraspasoParCall(cargoId: cargoId, abonoId: abonoId))
+            guard !confirmarTraspasoResults.isEmpty else { return .success("tr-1") }
+            return confirmarTraspasoResults.count > 1 ? confirmarTraspasoResults.removeFirst() : confirmarTraspasoResults[0]
+        }
+        await gate?.wait()
+        return try result.get()
+    }
+
+    func deshacerTraspaso(id: String) async throws {
+        let gate = lock.withLock { _traspasoGate }
+        let result = lock.withLock { () -> Result<Void, any Error> in
+            _deshacerTraspasoCalls.append(id)
+            guard !deshacerTraspasoResults.isEmpty else { return .success(()) }
+            return deshacerTraspasoResults.count > 1 ? deshacerTraspasoResults.removeFirst() : deshacerTraspasoResults[0]
+        }
+        await gate?.wait()
+        try result.get()
+    }
+
+    func descartarTraspaso(cargoId: String, abonoId: String) async throws {
+        let gate = lock.withLock { _traspasoGate }
+        let result = lock.withLock { () -> Result<Void, any Error> in
+            _descartarTraspasoCalls.append(TraspasoParCall(cargoId: cargoId, abonoId: abonoId))
+            guard !descartarTraspasoResults.isEmpty else { return .success(()) }
+            return descartarTraspasoResults.count > 1 ? descartarTraspasoResults.removeFirst() : descartarTraspasoResults[0]
         }
         await gate?.wait()
         try result.get()

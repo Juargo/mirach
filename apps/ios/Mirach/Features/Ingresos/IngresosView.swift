@@ -264,7 +264,7 @@ private struct IngresoRow: View {
             .mirachFigures()
             .lineLimit(1)
             .minimumScaleFactor(0.6)
-            // An ignored income or an overdraft credit counts in no total: its amount is muted (its mark says why).
+            // An ignored income, an overdraft credit or a transfer counts in no total: its amount is muted (its mark says why).
             .foregroundStyle(ingreso.outsideTotals ? Color.Mirach.Base.mutedForeground : Color.Mirach.Ingreso.text)
     }
 
@@ -282,6 +282,11 @@ private struct IngresoRow: View {
                 Text(IngresosPresentation.overdraftMark)
                     .fixedSize()
                     .accessibilityIdentifier("ingresos.overdraft.\(ingreso.id)")
+            }
+            if ingreso.traspaso {
+                Text(DetalleBucketPresentation.traspasoMark)
+                    .fixedSize()
+                    .accessibilityIdentifier("ingresos.traspaso.\(ingreso.id)")
             }
         }
         .mirachText(.etiqueta)

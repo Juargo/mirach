@@ -153,6 +153,18 @@ protocol MirachAPI: Sendable {
     /// `DELETE /api/movimientos/{id}` (MOV-09): removes a movement typed by hand. Throws
     /// `ReclasificarError.movementNotFound` for the 404 (it no longer exists, or it is not manual).
     func eliminarMovimiento(id: String) async throws
+    /// `GET /api/traspasos/sugeridos` (rule 4): the pairs of the month that look like a transfer
+    /// between the person's own accounts. `nil` lets the API resolve the latest month. Throws
+    /// `APIError.plusRequired` for a month the free plan does not see.
+    func traspasosSugeridos(periodo: Periodo?) async throws -> TraspasosSugeridos
+    /// `POST /api/traspasos` `{cargoId, abonoId}`: confirms the pair and answers the id of the
+    /// transfer (what «Deshacer» deletes). Throws `TraspasoError` for the 400, 404 and 409.
+    func confirmarTraspaso(cargoId: String, abonoId: String) async throws -> String
+    /// `DELETE /api/traspasos/{id}`: undoes a confirmed transfer. Throws `TraspasoError.movementNotFound`.
+    func deshacerTraspaso(id: String) async throws
+    /// `POST /api/traspasos/descartados` `{cargoId, abonoId}`: the pair is never suggested again.
+    /// Idempotent and permanent: there is no endpoint to undo it. Throws `TraspasoError`.
+    func descartarTraspaso(cargoId: String, abonoId: String) async throws
 }
 
 /// Fallbacks for conformers that only fake the API (the UI-test stub): the plain calls keep
@@ -245,6 +257,22 @@ extension MirachAPI {
     }
 
     func eliminarMovimiento(id: String) async throws {
+        throw APIError.badStatus(501)
+    }
+
+    func traspasosSugeridos(periodo: Periodo?) async throws -> TraspasosSugeridos {
+        throw APIError.badStatus(501)
+    }
+
+    func confirmarTraspaso(cargoId: String, abonoId: String) async throws -> String {
+        throw APIError.badStatus(501)
+    }
+
+    func deshacerTraspaso(id: String) async throws {
+        throw APIError.badStatus(501)
+    }
+
+    func descartarTraspaso(cargoId: String, abonoId: String) async throws {
         throw APIError.badStatus(501)
     }
 }
@@ -610,5 +638,96 @@ struct OpenAPIMirachAPI: MirachAPI {
         throw DecodingError.dataCorrupted(
             .init(codingPath: [], debugDescription: "expiresAt is not an ISO 8601 date")
         )
+    }
+}
+
+/// Own-account transfers (rule 4). Declared here, with the other adapters of the protocol.
+extension OpenAPIMirachAPI {
+    func traspasosSugeridos(periodo: Periodo?) async throws -> TraspasosSugeridos {
+        let sentToken = currentToken()
+        do {
+            switch try await client.get_sol_api_sol_traspasos_sol_sugeridos(query: .init(periodo: periodo?.apiValue)) {
+            case .ok(let ok):
+                return try TraspasosMapper.map(try ok.body.json)
+            case .badRequest:
+                // The app only sends periods it built itself: a bug, not a user error.
+                throw APIError.badStatus(400)
+            case .unauthorized(let unauthorized):
+                throw rejection(code: try unauthorized.body.json.code, sentToken: sentToken)
+            case .forbidden(let forbidden):
+                // A month outside the free plan window (S14): the screens offer the plans.
+                throw APIError.plusRequired(message: try forbidden.body.json.message)
+            case .undocumented(let statusCode, _):
+                throw APIError.badStatus(statusCode)
+            }
+        } catch let error as ClientError {
+            throw error.underlyingError
+        }
+    }
+
+    func confirmarTraspaso(cargoId: String, abonoId: String) async throws -> String {
+        let sentToken = currentToken()
+        do {
+            let input = Operations.post_sol_api_sol_traspasos.Input(
+                body: .json(.init(abonoId: abonoId, cargoId: cargoId))
+            )
+            switch try await client.post_sol_api_sol_traspasos(input) {
+            case .created(let created):
+                return try created.body.json.id
+            case .badRequest:
+                throw TraspasoError.criteriaNotMet
+            case .notFound:
+                throw TraspasoError.movementNotFound
+            case .conflict:
+                throw TraspasoError.alreadyInTransfer
+            case .unauthorized(let unauthorized):
+                throw rejection(code: try unauthorized.body.json.code, sentToken: sentToken)
+            case .undocumented(let statusCode, _):
+                throw APIError.badStatus(statusCode)
+            }
+        } catch let error as ClientError {
+            throw error.underlyingError
+        }
+    }
+
+    func deshacerTraspaso(id: String) async throws {
+        let sentToken = currentToken()
+        do {
+            switch try await client.delete_sol_api_sol_traspasos_sol__lcub_id_rcub_(.init(path: .init(id: id))) {
+            case .noContent:
+                return
+            case .notFound:
+                throw TraspasoError.movementNotFound
+            case .unauthorized(let unauthorized):
+                throw rejection(code: try unauthorized.body.json.code, sentToken: sentToken)
+            case .undocumented(let statusCode, _):
+                throw APIError.badStatus(statusCode)
+            }
+        } catch let error as ClientError {
+            throw error.underlyingError
+        }
+    }
+
+    func descartarTraspaso(cargoId: String, abonoId: String) async throws {
+        let sentToken = currentToken()
+        do {
+            let input = Operations.post_sol_api_sol_traspasos_sol_descartados.Input(
+                body: .json(.init(abonoId: abonoId, cargoId: cargoId))
+            )
+            switch try await client.post_sol_api_sol_traspasos_sol_descartados(input) {
+            case .noContent:
+                return
+            case .badRequest:
+                throw TraspasoError.criteriaNotMet
+            case .notFound:
+                throw TraspasoError.movementNotFound
+            case .unauthorized(let unauthorized):
+                throw rejection(code: try unauthorized.body.json.code, sentToken: sentToken)
+            case .undocumented(let statusCode, _):
+                throw APIError.badStatus(statusCode)
+            }
+        } catch let error as ClientError {
+            throw error.underlyingError
+        }
     }
 }
