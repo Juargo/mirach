@@ -16,6 +16,7 @@ enum IngresosPresentation {
             + "\(Format.shortDate(ingreso.fecha)). \(ingreso.origen)"
             + (ingreso.ignorado ? ". \(DetalleBucketPresentation.ignoredSpoken)" : "")
             + (ingreso.sobregiro ? ". \(overdraftSpoken)" : "")
+            + (ingreso.traspaso ? ". \(DetalleBucketPresentation.traspasoSpoken)" : "")
     }
 
     // MARK: overdraft credits (rule 15)

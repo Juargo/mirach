@@ -43,6 +43,12 @@ struct MovimientoBucket: Equatable, Sendable, Identifiable {
     /// MOV-04: the movement stays in the list but counts in no total. The API decides; the app
     /// only marks the row.
     var ignorado: Bool = false
+    /// Rule 4: one side of a confirmed own-account transfer. Listed with its mark, counted in no
+    /// total. The API decides; the app only marks the row.
+    var traspaso: Bool = false
+
+    /// Ignored or a transfer: shown muted, because it counts in no total.
+    var outsideTotals: Bool { ignorado || traspaso }
 }
 
 /// Result of `PATCH /api/transacciones/{id}/categoria`: where the movement landed.

@@ -47,6 +47,7 @@ enum MovimientosPresentation {
     static func rowLabel(_ movement: MovimientoBucket) -> String {
         var label = "\(movement.descripcion). \(Format.shortDate(movement.fecha)). \(Format.spokenExpense(movement.monto))"
         if movement.ignorado { label += ". \(DetalleBucketPresentation.ignoredSpoken)" }
+        if movement.traspaso { label += ". \(DetalleBucketPresentation.traspasoSpoken)" }
         return label
     }
 

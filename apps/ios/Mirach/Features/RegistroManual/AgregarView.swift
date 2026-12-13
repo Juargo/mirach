@@ -7,6 +7,8 @@ enum AgregarRoute: Hashable {
     /// Pushed from the upload flow. The stack's path is typed, so every screen it can push is a route here.
     case cartolasSubidas
     case guiaBanco
+    /// Screen 25 from the result of an import: the suggested transfers of the latest month.
+    case traspasos
 }
 
 /// Screen 06, «Agregar transacción»: the root of the «Agregar» tab. Two ways to add movements: a
@@ -62,6 +64,12 @@ struct AgregarView: View {
                     CartolasSubidasView(api: api, onChange: onCartolaDeleted)
                 case .guiaBanco:
                     GuiaBancoListView()
+                case .traspasos:
+                    // A confirmed or undone transfer changes the Resumen; the result's count is read again.
+                    TraspasosView(api: api, periodo: nil) {
+                        onCartolaDeleted()
+                        Task { await subir.refreshTraspasos() }
+                    }
                 }
             }
         }

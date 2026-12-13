@@ -85,6 +85,9 @@ final class SubirCartolaViewModel {
     /// The banks of a free account, from `GET /api/plan`; `nil` while unknown and with Plus. It
     /// belongs to the account, so only the end of the session drops it.
     private(set) var freePlanBanks: PlanCuenta.Bancos?
+    /// Suggested own-account transfers after an import (screen 25); 0 hides the entry. It never
+    /// blocks the result: a failed call counts as none.
+    private(set) var traspasosPendientes = 0
 
     private(set) var catalog: CatalogState = .loading
     /// What the person changed, `rowIndex` to `categoriaId`. Only touched rows are in here.
@@ -463,6 +466,16 @@ final class SubirCartolaViewModel {
         freePlanBanks = plan.bancos
     }
 
+    /// Counts the suggested transfers (latest month) while the result is on screen, and again when
+    /// screen 25 changed something. An answer that arrives after the flow moved on is dropped.
+    func refreshTraspasos() async {
+        guard case .exito = state else { return }
+        let mine = generation
+        let count = await TraspasosEntry.count(api: api, periodo: nil)
+        guard mine == generation, case .exito = state else { return }
+        traspasosPendientes = count
+    }
+
     // MARK: internals
 
     private func runPreview(generation mine: Int) async {
@@ -508,6 +521,8 @@ final class SubirCartolaViewModel {
             state = .exito(summary)
             // The import may have used one more bank; the result never waits on or fails with this.
             await refreshPlan()
+            // The import result does not name a month: the API resolves the latest one.
+            await refreshTraspasos()
         } catch {
             guard mine == generation else { return }
             await failImport(error, sentEdits: !edits.isEmpty)
@@ -640,6 +655,7 @@ final class SubirCartolaViewModel {
     /// Forgets the file, its copy on disk, the password and any pending answer.
     private func clear() {
         generation += 1
+        traspasosPendientes = 0
         if let file { staging.discard(file) }
         file = nil
         password = nil

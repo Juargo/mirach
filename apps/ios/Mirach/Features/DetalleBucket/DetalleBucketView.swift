@@ -332,8 +332,8 @@ private struct MovementRow: View {
             .mirachFigures()
             .lineLimit(1)
             .minimumScaleFactor(0.6)
-            // An ignored movement counts in no total: its amount is muted (the «Ignorado» text says why).
-            .foregroundStyle(movement.ignorado ? Color.Mirach.Base.mutedForeground : Color.Mirach.Feedback.expenseText)
+            // An ignored movement or a transfer counts in no total: its amount is muted (its mark says why).
+            .foregroundStyle(movement.outsideTotals ? Color.Mirach.Base.mutedForeground : Color.Mirach.Feedback.expenseText)
     }
 
     /// Date and origin, then what the row does: the tag says it can be moved (VoiceOver gets a hint).
@@ -346,6 +346,11 @@ private struct MovementRow: View {
                 Text(DetalleBucketPresentation.ignoredMark)
                     .fixedSize()
                     .accessibilityIdentifier("detalle.ignored.\(movement.id)")
+            }
+            if movement.traspaso {
+                Text(DetalleBucketPresentation.traspasoMark)
+                    .fixedSize()
+                    .accessibilityIdentifier("detalle.traspaso.\(movement.id)")
             }
             Spacer(minLength: 0)
             if isMoving {

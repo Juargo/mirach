@@ -116,6 +116,21 @@ extension SampleData {
         ]
     )
 
+    /// Two own-account transfers suggested for September 2026.
+    static let traspasosSeptiembre = TraspasosSugeridos(
+        periodo: Periodo("2026-09")!,
+        sugerencias: [
+            TraspasoSugerido(
+                cargo: LadoTraspaso(id: "c-1", fecha: date(day: 1), descripcion: "TRANSF A CTA PROPIA", origen: "Banco de Chile", monto: 300_000),
+                abono: LadoTraspaso(id: "a-1", fecha: date(day: 1), descripcion: "ABONO TRANSFERENCIA", origen: "BancoEstado", monto: 300_000)
+            ),
+            TraspasoSugerido(
+                cargo: LadoTraspaso(id: "c-2", fecha: date(day: 5), descripcion: "GIRO AHORRO", origen: "BancoEstado", monto: 50_000),
+                abono: LadoTraspaso(id: "a-2", fecha: date(day: 6), descripcion: "DEPOSITO", origen: "Manual", monto: 50_000)
+            ),
+        ]
+    )
+
     static let ingresosVacio = IngresosMes(periodo: Periodo("2026-09")!, total: 0, conteo: 0, transacciones: [])
 
     static let deseosDetalle = BucketDetalle(
