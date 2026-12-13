@@ -443,7 +443,7 @@ describe('IngresosMes (e2e) — GET /api/ingresos/mes', () => {
       diaDelMes(10).toISOString(),
     ]);
 
-    // Cada transacción expone EXACTAMENTE {id, fecha, descripcion, origen, monto, ignorado, sobregiro}.
+    // Cada transacción expone EXACTAMENTE {id, fecha, descripcion, origen, monto, ignorado, sobregiro, traspaso}.
     for (const tx of res.body.transacciones as Array<Record<string, unknown>>) {
       expect(Object.keys(tx).sort()).toEqual([
         'descripcion',
@@ -453,11 +453,14 @@ describe('IngresosMes (e2e) — GET /api/ingresos/mes', () => {
         'monto',
         'origen',
         'sobregiro',
+        'traspaso',
       ]);
       // MOV-04: no movement of this fixture is ignored.
       expect(tx.ignorado).toBe(false);
       // Rule 15: no movement of this fixture is an overdraft credit.
       expect(tx.sobregiro).toBe(false);
+      // Rule 4: no movement of this fixture is in a confirmed own transfer.
+      expect(tx.traspaso).toBe(false);
       expect(typeof tx.fecha).toBe('string');
       expect(typeof tx.monto).toBe('string');
     }
@@ -691,12 +694,14 @@ describe('IngresosMes (e2e) — GET /api/ingresos/mes', () => {
     expect(resumenRes.body.totalIngreso).toBe('2000000');
     expect(ingresosRes.body.total).toBe(resumenRes.body.totalIngreso);
 
-    // La SPEND row está categorizada como GASTO (cargo 80 000 en
-    // Necesidades), NO como ingreso — excluida de ambos.
+    // La SPEND row está categorizada como GASTO en Necesidades, NO como
+    // ingreso — excluida de ambos. Rule 5: its credit is a refund that
+    // subtracts from the bucket, which never goes below 0:
+    // max(0, 80 000 − 100 000) = 0.
     const necesidades = resumenRes.body.buckets.find(
       (b: { bucket: string }) => b.bucket === 'Necesidades',
     );
-    expect(necesidades.total).toBe('80000');
+    expect(necesidades.total).toBe('0');
     expect(JSON.stringify(ingresosRes.body)).not.toContain(
       `Gasto rec ${RUN_ID}`,
     );

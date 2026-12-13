@@ -376,9 +376,12 @@ describe('BucketDetalleMes (e2e) — GET /api/buckets/:bucket/detalle', () => {
         'ignorado',
         'monto',
         'origen',
+        'traspaso',
       ]);
       // MOV-04: no movement of this fixture is ignored.
       expect(tx.ignorado).toBe(false);
+      // Rule 4: no movement of this fixture is in a confirmed own transfer.
+      expect(tx.traspaso).toBe(false);
       expect(typeof tx.fecha).toBe('string');
       expect(() => new Date(tx.fecha as string)).not.toThrow();
       expect(typeof tx.monto).toBe('string');
