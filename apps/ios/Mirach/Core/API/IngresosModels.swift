@@ -25,7 +25,9 @@ struct Ingreso: Equatable, Sendable, Identifiable {
     var ignorado: Bool = false
     /// Rule 15: an automatic credit from the overdraft line. Listed with its mark, counted in no total.
     var sobregiro: Bool = false
+    /// Rule 4: one side of a confirmed own-account transfer. Listed with its mark, counted in no total.
+    var traspaso: Bool = false
 
-    /// Ignored or an overdraft credit: shown muted, because it counts in no total.
-    var outsideTotals: Bool { ignorado || sobregiro }
+    /// Ignored, an overdraft credit or a transfer: shown muted, because it counts in no total.
+    var outsideTotals: Bool { ignorado || sobregiro || traspaso }
 }

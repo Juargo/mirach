@@ -18,7 +18,8 @@ enum IngresosMapper {
                     origen: item.origen,
                     monto: try money(item.monto),
                     ignorado: item.ignorado,
-                    sobregiro: item.sobregiro
+                    sobregiro: item.sobregiro,
+                    traspaso: item.traspaso
                 )
             }
         )

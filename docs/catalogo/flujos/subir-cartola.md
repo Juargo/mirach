@@ -33,6 +33,10 @@ Importar una cartola (`.xlsx` o `.pdf`) de Banco de Chile, BancoEstado, BCI, San
 | GET | `/api/categorias` | Al llegar a la vista previa (da nombre a las categorías sugeridas y alimenta la revisión) | 200, 401 |
 | POST | `/api/categorias` | Al crear una categoría desde una fila | 201, 400, 409, 401 |
 | GET | `/api/periodos` | Al terminar la importación (el Inicio se recarga) | 200, 401 |
+| GET | `/api/traspasos/sugeridos` | Al terminar la importación, para mostrar la entrada a la pantalla 25; en la pantalla 25, al abrirla y tras un error que obliga a recargar | 200, 400, 401, 403 |
+| POST | `/api/traspasos` | Al «Confirmar» un par en la pantalla 25 | 201, 400, 401, 404, 409 |
+| DELETE | `/api/traspasos/{id}` | Al «Deshacer» un traspaso recién confirmado | 204, 401, 404 |
+| POST | `/api/traspasos/descartados` | Al tocar «No es traspaso» en la pantalla 25 | 204, 400, 401, 404 |
 
 ## Acciones
 
@@ -72,6 +76,17 @@ Reglas de contrato:
 - **Resumen de clasificación** (`resumen.clasificacion`, opcional en el contrato aunque el servidor siempre lo emite desde que existe; si falta, la app no muestra el acordeón): el API agrupa las filas nuevas y suma el dinero; la app solo lo pinta, nunca suma montos. `ingresos` (`cantidad`, `total` como string decimal, suma de `abono`), `buckets` (solo los que tienen filas, en el orden fijo Necesidades, `Deseos`, Ahorro; cada uno con `cantidad`, `total` = suma de `cargo` y sus `categorias` ordenadas por `total` descendente y luego por nombre, cada una con `categoriaId`, `nombre`, `cantidad`, `total` y `filas` = los `rowIndex` de sus movimientos, ascendentes) y `desconocidos` (filas de gasto que cayeron en la «Desconocido» por defecto, CLA-13). Las filas con `esDuplicado: true` no entran en ningún grupo ni conteo. Un bucket que la app no conoce se omite; un `total` que no es dinero invalida la vista previa completa, igual que un monto de fila.
 - Errores de `commit`: 400 por archivo o estructura: `message` del servidor y volver a `inicial`; 400 `PDF_ESCANEADO`, `BANCO_NO_RECONOCIDO` o `CARTOLA_TARJETA_NO_SOPORTADA`: la misma copia de las pantallas 21, 22 y 37, sin «Reintentar»; 400 por `edits` (índice fuera de rango o categoría fuera del catálogo): mensaje genérico, recargar el catálogo y volver a revisar; 409 `CATALOGO_INCOMPLETO`: error permanente de la cuenta, copia propia «No pudimos importar tu cartola por un problema de tu cuenta. El archivo está bien y no se importó nada», sin reintento automático; 500 y 503: «Reintentar».
 
+### Confirmar traspaso propio (pantalla 25)
+
+Regla 4: un cargo en una cuenta propia y un abono del mismo monto en otra cuenta propia, con hasta 3 días de diferencia, parecen un traspaso. El API los sugiere y la app solo pide confirmar; nunca busca pares ni recalcula totales.
+
+- **Entrada:** tras una importación exitosa, si `GET /api/traspasos/sugeridos` del mes importado (o del último mes, sin `periodo`) trae al menos un par, la pantalla de éxito muestra «Revisar {n} traspaso(s) posible(s)». Lo mismo en [Movimientos](inicio-y-movimientos.md) para el mes que se ve. Si la llamada falla o no trae pares, la entrada no aparece y nada se bloquea.
+- **Contenido:** título «Confirmar traspaso propio» y la explicación «Estos movimientos parecen un traspaso entre tus cuentas. Si lo confirmas, no cuentan como ingreso ni gasto.». Cada par muestra el monto, «Sale de {origen}» con la descripción y la fecha del cargo, y «Llega a {origen}» con las del abono. Sin pares: «No hay traspasos por confirmar este mes.».
+- **Confirmar:** `POST /api/traspasos` con `{cargoId, abonoId}`. El par sale de la lista y se avisa «Traspaso confirmado» con «Deshacer», que llama a `DELETE /api/traspasos/{id}` con el `id` recibido y vuelve a leer las sugerencias.
+- **«No es traspaso»:** `POST /api/traspasos/descartados`. El par sale de la lista para siempre y se avisa «No volveremos a sugerir este par.», sin «Deshacer» (el API no ofrece cómo revertirlo).
+- **Errores:** 409 «Uno de estos movimientos ya está en otro traspaso.», 404 «Ese movimiento ya no existe.» y 400 «Estos movimientos ya no forman un traspaso.» (los tres recargan la lista); sin red «No pudimos guardar el cambio. Revisa tu conexión e inténtalo de nuevo.»; otro «No pudimos guardar el cambio. Inténtalo de nuevo.»; 401 por el relé único.
+- **Al volver:** la pantalla de origen recarga sus datos. Un traspaso confirmado sigue en las listas con la marca «Traspaso» y el monto atenuado; el API ya lo dejó fuera de todos los totales.
+
 ### PDF protegido
 
 Ambos endpoints aceptan el campo multipart **`password`**, opcional; ausente o vacío significa «sin protección». Flujo reactivo (IMP-11):
@@ -89,7 +104,7 @@ Ambos endpoints aceptan el campo multipart **`password`**, opcional; ausente o v
 - **Guía por banco** (pantalla 17, IMP-08): desde el estado vacío, el enlace opcional «¿Cómo descargo mi cartola?» abre la lista de los cinco bancos («Elige tu banco para ver los pasos.») y, al elegir uno, sus pasos numerados. No agrega un paso a la subida ni elige el banco: la detección sigue saliendo del archivo (IMP-02). Los pasos están en `GuiaBanco` de cada app, con el mismo texto; solo los de Banco de Chile salen de una página oficial, y se irán afinando.
 - **Error con reintento**: `error-previa`, `protegido`, `error-importacion`; el mensaje permanece visible y recibe el foco del lector de pantalla. Las pantallas 21, 22 y 37 no ofrecen «Reintentar», solo «Elegir otro archivo».
 - **Cartola ya cargada** (`ya-cargada`, pantalla 23): «Esta cartola ya estaba cargada: sus N movimientos ya están en Mirach y no hay nada nuevo que importar.», con N = `resumen.duplicadosDetectados` («su único movimiento ya está en Mirach» cuando N es 1), y solo «Elegir otro archivo».
-- **Éxito** (`exito`): «N movimientos importados de {banco}», duplicados omitidos si hay, «Ver resumen del mes» y «Subir otra cartola». Si el procesamiento terminó en segundo plano, el Inicio muestra el aviso de la pantalla 19: una franja con borde, «Tu cartola de {banco} está lista» y la acción «Revisar ›», distinta del aviso de ingreso, que va sin borde junto a «Ingresos del mes». El resto de la pantalla es el Inicio de [Inicio y movimientos](inicio-y-movimientos.md).
+- **Éxito** (`exito`): «N movimientos importados de {banco}», duplicados omitidos si hay, «Ver resumen del mes» y «Subir otra cartola», más la entrada a la pantalla 25 cuando hay traspasos sugeridos (ver [Confirmar traspaso propio](#confirmar-traspaso-propio-pantalla-25)). Si el procesamiento terminó en segundo plano, el Inicio muestra el aviso de la pantalla 19: una franja con borde, «Tu cartola de {banco} está lista» y la acción «Revisar ›», distinta del aviso de ingreso, que va sin borde junto a «Ingresos del mes». El resto de la pantalla es el Inicio de [Inicio y movimientos](inicio-y-movimientos.md).
 - **Vista previa** (`decidiendo`, pantalla 04): bajo la tarjeta del banco y los contadores, una línea dice cuántas filas quedaron sin clasificar («3 movimientos quedaron en Desconocido», «1 movimiento quedó en Desconocido» o «Todos los movimientos quedaron clasificados.») y debajo un acordeón de solo lectura con tres niveles, todo plegado al inicio: «Ingresos» aparte (cantidad y total, se despliega a sus movimientos), luego un grupo por bucket (punto de color, nombre, cantidad y total de gasto) que se despliega a sus categorías (nombre, cantidad y total) y cada categoría a sus movimientos (descripción, fecha corta y monto). Los datos salen de `resumen.clasificacion`; tocar un movimiento no hace nada: editar es «Revisar y editar». Con `desconocidos > 0`, «Revisar y editar» pasa a ser el botón principal y «Subir tal cual» el secundario; con 0 se mantiene el orden habitual. Lector de pantalla: cada cabecera es un solo elemento («Gustos. 5 movimientos. Gasto de $105.490») con estado desplegado/contraído.
 - **Catálogo no disponible en la revisión**: «Subir tal cual» sigue disponible; «Revisar y editar» queda deshabilitada con «Reintentar».
 - **Reclasificación en curso** tras crear una categoría: «Actualizando la vista previa con la nueva categoría…».
@@ -102,7 +117,6 @@ Ambos endpoints aceptan el campo multipart **`password`**, opcional; ausente o v
 
 ## Pendiente en el API
 
-- Brecha 14 (#142): confirmación de traspasos propios (pantalla 25).
 - Brecha 20 (#129): coincidencia sin tildes.
 
 ## Notas por plataforma

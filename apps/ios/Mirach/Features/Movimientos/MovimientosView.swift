@@ -6,6 +6,7 @@ import SwiftUI
 /// screen is one scrolling list, so nothing is clipped.
 struct MovimientosView: View {
     @State private var viewModel: MovimientosViewModel
+    private let api: any MirachAPI
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Changes when an import, a deleted statement or a saved profile made the data stale.
     private let reloadToken: Int
@@ -13,6 +14,7 @@ struct MovimientosView: View {
     private let catalogRevision: Int
 
     init(api: any MirachAPI, reloadToken: Int, catalogRevision: Int, onChanged: @escaping @MainActor () -> Void) {
+        self.api = api
         self.reloadToken = reloadToken
         self.catalogRevision = catalogRevision
         _viewModel = State(initialValue: MovimientosViewModel(api: api, onChanged: onChanged))
@@ -24,6 +26,9 @@ struct MovimientosView: View {
                 .background(Color.Mirach.Base.background.ignoresSafeArea(.all))
                 .navigationTitle(MovimientosPresentation.title)
                 .navigationBarTitleDisplayMode(.inline)
+                .navigationDestination(for: TraspasosRoute.self) { route in
+                    TraspasosView(api: api, periodo: route.periodo) { Task { await viewModel.traspasosChanged() } }
+                }
         }
         .task { await viewModel.loadIfNeeded() }
         .onChange(of: reloadToken) { Task { await viewModel.reload() } }
@@ -102,6 +107,12 @@ struct MovimientosView: View {
         )
         if let notice = viewModel.displayedNotice {
             NoticeStrip(notice: notice, isUndoing: viewModel.isUndoing) { Task { await viewModel.undo() } }
+        }
+        if viewModel.traspasosPendientes > 0 {
+            NavigationLink(value: TraspasosRoute(periodo: viewModel.periodo)) {
+                TraspasosEntryLabel(count: viewModel.traspasosPendientes, identifier: "movimientos.traspasos")
+            }
+            .buttonStyle(.plain)
         }
         ForEach(viewModel.panes, id: \.bucket) { pane in
             BucketPane(
@@ -345,6 +356,10 @@ private struct MovementRow: View {
                     Text(DetalleBucketPresentation.ignoredMark)
                         .accessibilityIdentifier("movimientos.ignored.\(movement.id)")
                 }
+                if movement.traspaso {
+                    Text(DetalleBucketPresentation.traspasoMark)
+                        .accessibilityIdentifier("movimientos.traspaso.\(movement.id)")
+                }
             }
             .mirachText(.etiqueta)
             .foregroundStyle(Color.Mirach.Base.mutedForeground)
@@ -359,8 +374,8 @@ private struct MovementRow: View {
         Text(Format.money(movement.monto))
             .mirachText(.cuerpoDestacado)
             .mirachFigures()
-            // An ignored movement counts in no total: the amount is muted next to the «Ignorado» text.
-            .foregroundStyle(movement.ignorado ? Color.Mirach.Base.mutedForeground : Color.Mirach.Base.foreground)
+            // An ignored movement or a transfer counts in no total: the amount is muted next to its mark.
+            .foregroundStyle(movement.outsideTotals ? Color.Mirach.Base.mutedForeground : Color.Mirach.Base.foreground)
             .accessibilityHidden(true)
     }
 

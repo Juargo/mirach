@@ -39,8 +39,16 @@ enum DetalleBucketPresentation {
         var label = "\(movement.descripcion). \(Format.spokenExpense(movement.monto)). "
             + "\(Format.shortDate(movement.fecha)). \(movement.origen)"
         if movement.ignorado { label += ". \(ignoredSpoken)" }
+        if movement.traspaso { label += ". \(traspasoSpoken)" }
         return label
     }
+
+    // MARK: own-account transfers (rule 4)
+
+    /// The visible mark on a confirmed transfer row (color never goes alone).
+    static let traspasoMark = "Traspaso"
+    /// What VoiceOver adds to a transfer row.
+    static let traspasoSpoken = "traspaso entre tus cuentas, no cuenta en los totales"
 
     // MARK: ignored movements (MOV-04)
 

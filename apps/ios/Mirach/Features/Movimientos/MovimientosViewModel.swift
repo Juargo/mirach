@@ -52,6 +52,9 @@ final class MovimientosViewModel {
     private(set) var openBucket: Bucket = Bucket.allCases[0]
     private(set) var notice: Notice?
     private(set) var isUndoing = false
+    /// Suggested own-account transfers of the month on screen (screen 25); 0 hides the entry. It never
+    /// blocks the tab: a failed call counts as none.
+    private(set) var traspasosPendientes = 0
 
     private let api: any MirachAPI
     /// Told once per successful move or undo: the Resumen's figures changed too.
@@ -139,6 +142,7 @@ final class MovimientosViewModel {
     func refresh() async {
         guard state == .loaded else { return await retry() }
         await eachPane { await $0.refresh() }
+        await refreshTraspasos()
     }
 
     /// An import, a deleted statement, a saved profile: the months and the panes are read again.
@@ -155,6 +159,7 @@ final class MovimientosViewModel {
 
     func select(_ periodo: Periodo) async {
         notice = nil
+        traspasosPendientes = 0
         state = .loading
         await show(periodo)
     }
@@ -163,6 +168,23 @@ final class MovimientosViewModel {
         self.periodo = periodo
         await eachPane { await $0.select(periodo) }
         settle()
+        await refreshTraspasos()
+    }
+
+    /// Counts the suggested transfers of the month on screen. An answer that arrives after the
+    /// month changed is dropped.
+    private func refreshTraspasos() async {
+        guard state == .loaded else { return }
+        let target = periodo
+        let count = await TraspasosEntry.count(api: api, periodo: target)
+        guard periodo == target else { return }
+        traspasosPendientes = count
+    }
+
+    /// Back from screen 25 after a confirmation, a discard or an undo: the Resumen and this tab read again.
+    func traspasosChanged() async {
+        onChanged()
+        await reload()
     }
 
     /// One state for the screen from the three answers: an error if any failed.

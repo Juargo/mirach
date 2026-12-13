@@ -417,6 +417,12 @@ struct SubirCartolaView: View {
             }
             .prominentButton()
             .accessibilityIdentifier("subir.viewSummary")
+            if viewModel.traspasosPendientes > 0 {
+                NavigationLink(value: AgregarRoute.traspasos) {
+                    TraspasosEntryLabel(count: viewModel.traspasosPendientes, identifier: "subir.traspasos")
+                }
+                .buttonStyle(.plain)
+            }
             Button("Subir otra cartola") { viewModel.discard() }
                 .secondaryButton()
                 .accessibilityIdentifier("subir.another")
