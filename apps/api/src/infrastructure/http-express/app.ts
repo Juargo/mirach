@@ -58,6 +58,7 @@ import { registrarConfig } from './routes/config.routes';
 import { registrarCategorias } from './routes/categorias.routes';
 import { registrarPatrones } from './routes/patrones.routes';
 import { registrarCuenta } from './routes/cuenta.routes';
+import { registrarSesiones } from './routes/sesiones.routes';
 import { registrarPerfil } from './routes/perfil.routes';
 import { registrarPerfilPresupuesto } from './routes/perfil-presupuesto.routes';
 import { registrarConsentimientos } from './routes/consentimientos.routes';
@@ -312,6 +313,11 @@ export function createApp(container: Container, env: Env): Express {
   registrarPlan(protectedApi, container.obtenerPlan);
   registrarCuenta(protectedApi, {
     eliminarCuenta: container.eliminarCuenta,
+    cookieSecure,
+  });
+  // AUTH-06: cerrar sesión en todos los dispositivos (ADR-006 §7).
+  registrarSesiones(protectedApi, {
+    cerrarSesiones: container.cerrarSesiones,
     cookieSecure,
   });
   // Vinculación de una cuenta anónima con Apple o Google (ADR-013). Cada

@@ -140,6 +140,7 @@ import {
   cuentaDeleteRequestSchema,
   cuentaErrorResponseSchema,
 } from './cuenta.schema';
+import { sesionesErrorResponseSchema } from './sesiones.schema';
 import {
   vincularGoogleRequestSchema,
   vincularGoogleResponseSchema,
@@ -1808,6 +1809,26 @@ const cuentaDeleteOperation: ZodOpenApiOperationObject = {
   },
 };
 
+/** AUTH-06, ADR-006 §7: sign out on every device. */
+const sesionesDeleteOperation: ZodOpenApiOperationObject = {
+  summary: 'Sign out on every device',
+  description:
+    "Authenticated endpoint that revokes every session of the CALLER's account, the calling one " +
+    'included: every device, this one too, has to sign in again. No request body. The session ' +
+    'cookie is cleared on success; a repeated call with the now-revoked session answers 401. ' +
+    'An anonymous account (no Apple, Google or password, ADR-013) is refused with 409 ' +
+    'CUENTA_ANONIMA and nothing is revoked: it could not sign in again and would lose its data.',
+  responses: {
+    '401': respuesta401Protegida,
+    '204': { description: 'Every session revoked. No response body.' },
+    '409': {
+      description:
+        'Anonymous account (code CUENTA_ANONIMA). Nothing was revoked; link the account first.',
+      content: { 'application/json': { schema: sesionesErrorResponseSchema } },
+    },
+  },
+};
+
 /** Anonymous account (ADR-013): sign-up without Apple, Google or email. */
 const authAnonimoOperation: ZodOpenApiOperationObject = {
   summary: 'Create an anonymous account',
@@ -2517,6 +2538,7 @@ const paths: ZodOpenApiPathsObject = {
     post: perfilGoogleDesvincularOperation,
   },
   '/api/cuenta': { delete: cuentaDeleteOperation },
+  '/api/sesiones': { delete: sesionesDeleteOperation },
   '/api/cuenta/vincular/apple': { post: cuentaVincularAppleOperation },
   '/api/cuenta/vincular/google': { post: cuentaVincularGoogleOperation },
   '/api/cuenta/fusionar': { post: cuentaFusionarOperation },

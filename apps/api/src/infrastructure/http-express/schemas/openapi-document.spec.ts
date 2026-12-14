@@ -253,6 +253,33 @@ describe('buildOpenApiDocument', () => {
     }
   });
 
+  it('registers DELETE /api/sesiones as an additive protected operation with 204/401/409 and code CUENTA_ANONIMA (AUTH-06)', () => {
+    const document = buildOpenApiDocument();
+
+    const operation = document.paths?.['/api/sesiones']?.delete;
+    expect(operation).toBeDefined();
+    expect(operation?.requestBody).toBeUndefined();
+    for (const status of ['204', '401', '409']) {
+      expect(operation?.responses?.[status]).toBeDefined();
+    }
+    const ref = (
+      operation?.responses?.['409'] as {
+        content?: Record<string, { schema?: { $ref?: string } }>;
+      }
+    ).content?.['application/json']?.schema?.$ref;
+    const schema = (
+      document.components?.schemas as Record<
+        string,
+        {
+          properties: { code?: { enum?: string[] } };
+          required?: string[];
+        }
+      >
+    )[ref?.split('/').pop() ?? ''];
+    expect(schema.properties.code?.enum).toEqual(['CUENTA_ANONIMA']);
+    expect(schema.required).toEqual(['message', 'code']);
+  });
+
   it('registers POST /api/perfil/google/desvincular with a JSON requestBody and 204/400/403/401 responses (US-041, VINC041-05)', () => {
     const document = buildOpenApiDocument();
 

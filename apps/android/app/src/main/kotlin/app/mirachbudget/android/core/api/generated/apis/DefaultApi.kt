@@ -71,6 +71,7 @@ import app.mirachbudget.android.core.api.generated.models.ResumenMesResponse
 import app.mirachbudget.android.core.api.generated.models.SemaforoDetalleResponse
 import app.mirachbudget.android.core.api.generated.models.ServerErrorResponse
 import app.mirachbudget.android.core.api.generated.models.ServicioNoDisponibleResponse
+import app.mirachbudget.android.core.api.generated.models.SesionesErrorResponse
 import app.mirachbudget.android.core.api.generated.models.TerminosNoAceptadosResponse
 import app.mirachbudget.android.core.api.generated.models.TransaccionesCategoriaResponse
 import app.mirachbudget.android.core.api.generated.models.TransaccionesIgnoradoRequest
@@ -870,6 +871,20 @@ interface DefaultApi {
      */
     @GET("api/resumen/semaforo")
     suspend fun apiResumenSemaforoGet(@Query("periodo") periodo: kotlin.String? = null): Response<SemaforoDetalleResponse>
+
+    /**
+     * DELETE api/sesiones
+     * Sign out on every device
+     * Authenticated endpoint that revokes every session of the CALLER&#39;s account, the calling one included: every device, this one too, has to sign in again. No request body. The session cookie is cleared on success; a repeated call with the now-revoked session answers 401. An anonymous account (no Apple, Google or password, ADR-013) is refused with 409 CUENTA_ANONIMA and nothing is revoked: it could not sign in again and would lose its data.
+     * Responses:
+     *  - 204: Every session revoked. No response body.
+     *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 409: Anonymous account (code CUENTA_ANONIMA). Nothing was revoked; link the account first.
+     *
+     * @return [Unit]
+     */
+    @DELETE("api/sesiones")
+    suspend fun apiSesionesDelete(): Response<Unit>
 
     /**
      * PATCH api/transacciones/{id}/categoria

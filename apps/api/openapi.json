@@ -2437,6 +2437,26 @@
         ],
         "type": "object"
       },
+      "SesionesErrorResponse": {
+        "description": "409 body of DELETE /api/sesiones.",
+        "properties": {
+          "code": {
+            "description": "CUENTA_ANONIMA: the account has no Apple, Google or password to sign in again, so closing its sessions would lose its data. Link it first.",
+            "enum": [
+              "CUENTA_ANONIMA"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "code"
+        ],
+        "type": "object"
+      },
       "TerminosNoAceptadosResponse": {
         "description": "400 body of the anonymous sign-up when the accepted versions are missing while required, incomplete or malformed.",
         "properties": {
@@ -5776,6 +5796,37 @@
           }
         },
         "summary": "Semáforo detail: zone-band edges, diagnosis, and CLP-to-Verde advice"
+      }
+    },
+    "/api/sesiones": {
+      "delete": {
+        "description": "Authenticated endpoint that revokes every session of the CALLER's account, the calling one included: every device, this one too, has to sign in again. No request body. The session cookie is cleared on success; a repeated call with the now-revoked session answers 401. An anonymous account (no Apple, Google or password, ADR-013) is refused with 409 CUENTA_ANONIMA and nothing is revoked: it could not sign in again and would lose its data.",
+        "responses": {
+          "204": {
+            "description": "Every session revoked. No response body."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            },
+            "description": "No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SesionesErrorResponse"
+                }
+              }
+            },
+            "description": "Anonymous account (code CUENTA_ANONIMA). Nothing was revoked; link the account first."
+          }
+        },
+        "summary": "Sign out on every device"
       }
     },
     "/api/transacciones/{id}/categoria": {

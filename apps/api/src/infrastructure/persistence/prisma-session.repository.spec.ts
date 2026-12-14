@@ -105,6 +105,20 @@ describe('PrismaSessionRepository', () => {
     });
   });
 
+  describe('revocarTodasPorUserId() — AUTH-06', () => {
+    it('deleteMany where deep-equals {userId}: every session of that user and no one else', async () => {
+      const deleteMany = vi.fn().mockResolvedValue({ count: 3 });
+      const prisma = { session: { deleteMany } } as unknown as PrismaClient;
+      const repo = new PrismaSessionRepository(prisma);
+
+      await repo.revocarTodasPorUserId('user-1');
+
+      expect(deleteMany as Mock).toHaveBeenCalledWith({
+        where: { userId: 'user-1' },
+      });
+    });
+  });
+
   describe('cuenta anónima (ADR-013)', () => {
     const expiresAt = new Date('2027-11-12T00:00:00.000Z');
 
