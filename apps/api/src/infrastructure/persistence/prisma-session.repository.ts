@@ -46,6 +46,7 @@ export class PrismaSessionRepository
       select: {
         userId: true,
         expiresAt: true,
+        creadoEn: true,
         user: {
           select: { appleSub: true, googleSub: true, passwordHash: true },
         },
@@ -62,6 +63,7 @@ export class PrismaSessionRepository
     return {
       userId: sesion.userId,
       expiresAt: sesion.expiresAt,
+      creadoEn: sesion.creadoEn,
       anonima: appleSub === null && googleSub === null && passwordHash === null,
     };
   }

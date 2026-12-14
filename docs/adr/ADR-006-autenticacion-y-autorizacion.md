@@ -11,8 +11,9 @@ requisitos: [AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, RNF-
 ## Estado
 
 Aceptado (2026-10-25); propuesto el 2026-10-24. Inicio de sesión con Apple y Google, sesión opaca, borrado de cuenta
-y aislamiento por usuario están desplegados (**vigente**). La sesión renovable, el cierre en
-todos los dispositivos, los derechos por plan y el modelo de soporte son **nuevos**.
+y aislamiento por usuario están desplegados (**vigente**), y también, desde diciembre de 2026, el
+cierre en todos los dispositivos (#146) y la sesión renovable (#147). Los derechos por plan y el
+modelo de soporte son **nuevos**.
 
 ADR-013 (2026-11-12) ajusta este ADR: el alta ya no exige Apple o Google (cuenta
 anónima), la sesión de una cuenta anónima se renueva con el uso, y una identidad se puede
@@ -57,10 +58,18 @@ vincular después a esa cuenta.
    guarda solo su SHA-256. La app lo envía como `Authorization: Bearer` y lo guarda en el
    Keychain (iOS, accesible solo en este dispositivo tras el primer desbloqueo) o cifrado
    con una llave del Android Keystore.
-6. **Duración de la sesión (nuevo, decidido por el product owner el 2026-10-24).** Hoy la
-   sesión dura 7 días fijos. Pasa a una **sesión deslizante de 30 días de inactividad con tope absoluto de 180
-   días**: cada uso renueva el vencimiento, como máximo una vez al día para no escribir en
-   cada petición. Al vencer, la app vuelve a la bienvenida con un toque para entrar.
+6. **Duración de la sesión (vigente desde el 2026-12-14, #147; decidido por el product owner el
+   2026-10-24 y confirmado el 2026-12-14 frente a mantener 7 días fijos, que obligaban a entrar
+   cada semana).** Una cuenta vinculada tiene una **sesión deslizante de 30 días de inactividad
+   con tope absoluto de 180 días** desde que se emitió: cada uso renueva el vencimiento, como
+   máximo una vez al día para no escribir en cada petición, y al llegar al tope deja de
+   renovarse; el tope se aplica también al validar, así que ninguna sesión vinculada sirve más
+   allá de 180 días, aunque su `expiresAt` diga otra cosa. Al vencer, la app vuelve a la
+   bienvenida con un toque para entrar. Las sesiones
+   emitidas antes con 7 días se renuevan igual en su siguiente uso. La cuenta anónima sigue
+   con 365 días renovables y sin tope (ADR-013). La regla vive en
+   `domain/value-objects/duracion-sesion.ts` (`calcularRenovacion`); las apps no comparan
+   `expiresAt` con el reloj, solo reaccionan al 401.
 7. **Cerrar sesión (vigente) y cerrar en todos los dispositivos (AUTH-06; API vigente desde el
    2026-12-13, #146).** `POST /api/auth/logout` borra la sesión actual; `DELETE /api/sesiones`
    borra todas las del usuario, la del llamador incluida. Una cuenta anónima recibe `409

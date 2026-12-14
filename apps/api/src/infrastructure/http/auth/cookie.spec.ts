@@ -27,7 +27,7 @@ describe('cookie', () => {
       expect(cookie).not.toContain('Domain=');
     });
 
-    it('Max-Age refleja los segundos hasta expiresAt (7 días → 604800)', () => {
+    it('Max-Age refleja los segundos hasta expiresAt (con 7 días → 604800)', () => {
       const ahora = new Date('2026-07-18T00:00:00.000Z');
       const expiresAt = new Date('2026-07-25T00:00:00.000Z'); // +7d exacto
 

@@ -155,7 +155,7 @@ describe('LoginConGoogleUseCase', () => {
       const value = result.getValue();
       expect(value.token).toBe('raw-token-google');
       expect(value.userId).toBe('user-1');
-      expect(value.expiresAt.toISOString()).toBe('2026-08-15T00:00:00.000Z');
+      expect(value.expiresAt.toISOString()).toBe('2026-09-07T00:00:00.000Z');
       // Fix de revisión (CRITICAL, rate limiter): un login por match directo
       // de googleSub NUNCA es un alta — esNuevoUsuario debe ser false.
       expect(value.esNuevoUsuario).toBe(false);

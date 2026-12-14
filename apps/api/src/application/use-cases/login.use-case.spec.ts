@@ -95,7 +95,7 @@ describe('LoginUseCase', () => {
       const value = result.getValue();
       expect(value.token).toBe('raw-token-abc');
       expect(value.userId).toBe('user-1');
-      expect(value.expiresAt.toISOString()).toBe('2026-07-22T00:00:00.000Z');
+      expect(value.expiresAt.toISOString()).toBe('2026-08-14T00:00:00.000Z');
 
       expect(sessions.crear).toHaveBeenCalledWith({
         userId: 'user-1',

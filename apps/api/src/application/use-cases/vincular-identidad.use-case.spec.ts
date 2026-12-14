@@ -57,7 +57,7 @@ function motivo(result: { getError(): VinculacionFallidaError }) {
 }
 
 describe('VincularIdentidadUseCase', () => {
-  it('links a new identity, revokes the anonymous session and issues an ordinary 7-day one', async () => {
+  it('links a new identity, revokes the anonymous session and issues an ordinary 30-day one', async () => {
     const { cuentas, sessions, ejecutar } = armar();
 
     const result = await ejecutar(IDENTIDAD, '  Jorge  ');
@@ -65,7 +65,7 @@ describe('VincularIdentidadUseCase', () => {
     expect(result.getValue()).toEqual({
       token: 'raw',
       userId: 'anon-1',
-      expiresAt: new Date('2026-11-19T00:00:00.000Z'),
+      expiresAt: new Date('2026-12-12T00:00:00.000Z'),
     });
     const input = vi.mocked(cuentas.vincular).mock.calls[0][0];
     expect(input).toMatchObject({
@@ -78,7 +78,7 @@ describe('VincularIdentidadUseCase', () => {
     expect(sessions.crear).toHaveBeenCalledWith({
       userId: 'anon-1',
       tokenHash: 'hash',
-      expiresAt: new Date('2026-11-19T00:00:00.000Z'),
+      expiresAt: new Date('2026-12-12T00:00:00.000Z'),
     });
     expect(sessions.revocarPorTokenHash).toHaveBeenCalledWith('hash-anonimo');
   });

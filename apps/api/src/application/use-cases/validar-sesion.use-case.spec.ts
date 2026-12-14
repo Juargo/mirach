@@ -37,6 +37,7 @@ describe('ValidarSesionUseCase', () => {
     const sesion: SesionPersistida = {
       userId: 'user-1',
       expiresAt: new Date('2026-07-22T00:00:00.000Z'),
+      creadoEn: new Date('2026-07-01T00:00:00.000Z'),
     };
     const sessions = makeMockSessions(sesion);
     const tokens = makeMockTokens('hashed-token');
@@ -63,6 +64,7 @@ describe('ValidarSesionUseCase', () => {
     const sesion: SesionPersistida = {
       userId: 'user-1',
       expiresAt: new Date('2026-07-22T00:00:00.000Z'),
+      creadoEn: new Date('2026-07-01T00:00:00.000Z'),
     };
     const sessions = makeMockSessions(sesion);
     const tokens = makeMockTokens('el-hash-ya-computado');
@@ -101,6 +103,7 @@ describe('ValidarSesionUseCase', () => {
     const sesion: SesionPersistida = {
       userId: 'user-1',
       expiresAt: new Date('2026-07-15T00:00:00.000Z'),
+      creadoEn: new Date('2026-07-01T00:00:00.000Z'),
     };
     const sessions = makeMockSessions(sesion);
     const tokens = makeMockTokens('hashed-token');
@@ -124,6 +127,7 @@ describe('ValidarSesionUseCase', () => {
       const sesion: SesionPersistida = {
         userId: 'user-1',
         expiresAt: new Date('2026-07-22T00:00:00.000Z'),
+        creadoEn: new Date('2026-07-01T00:00:00.000Z'),
       };
       const sessions = makeMockSessions(sesion);
       const tokens = makeMockTokens('hashed-token');
@@ -166,6 +170,7 @@ describe('ValidarSesionUseCase — anonymous session renewal (ADR-013)', () => {
     const { uc, renovar } = armar({
       userId: 'anon-1',
       expiresAt: new Date(AHORA.getTime() + 300 * DIA_MS),
+      creadoEn: new Date('2026-07-01T00:00:00.000Z'),
       anonima: true,
     });
 
@@ -186,6 +191,7 @@ describe('ValidarSesionUseCase — anonymous session renewal (ADR-013)', () => {
     const { uc, renovar } = armar({
       userId: 'anon-1',
       expiresAt: new Date(AHORA.getTime() + 365 * DIA_MS - 1000),
+      creadoEn: new Date('2026-07-01T00:00:00.000Z'),
       anonima: true,
     });
 
@@ -194,23 +200,75 @@ describe('ValidarSesionUseCase — anonymous session renewal (ADR-013)', () => {
     expect(renovar).not.toHaveBeenCalled();
   });
 
-  it('never extends the session of an account with credentials', async () => {
+  it('extends the session of a linked account to 30 days from now (ADR-006 §6)', async () => {
     const { uc, renovar } = armar({
       userId: 'user-1',
       expiresAt: new Date(AHORA.getTime() + 2 * DIA_MS),
+      creadoEn: new Date(AHORA.getTime() - 28 * DIA_MS),
       anonima: false,
     });
 
     const result = await uc.execute({ token: 'raw-token' });
 
     expect(result.isOk()).toBe(true);
+    expect(renovar).toHaveBeenCalledWith(
+      'hashed-token',
+      new Date('2026-12-12T00:00:00.000Z'),
+    );
+  });
+
+  it('never extends the session of a linked account past 180 days from its creation', async () => {
+    const creadoEn = new Date(AHORA.getTime() - 170 * DIA_MS);
+    const { uc, renovar } = armar({
+      userId: 'user-1',
+      expiresAt: new Date(AHORA.getTime() + 2 * DIA_MS),
+      creadoEn,
+      anonima: false,
+    });
+
+    await uc.execute({ token: 'raw-token' });
+
+    expect(renovar).toHaveBeenCalledWith(
+      'hashed-token',
+      new Date(creadoEn.getTime() + 180 * DIA_MS),
+    );
+  });
+
+  it('rejects a linked session past 180 days from its creation even if expiresAt is later (absolute cap)', async () => {
+    // A leftover anonymous session (365 days) whose revocation failed when the
+    // account got linked: once linked, the 180-day cap still applies.
+    const { uc, renovar } = armar({
+      userId: 'user-1',
+      expiresAt: new Date(AHORA.getTime() + 100 * DIA_MS),
+      creadoEn: new Date(AHORA.getTime() - 180 * DIA_MS),
+      anonima: false,
+    });
+
+    const result = await uc.execute({ token: 'raw-token' });
+
+    expect(result.isFail()).toBe(true);
+    expect(result.getError()).toBeInstanceOf(SesionInvalidaError);
     expect(renovar).not.toHaveBeenCalled();
+  });
+
+  it('an anonymous session has no cap: an old one stays valid while expiresAt is ahead', async () => {
+    const { uc } = armar({
+      userId: 'anon-1',
+      expiresAt: new Date(AHORA.getTime() + 100 * DIA_MS),
+      creadoEn: new Date(AHORA.getTime() - 400 * DIA_MS),
+      anonima: true,
+    });
+
+    const result = await uc.execute({ token: 'raw-token' });
+
+    expect(result.isOk()).toBe(true);
   });
 
   it('never revives an expired anonymous session', async () => {
     const { uc, renovar } = armar({
       userId: 'anon-1',
       expiresAt: AHORA,
+      creadoEn: new Date('2026-07-01T00:00:00.000Z'),
       anonima: true,
     });
 
@@ -226,6 +284,7 @@ describe('ValidarSesionUseCase — anonymous session renewal (ADR-013)', () => {
       {
         userId: 'anon-1',
         expiresAt: new Date(AHORA.getTime() + 300 * DIA_MS),
+        creadoEn: new Date('2026-07-01T00:00:00.000Z'),
         anonima: true,
       },
       vi.fn().mockRejectedValue(new Error('db down')),

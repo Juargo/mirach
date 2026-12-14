@@ -196,7 +196,7 @@ describe('GET /api/auth/google/callback (int) — LoginConGoogleUseCase against 
     return serializeOauthCookie(OAUTH_STATE, false).split(';')[0];
   }
 
-  it('primer login: linkea googleSub + emite una Session real (SHA-256, expiresAt = creación + 7d, indistinguible de password login) — AUTH-13/14', async () => {
+  it('primer login: linkea googleSub + emite una Session real (SHA-256, expiresAt = creación + 30d, indistinguible de password login) — AUTH-13/14', async () => {
     if (!ALLOW) return;
 
     const before = await prisma.session.count();
@@ -225,7 +225,7 @@ describe('GET /api/auth/google/callback (int) — LoginConGoogleUseCase against 
 
     // Fila de Session REAL, byte-idéntica en forma a la que emite el login
     // por password (AUTH-13): hash SHA-256 (64 hex chars), expiresAt a
-    // creación + 7 días exactos.
+    // creación + 30 días exactos (ADR-006 §6).
     const sessions = await prisma.session.findMany({ where: { userId } });
     expect(sessions).toHaveLength(1);
     const session = sessions[0];
@@ -235,9 +235,9 @@ describe('GET /api/auth/google/callback (int) — LoginConGoogleUseCase against 
     // `expiresAt` viene de `reloj.ahora()` (Node); `creadoEn` viene de
     // `now()` de Postgres (`@default(now())`) — dos relojes distintos con un
     // pequeño desfase esperable entre el cálculo en memoria y el INSERT.
-    // Se tolera hasta 5s de skew, se exige el TTL de 7 días exacto (AUTH-13).
+    // Se tolera hasta 5s de skew, se exige el TTL de 30 días exacto (AUTH-13, ADR-006 §6).
     const ttlMs = session.expiresAt.getTime() - session.creadoEn.getTime();
-    expect(Math.abs(ttlMs - 7 * 24 * 60 * 60 * 1000)).toBeLessThan(5_000);
+    expect(Math.abs(ttlMs - 30 * 24 * 60 * 60 * 1000)).toBeLessThan(5_000);
 
     expect(await prisma.session.count()).toBe(before + 1);
   });

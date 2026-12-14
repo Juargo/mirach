@@ -2,6 +2,8 @@
 export interface SesionPersistida {
   readonly userId: string;
   readonly expiresAt: Date;
+  /** Emisión de la sesión: el tope de 180 días se cuenta desde aquí (ADR-006 §6). */
+  readonly creadoEn: Date;
   /**
    * `true` cuando el dueño es una cuenta anónima (ADR-013): sin `appleSub`,
    * `googleSub` ni `passwordHash`. Ausente equivale a `false`.
