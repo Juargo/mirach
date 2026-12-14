@@ -234,6 +234,7 @@ struct StubMirachAPI: MirachAPI {
     }
 
     func logout() async throws {}
+    func logoutEverywhere() async throws {}
 
     /// Like the server: only the exact word deletes.
     func deleteAccount(confirmation: String) async throws {

@@ -59,6 +59,7 @@ class FakeMirachApi : MirachApi {
     var onCambiarPresupuesto: suspend (PresupuestoGuardado, CambioPresupuesto) -> PresupuestoGuardado = { _, _ -> error("cambiarPresupuesto() not scripted") }
     var onPlan: suspend () -> PlanCuenta = { error("plan() not scripted") }
     var onLogout: suspend () -> Unit = {}
+    var onSignOutEverywhere: suspend () -> Unit = {}
     var onDeleteAccount: suspend (String) -> Unit = {}
 
     var onPreviewIngesta: suspend (CartolaFile, String?) -> CartolaPreview = { _, _ -> error("previewIngesta() not scripted") }
@@ -115,6 +116,7 @@ class FakeMirachApi : MirachApi {
     val cambiarConIngresoCalls = mutableListOf<Pair<PerfilPredefinido, Long>>()
     var planCalls = 0
     var logoutCalls = 0
+    var signOutEverywhereCalls = 0
     val deleteCalls = mutableListOf<String>()
     val previewCalls = mutableListOf<Pair<CartolaFile, String?>>()
 
@@ -227,6 +229,11 @@ class FakeMirachApi : MirachApi {
     override suspend fun logout() {
         logoutCalls++
         onLogout()
+    }
+
+    override suspend fun signOutEverywhere() {
+        signOutEverywhereCalls++
+        onSignOutEverywhere()
     }
 
     override suspend fun exportarMovimientos(): ByteArray {

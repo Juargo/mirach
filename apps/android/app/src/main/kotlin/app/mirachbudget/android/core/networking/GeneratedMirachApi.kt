@@ -231,6 +231,13 @@ class GeneratedMirachApi(
         if (!response.isSuccessful) throw ApiException(response.code())
     }
 
+    override suspend fun signOutEverywhere() {
+        val sentToken = tokenProvider.token()
+        val response = api.apiSesionesDelete()
+        if (response.code() == 401) throw rejection(response, sentToken)
+        if (!response.isSuccessful) throw ApiException(response.code())
+    }
+
     override suspend fun deleteAccount(confirmacion: String) {
         val sentToken = tokenProvider.token()
         val response = cuenta.apiCuentaDelete(ApiCuentaDeleteRequest(confirmacion = confirmacion))

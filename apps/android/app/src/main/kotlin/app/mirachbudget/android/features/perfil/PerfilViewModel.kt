@@ -120,6 +120,9 @@ class PerfilViewModel(
                 signOut = !isAnonymous,
             )
         }
+
+        /** "Cerrar sesión en todos los dispositivos" is offered with "Cerrar sesión": an anonymous account has none to close. */
+        val signOutEverywhere: Boolean get() = signOut
     }
 
     data class State(
@@ -131,6 +134,10 @@ class PerfilViewModel(
         val savedNombre: String = "",
         val save: SaveState = SaveState.Idle,
         val isSigningOut: Boolean = false,
+        val isConfirmingSignOutEverywhere: Boolean = false,
+        val isSigningOutEverywhere: Boolean = false,
+        /** The text of the last failed "Cerrar sesión en todos los dispositivos"; `null` when there is none. */
+        val signOutEverywhereError: String? = null,
         val deleteConfirmation: String = "",
         val delete: DeleteState = DeleteState.Idle,
         /** Whether the `cartolas` consent is in force; `null` while unknown (loading, or its request failed). */
@@ -160,7 +167,7 @@ class PerfilViewModel(
             get() = deleteConfirmation == CONFIRMATION_WORD && delete != DeleteState.Deleting && !isSigningOut
 
         /** Signing out or deleting: the rest of the screen is locked. */
-        val isBusyWithSession: Boolean get() = isSigningOut || delete == DeleteState.Deleting
+        val isBusyWithSession: Boolean get() = isSigningOut || isSigningOutEverywhere || delete == DeleteState.Deleting
     }
 
     private val _state = MutableStateFlow(State())
@@ -425,6 +432,37 @@ class PerfilViewModel(
             // The ViewModel outlives the session (same user can sign in again, or a cancelled
             // sign-out leaves the screen up): the lock must not.
             _state.update { it.copy(isSigningOut = false) }
+        }
+    }
+
+    /** "Cerrar sesión en todos los dispositivos": opens the confirmation; nothing is sent yet. */
+    fun askSignOutEverywhere() {
+        if (session.isAnonymous.value || _state.value.isBusyWithSession) return
+        _state.update { it.copy(isConfirmingSignOutEverywhere = true, signOutEverywhereError = null) }
+    }
+
+    /** "Cancelar" or a dismissed confirmation. */
+    fun cancelSignOutEverywhere() = _state.update { it.copy(isConfirmingSignOutEverywhere = false) }
+
+    /**
+     * "Cerrar sesión en todos" in the confirmation. Not best effort, unlike [signOut]: the person
+     * signs out locally only once the server revoked every session; any failure keeps the session.
+     */
+    suspend fun signOutEverywhere() {
+        if (session.isAnonymous.value || _state.value.isBusyWithSession) return
+        _state.update { it.copy(isConfirmingSignOutEverywhere = false, isSigningOutEverywhere = true, signOutEverywhereError = null) }
+        try {
+            api.signOutEverywhere()
+            session.signOut()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            // A 401 (the relay signs out) has no message of its own.
+            val message = if (e is SessionExpiredException) null else PerfilMessages.SIGN_OUT_EVERYWHERE_FAILED
+            _state.update { it.copy(signOutEverywhereError = message) }
+        } finally {
+            // The ViewModel outlives the session: the lock must not.
+            _state.update { it.copy(isSigningOutEverywhere = false) }
         }
     }
 

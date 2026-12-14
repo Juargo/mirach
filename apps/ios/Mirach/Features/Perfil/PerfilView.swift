@@ -82,6 +82,17 @@ struct PerfilView: View {
             } message: {
                 Text(PerfilViewModel.revokeConfirmationMessage)
             }
+            // Only "Cerrar sesión en todos" reaches the API.
+            .alert(PerfilViewModel.signOutEverywhereTitle, isPresented: $viewModel.isConfirmingSignOutEverywhere) {
+                Button(PerfilViewModel.signOutEverywhereConfirmButton, role: .destructive) {
+                    Task { await viewModel.signOutEverywhere() }
+                }
+                Button(PerfilViewModel.signOutEverywhereCancelButton, role: .cancel) {
+                    viewModel.cancelSignOutEverywhere()
+                }
+            } message: {
+                Text(PerfilViewModel.signOutEverywhereMessage)
+            }
             // "Entrar y unir datos" is the only way to continue; cancelling sends nothing.
             .alert(PerfilViewModel.existingAccountTitle, isPresented: $viewModel.isConfirmingExistingAccount) {
                 Button(PerfilViewModel.existingAccountConfirmButton) {
@@ -492,6 +503,29 @@ struct PerfilView: View {
                 .buttonStyle(SecondaryButtonStyle(ink: Color.Mirach.Base.foreground))
                 .disabled(viewModel.isBusyWithSession)
                 .accessibilityIdentifier("perfil.signOut")
+
+                Button {
+                    viewModel.requestSignOutEverywhere()
+                } label: {
+                    Group {
+                        if viewModel.isSigningOut {
+                            Label("Cerrando sesiones…", systemImage: "hourglass")
+                        } else {
+                            Text("Cerrar sesión en todos los dispositivos")
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(SecondaryButtonStyle(ink: Color.Mirach.Base.foreground))
+                .disabled(viewModel.isBusyWithSession)
+                .accessibilityIdentifier("perfil.signOutEverywhere")
+
+                if let message = viewModel.signOutEverywhereError {
+                    Label(message, systemImage: "exclamationmark.circle")
+                        .mirachText(.etiqueta)
+                        .foregroundStyle(Color.Mirach.Feedback.errorText)
+                        .accessibilityIdentifier("perfil.signOutEverywhere.error")
+                }
             }
 
             exportRow

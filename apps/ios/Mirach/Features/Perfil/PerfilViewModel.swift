@@ -97,6 +97,17 @@ final class PerfilViewModel {
     var nombre = ""
     private(set) var saveState: SaveState = .idle
     private(set) var isSigningOut = false
+    /// "Cerrar sesión en todos los dispositivos" (AUTH-06): the confirmation is on screen.
+    var isConfirmingSignOutEverywhere = false
+    /// Set when the revoke-everywhere call failed; the person stays signed in.
+    private(set) var signOutEverywhereError: String?
+    static let signOutEverywhereTitle = "¿Cerrar sesión en todos los dispositivos?"
+    static let signOutEverywhereMessage =
+        "Se cerrará la sesión en este y en todos tus otros dispositivos. Tendrás que volver a entrar en cada uno."
+    static let signOutEverywhereConfirmButton = "Cerrar sesión en todos"
+    static let signOutEverywhereCancelButton = "Cancelar"
+    static let signOutEverywhereFailedMessage =
+        "No pudimos cerrar las sesiones. Revisa tu conexión e intenta de nuevo."
     var deleteConfirmation = ""
     private(set) var deleteState: DeleteState = .idle
     /// Whether the `cartolas` consent is in force; `nil` while unknown (loading, or its check failed).
@@ -486,6 +497,31 @@ final class PerfilViewModel {
         guard !isSigningOut else { return }
         isSigningOut = true
         await session.signOutRemotely()
+    }
+
+    func requestSignOutEverywhere() {
+        guard offersSignOut, !isBusyWithSession else { return }
+        isConfirmingSignOutEverywhere = true
+    }
+
+    func cancelSignOutEverywhere() { isConfirmingSignOutEverywhere = false }
+
+    /// Unlike `signOut()` this is not best effort: any failure but an expired session keeps the
+    /// person signed in with an error. An expired session (401) is left to the single relay.
+    func signOutEverywhere() async {
+        isConfirmingSignOutEverywhere = false
+        guard offersSignOut, !isBusyWithSession else { return }
+        isSigningOut = true
+        signOutEverywhereError = nil
+        do {
+            try await api.logoutEverywhere()
+            session.signOut()
+        } catch {
+            isSigningOut = false
+            if Self.failure(for: error) != nil {
+                signOutEverywhereError = Self.signOutEverywhereFailedMessage
+            }
+        }
     }
 
     /// Only a typed `ELIMINAR` reaches the API; a second tap while one request is out does nothing.

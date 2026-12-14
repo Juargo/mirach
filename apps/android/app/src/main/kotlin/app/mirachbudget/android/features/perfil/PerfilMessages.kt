@@ -33,6 +33,16 @@ object PerfilMessages {
         DeleteFailure.Retry -> "No se pudo eliminar la cuenta. Intenta de nuevo."
     }
 
+    // --- sign out on every device (AUTH-06)
+
+    const val SIGN_OUT_EVERYWHERE = "Cerrar sesión en todos los dispositivos"
+    const val SIGNING_OUT_EVERYWHERE = "Cerrando sesiones…"
+    const val SIGN_OUT_EVERYWHERE_TITLE = "¿Cerrar sesión en todos los dispositivos?"
+    const val SIGN_OUT_EVERYWHERE_BODY =
+        "Se cerrará la sesión en este y en todos tus otros dispositivos. Tendrás que volver a entrar en cada uno."
+    const val SIGN_OUT_EVERYWHERE_CONFIRM = "Cerrar sesión en todos"
+    const val SIGN_OUT_EVERYWHERE_FAILED = "No pudimos cerrar las sesiones. Revisa tu conexión e intenta de nuevo."
+
     // --- statement consent (PRI-06)
 
     const val CONSENT_TITLE = "Procesamiento de cartolas"

@@ -186,6 +186,7 @@ fun PerfilRoute(
                         state = state,
                         offersSignOut = sections.signOut,
                         onSignOut = { scope.launch { viewModel.signOut() } },
+                        onSignOutEverywhere = viewModel::askSignOutEverywhere,
                         onExport = { scope.launch { viewModel.exportData(exportDelivery) } },
                         onDelete = { confirmingDeletion = true },
                     )
@@ -198,6 +199,13 @@ fun PerfilRoute(
         RevokeConsentDialog(
             onConfirm = { scope.launch { viewModel.revokeConsent() } },
             onDismiss = viewModel::cancelRevokeConsent,
+        )
+    }
+
+    if (state.isConfirmingSignOutEverywhere) {
+        SignOutEverywhereDialog(
+            onConfirm = { scope.launch { viewModel.signOutEverywhere() } },
+            onDismiss = viewModel::cancelSignOutEverywhere,
         )
     }
 
@@ -378,11 +386,24 @@ private fun RevokeConsentDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     )
 }
 
+/** Only "Cerrar sesión en todos" sends the request. */
+@Composable
+private fun SignOutEverywhereDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    MirachAlertDialog(
+        onDismissRequest = onDismiss,
+        title = PerfilMessages.SIGN_OUT_EVERYWHERE_TITLE,
+        text = { Text(PerfilMessages.SIGN_OUT_EVERYWHERE_BODY) },
+        confirmButton = { DialogDestructiveButton(PerfilMessages.SIGN_OUT_EVERYWHERE_CONFIRM, onConfirm) },
+        dismissButton = { DialogTextButton(PerfilMessages.CANCEL, onDismiss) },
+    )
+}
+
 @Composable
 private fun SessionSection(
     state: PerfilViewModel.State,
     offersSignOut: Boolean,
     onSignOut: () -> Unit,
+    onSignOutEverywhere: () -> Unit,
     onExport: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -395,6 +416,13 @@ private fun SessionSection(
                 onClick = onSignOut,
                 enabled = !state.isBusyWithSession,
             )
+            MirachSecondaryButton(
+                if (state.isSigningOutEverywhere) PerfilMessages.SIGNING_OUT_EVERYWHERE else PerfilMessages.SIGN_OUT_EVERYWHERE,
+                onClick = onSignOutEverywhere,
+                modifier = Modifier.testTag("perfil.signOutEverywhere"),
+                enabled = !state.isBusyWithSession,
+            )
+            state.signOutEverywhereError?.let { ResultText(it, isError = true) }
         }
         ExportRow(state = state, onClick = onExport)
         // Easy to find, as Google Play requires, and clearly separate from signing out.

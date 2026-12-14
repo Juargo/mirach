@@ -236,6 +236,76 @@ struct PerfilViewModelTests {
         #expect(rig.session.phase == .signedOut)
     }
 
+    // MARK: sign out everywhere (AUTH-06)
+
+    @Test func signOutEverywhereCallsTheServerThenSignsOutLocally() async {
+        let rig = await makeRig()
+        await rig.viewModel.load()
+
+        await rig.viewModel.signOutEverywhere()
+
+        #expect(rig.api.logoutEverywhereCalls == 1)
+        #expect(rig.api.logoutCalls == 0)
+        #expect(rig.store.load() == nil)
+        #expect(rig.session.phase == .signedOut)
+        #expect(rig.viewModel.signOutEverywhereError == nil)
+    }
+
+    @Test func aFailedSignOutEverywhereKeepsTheSessionAndShowsTheExactError() async {
+        let failures: [any Error] = [APIError.badStatus(409), APIError.badStatus(500), URLError(.notConnectedToInternet)]
+        for failure in failures {
+            let rig = await makeRig()
+            rig.api.setLogoutEverywhereResult(.failure(failure))
+            await rig.viewModel.load()
+
+            await rig.viewModel.signOutEverywhere()
+
+            #expect(rig.store.load() != nil)
+            #expect(rig.session.phase != .signedOut)
+            #expect(
+                rig.viewModel.signOutEverywhereError
+                    == "No pudimos cerrar las sesiones. Revisa tu conexión e intenta de nuevo."
+            )
+            #expect(!rig.viewModel.isSigningOut)
+            #expect(!rig.viewModel.isBusyWithSession)
+        }
+    }
+
+    @Test func anExpiredSessionOnSignOutEverywhereShowsNoErrorAndLeavesTheSignOutToTheRelay() async {
+        let rig = await makeRig()
+        rig.api.setLogoutEverywhereResult(.failure(APIError.sessionExpired))
+        await rig.viewModel.load()
+
+        await rig.viewModel.signOutEverywhere()
+
+        #expect(rig.viewModel.signOutEverywhereError == nil)
+    }
+
+    @Test func anAnonymousAccountDoesNotOfferSignOutEverywhere() async {
+        let rig = await makeRig()
+        #expect(rig.viewModel.offersSignOut)
+        let anonymousAPI = FakeMirachAPI(currentUserResult: .success(ana))
+        let anonymousSession = Session(token: "tok-anon", userId: "u-anon", expiresAt: saved.expiresAt, isAnonymous: true)
+        let anonymous = SessionController(api: anonymousAPI, store: InMemorySessionStore(session: anonymousSession))
+        await anonymous.start()
+        let viewModel = PerfilViewModel(api: anonymousAPI, session: anonymous)
+
+        #expect(!viewModel.offersSignOut)
+        await viewModel.signOutEverywhere()
+        #expect(anonymousAPI.logoutEverywhereCalls == 0)
+    }
+
+    @Test func cancellingTheConfirmationDoesNotCallTheApi() async {
+        let rig = await makeRig()
+        rig.viewModel.requestSignOutEverywhere()
+        #expect(rig.viewModel.isConfirmingSignOutEverywhere)
+
+        rig.viewModel.cancelSignOutEverywhere()
+
+        #expect(!rig.viewModel.isConfirmingSignOutEverywhere)
+        #expect(rig.api.logoutEverywhereCalls == 0)
+    }
+
     // MARK: account deletion
 
     @Test func deletionIsImpossibleUntilTheExactWordIsTyped() async {
