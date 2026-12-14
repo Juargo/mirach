@@ -38,7 +38,7 @@ Requirements (`docs/requisitos/requisitos-funcionales-v1.md`):
 | T1 — iOS help screen, Perfil row, mail and version | S1–S5 | delegated (parallel unit, Writer trigger a) | done: RED (`AyudaContenido` not in scope), GREEN 12 unit tests; MirachTests 1237 passed; UI test `testPerfilOpensAyudaYSoporteWithTheFaqAndTheVersion` passed; parent re-ran the ayuda tests | `ab892a8e` |
 | T2 — Android help screen, Perfil row, mail and version | S1–S5 | delegated (parallel unit, Writer trigger a) | done: RED (unresolved `AyudaMessages`), GREEN 8 tests; `testDebugUnitTest assembleDebug lint` passed; parent re-ran the ayuda tests | `09523c76` |
 | T3 — Catalogue | S6 | inline (parent) | done: flow `ayuda-y-soporte.md` (screen 52), linked from the index and Ajustes; committed with this document | see git log |
-| T4 — New issue for SOP-03 and ADR-011 events; comment on #145 | — | inline | blocked: the repo has no YAML issue form, so the issue-creation skill does not publish | |
+| T4 — New issue for SOP-03 and ADR-011 events; comment on #145 | — | inline | done: issue #388 created with `gh` (user approved); comment on #145 | — |
 
 ## Log
 
@@ -47,3 +47,4 @@ Requirements (`docs/requisitos/requisitos-funcionales-v1.md`):
 - **L3** (2026-12-14, user): «Dividir (Recommended)» for the scope; «Gmail actual (Recommended)» for the address.
 - **L4** (2026-12-14) T2 Android done (`09523c76`). No UI test: no Robolectric/Compose pattern exists for Perfil. The delete label moved into `PerfilMessages.DELETE_ACCOUNT` (same text) so the FAQ quotes it. Risk: none.
 - **L5** (2026-12-14) T1 iOS done (`ab892a8e`). The mail fallback message has no automated test on either platform (the simulator has no mail app; XCUITest cannot observe `openURL`). Risk: none.
+- **L6** (2026-12-14, user): «si, haz push y abre el PR» → PR #387. «si, crea el issue y comenta en #145» → #388 created with `gh issue create`, #145 commented.
