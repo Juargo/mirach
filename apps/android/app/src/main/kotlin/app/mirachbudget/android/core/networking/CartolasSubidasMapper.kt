@@ -1,7 +1,7 @@
 package app.mirachbudget.android.core.networking
 
 import app.mirachbudget.android.core.api.generated.models.IngestasListResponse
-import app.mirachbudget.android.core.api.generated.models.IngestasListResponseIngestasInner
+import app.mirachbudget.android.core.api.generated.models.IngestaDetalleResponseIngesta
 import java.time.Instant
 import java.time.format.DateTimeParseException
 import kotlinx.serialization.SerializationException
@@ -16,7 +16,7 @@ internal object CartolasSubidasMapper {
             id = item.id,
             banco = item.banco,
             nombreArchivo = item.nombreArchivo,
-            estado = if (item.estado == IngestasListResponseIngestasInner.Estado.PROCESADA) {
+            estado = if (item.estado == IngestaDetalleResponseIngesta.Estado.PROCESADA) {
                 CartolaSubida.Estado.Procesada
             } else {
                 CartolaSubida.Estado.Fallida

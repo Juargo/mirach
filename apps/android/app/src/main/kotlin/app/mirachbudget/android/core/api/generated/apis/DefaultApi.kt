@@ -48,6 +48,7 @@ import app.mirachbudget.android.core.api.generated.models.FusionRechazadaRespons
 import app.mirachbudget.android.core.api.generated.models.IdentidadInvalidaResponse
 import app.mirachbudget.android.core.api.generated.models.IngestaCatalogoIncompletoResponse
 import app.mirachbudget.android.core.api.generated.models.IngestaCatalogoNoDisponibleResponse
+import app.mirachbudget.android.core.api.generated.models.IngestaDetalleResponse
 import app.mirachbudget.android.core.api.generated.models.IngestaErrorResponse
 import app.mirachbudget.android.core.api.generated.models.IngestasListResponse
 import app.mirachbudget.android.core.api.generated.models.IngresosMesResponse
@@ -515,6 +516,21 @@ interface DefaultApi {
      */
     @DELETE("api/ingestas/{id}")
     suspend fun apiIngestasIdDelete(@Path("id") id: kotlin.String): Response<Unit>
+
+    /**
+     * GET api/ingestas/{id}
+     * One ingesta with its movements
+     * Authenticated endpoint returning one ingesta of the user, a summary of what it brought in and its movements (#143, IMP-09/IMP-22), so the user can see what a delete would remove. A FALLIDA ingesta answers with no movements. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+     * Responses:
+     *  - 200: The ingesta, its summary and its movements.
+     *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *  - 404: Anti-enumeration: the ingesta does not exist or does not belong to the authenticated user.
+     *
+     * @param id Ingesta id (raw path param). Existence/ownership is checked by the use case, not this schema.
+     * @return [IngestaDetalleResponse]
+     */
+    @GET("api/ingestas/{id}")
+    suspend fun apiIngestasIdGet(@Path("id") id: kotlin.String): Response<IngestaDetalleResponse>
 
     /**
      * POST api/ingestas/preview

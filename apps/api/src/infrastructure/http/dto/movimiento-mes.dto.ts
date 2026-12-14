@@ -1,4 +1,5 @@
 import { ObtenerMovimientosMesResult } from '../../../application/use-cases/obtener-movimientos-mes.use-case';
+import type { MovimientoMesRow } from '../../../application/ports/movimientos-mes.port';
 
 /**
  * MovimientoMesItemDto — forma HTTP de un movimiento en la lista mensual.
@@ -58,20 +59,27 @@ export function aMovimientosMesDto(
   return {
     periodo: data.periodo,
     totalTransacciones: data.transacciones.length,
-    transacciones: data.transacciones.map((tx) => ({
-      id: tx.id,
-      fecha: tx.fecha.toISOString(),
-      descripcion: tx.descripcion,
-      cargo: String(tx.cargo),
-      abono: String(tx.abono),
-      banco: tx.banco,
-      tipoCuenta: tx.tipoCuenta,
-      numeroCuenta: tx.numeroCuenta,
-      bucket: tx.bucket,
-      categoria: tx.categoria,
-      ignorado: tx.ignorado,
-      sobregiro: tx.sobregiro,
-      traspaso: tx.traspaso,
-    })),
+    transacciones: data.transacciones.map(aMovimientoMesItemDto),
+  };
+}
+
+/** One movement, shared by the month list and the import detail (#143). */
+export function aMovimientoMesItemDto(
+  tx: MovimientoMesRow,
+): MovimientoMesItemDto {
+  return {
+    id: tx.id,
+    fecha: tx.fecha.toISOString(),
+    descripcion: tx.descripcion,
+    cargo: String(tx.cargo),
+    abono: String(tx.abono),
+    banco: tx.banco,
+    tipoCuenta: tx.tipoCuenta,
+    numeroCuenta: tx.numeroCuenta,
+    bucket: tx.bucket,
+    categoria: tx.categoria,
+    ignorado: tx.ignorado,
+    sobregiro: tx.sobregiro,
+    traspaso: tx.traspaso,
   };
 }

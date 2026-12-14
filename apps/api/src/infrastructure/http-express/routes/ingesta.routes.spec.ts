@@ -17,6 +17,7 @@ import { CatalogoIncompletoError } from '../../../domain/errors/catalogo-incompl
 import { Bucket } from '../../../domain/value-objects/bucket';
 import type { EliminarIngestaUseCase } from '../../../application/use-cases/eliminar-ingesta.use-case';
 import type { ListarIngestasUseCase } from '../../../application/use-cases/listar-ingestas.use-case';
+import type { ObtenerIngestaUseCase } from '../../../application/use-cases/obtener-ingesta.use-case';
 import type { PreviewIngestaUseCase } from '../../../application/use-cases/preview-ingesta.use-case';
 import type { CommitIngestaUseCase } from '../../../application/use-cases/commit-ingesta.use-case';
 import { BancoConocido } from '../../../domain/value-objects/nombre-banco';
@@ -32,12 +33,14 @@ import { TipoCuentaConocido } from '../../../domain/value-objects/tipo-cuenta';
  */
 type EliminarDoble = Pick<EliminarIngestaUseCase, 'execute'>;
 type ListarDoble = Pick<ListarIngestasUseCase, 'execute'>;
+type ObtenerDoble = Pick<ObtenerIngestaUseCase, 'execute'>;
 type PreviewDoble = Pick<PreviewIngestaUseCase, 'execute'>;
 type CommitDoble = Pick<CommitIngestaUseCase, 'execute'>;
 
 function probeApp(deps: {
   eliminarIngesta?: EliminarDoble;
   listarIngestas?: ListarDoble;
+  obtenerIngesta?: ObtenerDoble;
   previewIngesta?: PreviewDoble;
   commitIngesta?: CommitDoble;
   verificarConsentimientoCartolas?: { execute: ReturnType<typeof vi.fn> };
@@ -56,6 +59,9 @@ function probeApp(deps: {
     listarIngestas: (deps.listarIngestas ?? {
       execute: vi.fn(),
     }) as ListarIngestasUseCase,
+    obtenerIngesta: (deps.obtenerIngesta ?? {
+      execute: vi.fn(),
+    }) as ObtenerIngestaUseCase,
     previewIngesta: (deps.previewIngesta ?? {
       execute: vi.fn(),
     }) as PreviewIngestaUseCase,
@@ -185,6 +191,163 @@ describe('registrarIngestas — GET /api/ingestas', () => {
     const uc = { execute: vi.fn().mockRejectedValue(new Error('DB caída')) };
     const res = await request(probeApp({ listarIngestas: uc })).get(
       '/api/ingestas',
+    );
+
+    expect(res.status).toBe(500);
+  });
+});
+
+describe('registrarIngestas — GET /api/ingestas/:id (#143)', () => {
+  it('200 with the import, the summary (money as strings) and its movements', async () => {
+    const fecha = new Date('2026-12-01T10:00:00.000Z');
+    const uc = {
+      execute: vi.fn().mockResolvedValue(
+        Result.ok({
+          ingesta: {
+            id: 'ing-1',
+            banco: 'BCI',
+            nombreArchivo: 'cartola.xlsx',
+            estado: 'PROCESADA',
+            motivoFallo: null,
+            fecha,
+            totalTransacciones: 1,
+          },
+          resumen: {
+            desde: new Date('2026-11-03T00:00:00.000Z'),
+            hasta: new Date('2026-11-03T00:00:00.000Z'),
+            totalCargos: 9_007_199_254_740_993n,
+            totalAbonos: 0n,
+          },
+          transacciones: [
+            {
+              id: 'tx-1',
+              fecha: new Date('2026-11-03T00:00:00.000Z'),
+              descripcion: 'Supermercado',
+              cargo: 9_007_199_254_740_993n,
+              abono: 0n,
+              banco: 'BCI',
+              tipoCuenta: 'Cuenta Corriente',
+              numeroCuenta: '123',
+              bucket: 'Necesidades',
+              categoria: { id: 'cat-1', nombre: 'Supermercado' },
+              ignorado: false,
+              sobregiro: false,
+              traspaso: false,
+            },
+          ],
+        }),
+      ),
+    };
+
+    const res = await request(probeApp({ obtenerIngesta: uc })).get(
+      '/api/ingestas/ing-1',
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      ingesta: {
+        id: 'ing-1',
+        banco: 'BCI',
+        nombreArchivo: 'cartola.xlsx',
+        estado: 'PROCESADA',
+        motivoFallo: null,
+        fecha: fecha.toISOString(),
+        totalTransacciones: 1,
+      },
+      resumen: {
+        desde: '2026-11-03T00:00:00.000Z',
+        hasta: '2026-11-03T00:00:00.000Z',
+        totalCargos: '9007199254740993',
+        totalAbonos: '0',
+      },
+      transacciones: [
+        {
+          id: 'tx-1',
+          fecha: '2026-11-03T00:00:00.000Z',
+          descripcion: 'Supermercado',
+          cargo: '9007199254740993',
+          abono: '0',
+          banco: 'BCI',
+          tipoCuenta: 'Cuenta Corriente',
+          numeroCuenta: '123',
+          bucket: 'Necesidades',
+          categoria: { id: 'cat-1', nombre: 'Supermercado' },
+          ignorado: false,
+          sobregiro: false,
+          traspaso: false,
+        },
+      ],
+    });
+    expect(uc.execute).toHaveBeenCalledWith({
+      userId: 'user-x',
+      ingestaId: 'ing-1',
+    });
+  });
+
+  it('a FALLIDA import answers 200 with no period, zero totals and no movements', async () => {
+    const uc = {
+      execute: vi.fn().mockResolvedValue(
+        Result.ok({
+          ingesta: {
+            id: 'ing-2',
+            banco: null,
+            nombreArchivo: 'otra.pdf',
+            estado: 'FALLIDA',
+            motivoFallo: 'Banco no reconocido',
+            fecha: new Date('2026-12-01T10:00:00.000Z'),
+            totalTransacciones: 0,
+          },
+          resumen: {
+            desde: null,
+            hasta: null,
+            totalCargos: 0n,
+            totalAbonos: 0n,
+          },
+          transacciones: [],
+        }),
+      ),
+    };
+
+    const res = await request(probeApp({ obtenerIngesta: uc })).get(
+      '/api/ingestas/ing-2',
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.resumen).toEqual({
+      desde: null,
+      hasta: null,
+      totalCargos: '0',
+      totalAbonos: '0',
+    });
+    expect(res.body.transacciones).toEqual([]);
+    expect(res.body.ingesta.motivoFallo).toBe('Banco no reconocido');
+  });
+
+  it('404 with the same body as DELETE when the import is unknown or of another user', async () => {
+    const noEncontrada = () => ({
+      execute: vi
+        .fn()
+        .mockResolvedValue(Result.fail(new IngestaNoEncontradaError('ing-x'))),
+    });
+
+    const get = await request(probeApp({ obtenerIngesta: noEncontrada() })).get(
+      '/api/ingestas/ing-x',
+    );
+    const del = await request(
+      probeApp({ eliminarIngesta: noEncontrada() }),
+    ).delete('/api/ingestas/ing-x');
+
+    expect(get.status).toBe(404);
+    expect(get.body).toEqual(del.body);
+    expect(get.body.message).toBe(
+      'La cartola no existe o no pertenece al usuario autenticado.',
+    );
+  });
+
+  it('500 on an unexpected error (rejection → error middleware)', async () => {
+    const uc = { execute: vi.fn().mockRejectedValue(new Error('DB caída')) };
+    const res = await request(probeApp({ obtenerIngesta: uc })).get(
+      '/api/ingestas/ing-1',
     );
 
     expect(res.status).toBe(500);

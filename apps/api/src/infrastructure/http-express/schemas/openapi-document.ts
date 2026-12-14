@@ -45,7 +45,10 @@ import {
 } from './ingresos-mes.schema';
 import { periodosResponseSchema } from './periodos.schema';
 import { planResponseSchema } from './plan.schema';
-import { ingestasResponseSchema } from './ingestas.schema';
+import {
+  ingestasResponseSchema,
+  ingestaDetalleResponseSchema,
+} from './ingestas.schema';
 import {
   previewIngestaRequestSchema,
   previewIngestaResponseSchema,
@@ -619,6 +622,30 @@ const ingestaCommitOperation: ZodOpenApiOperationObject = {
           schema: ingestaCatalogoNoDisponibleResponseSchema,
         },
       },
+    },
+  },
+};
+
+const ingestaDetalleOperation: ZodOpenApiOperationObject = {
+  summary: 'One ingesta with its movements',
+  description:
+    'Authenticated endpoint returning one ingesta of the user, a summary of what it brought in and its movements (#143, IMP-09/IMP-22), ' +
+    'so the user can see what a delete would remove. A FALLIDA ingesta answers with no movements. ' +
+    'Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).',
+  requestParams: {
+    path: ingestaDeletePathParamsSchema,
+  },
+  responses: {
+    '401': respuesta401Protegida,
+    '200': {
+      description: 'The ingesta, its summary and its movements.',
+      content: {
+        'application/json': { schema: ingestaDetalleResponseSchema },
+      },
+    },
+    '404': {
+      description:
+        'Anti-enumeration: the ingesta does not exist or does not belong to the authenticated user.',
     },
   },
 };
@@ -2491,7 +2518,10 @@ const paths: ZodOpenApiPathsObject = {
   '/api/ingestas': { get: ingestasOperation },
   '/api/auth/me': { get: authMeOperation },
   '/api/ingestas/preview': { post: ingestaPreviewOperation },
-  '/api/ingestas/{id}': { delete: ingestaDeleteOperation },
+  '/api/ingestas/{id}': {
+    get: ingestaDetalleOperation,
+    delete: ingestaDeleteOperation,
+  },
   '/api/auth/login': { post: authLoginOperation },
   '/api/auth/logout': { post: authLogoutOperation },
   '/api/transacciones/{id}/categoria': {

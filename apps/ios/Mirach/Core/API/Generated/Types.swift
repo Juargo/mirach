@@ -179,6 +179,13 @@ internal protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /api/ingestas`.
     /// - Remark: Generated from `#/paths//api/ingestas/get`.
     func get_sol_api_sol_ingestas(_ input: Operations.get_sol_api_sol_ingestas.Input) async throws -> Operations.get_sol_api_sol_ingestas.Output
+    /// One ingesta with its movements
+    ///
+    /// Authenticated endpoint returning one ingesta of the user, a summary of what it brought in and its movements (#143, IMP-09/IMP-22), so the user can see what a delete would remove. A FALLIDA ingesta answers with no movements. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `GET /api/ingestas/{id}`.
+    /// - Remark: Generated from `#/paths//api/ingestas/{id}/get`.
+    func get_sol_api_sol_ingestas_sol__lcub_id_rcub_(_ input: Operations.get_sol_api_sol_ingestas_sol__lcub_id_rcub_.Input) async throws -> Operations.get_sol_api_sol_ingestas_sol__lcub_id_rcub_.Output
     /// Delete an ingesta
     ///
     /// Authenticated endpoint that cascade-deletes an ingesta and its transactions (US-018, ING-01/ING-02). Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
@@ -732,6 +739,21 @@ extension APIProtocol {
     /// - Remark: Generated from `#/paths//api/ingestas/get`.
     internal func get_sol_api_sol_ingestas(headers: Operations.get_sol_api_sol_ingestas.Input.Headers = .init()) async throws -> Operations.get_sol_api_sol_ingestas.Output {
         try await get_sol_api_sol_ingestas(Operations.get_sol_api_sol_ingestas.Input(headers: headers))
+    }
+    /// One ingesta with its movements
+    ///
+    /// Authenticated endpoint returning one ingesta of the user, a summary of what it brought in and its movements (#143, IMP-09/IMP-22), so the user can see what a delete would remove. A FALLIDA ingesta answers with no movements. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `GET /api/ingestas/{id}`.
+    /// - Remark: Generated from `#/paths//api/ingestas/{id}/get`.
+    internal func get_sol_api_sol_ingestas_sol__lcub_id_rcub_(
+        path: Operations.get_sol_api_sol_ingestas_sol__lcub_id_rcub_.Input.Path,
+        headers: Operations.get_sol_api_sol_ingestas_sol__lcub_id_rcub_.Input.Headers = .init()
+    ) async throws -> Operations.get_sol_api_sol_ingestas_sol__lcub_id_rcub_.Output {
+        try await get_sol_api_sol_ingestas_sol__lcub_id_rcub_(Operations.get_sol_api_sol_ingestas_sol__lcub_id_rcub_.Input(
+            path: path,
+            headers: headers
+        ))
     }
     /// Delete an ingesta
     ///

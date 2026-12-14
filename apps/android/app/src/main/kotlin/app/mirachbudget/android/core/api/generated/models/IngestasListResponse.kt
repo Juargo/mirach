@@ -23,7 +23,7 @@
 
 package app.mirachbudget.android.core.api.generated.models
 
-import app.mirachbudget.android.core.api.generated.models.IngestasListResponseIngestasInner
+import app.mirachbudget.android.core.api.generated.models.IngestaDetalleResponseIngesta
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
@@ -39,7 +39,7 @@ import kotlinx.serialization.Contextual
 data class IngestasListResponse (
 
     @SerialName(value = "ingestas")
-    val ingestas: kotlin.collections.List<IngestasListResponseIngestasInner>
+    val ingestas: kotlin.collections.List<IngestaDetalleResponseIngesta>
 
 ) {
 

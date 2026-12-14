@@ -402,3 +402,46 @@ describe('PrismaMovimientosMesRepository', () => {
     );
   });
 });
+
+describe('PrismaMovimientosMesRepository.findPorIngesta (#143)', () => {
+  it('filters by the import AND keeps the user isolation through the account, decrypting like the month read', async () => {
+    const findMany = vi.fn().mockResolvedValue([
+      {
+        id: 'tx-1',
+        fecha: new Date('2026-11-03T00:00:00.000Z'),
+        descripcion: 'enc:Supermercado',
+        cargo: 15_990n,
+        abono: 0n,
+        bucketId: null,
+        categoria: { id: 'cat-1', nombre: 'Supermercado' },
+        ignorado: false,
+        sobregiro: false,
+        account: {
+          banco: 'BCI',
+          tipoCuenta: 'Cuenta Corriente',
+          numeroCuenta: 'enc:123',
+        },
+      },
+    ]);
+    const prisma = { transaccion: { findMany } } as unknown as PrismaClient;
+    const repo = new PrismaMovimientosMesRepository(
+      prisma,
+      makeCrypto((v) => v.replace('enc:', '')),
+    );
+
+    const rows = await repo.findPorIngesta('user-1', 'ing-1');
+
+    const args = (findMany as Mock).mock.calls[0][0] as {
+      where: unknown;
+      orderBy: unknown;
+    };
+    expect(args.where).toEqual({
+      account: { userId: 'user-1' },
+      ingestaId: 'ing-1',
+    });
+    expect(args.orderBy).toEqual([{ fecha: 'asc' }, { id: 'asc' }]);
+    expect(rows[0].descripcion).toBe('Supermercado');
+    expect(rows[0].numeroCuenta).toBe('123');
+    expect(rows[0].cargo).toBe(15_990n);
+  });
+});

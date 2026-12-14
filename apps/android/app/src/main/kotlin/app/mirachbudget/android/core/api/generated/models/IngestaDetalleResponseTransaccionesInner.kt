@@ -48,7 +48,7 @@ import kotlinx.serialization.Contextual
  */
 @Serializable
 
-data class MovimientosMesResponseTransaccionesInner (
+data class IngestaDetalleResponseTransaccionesInner (
 
     /* BigInt-safe decimal string amount (never a JSON number). */
     @SerialName(value = "abono")

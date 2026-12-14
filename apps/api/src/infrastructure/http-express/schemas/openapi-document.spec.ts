@@ -124,6 +124,22 @@ describe('buildOpenApiDocument', () => {
     expect(deletePath?.delete?.responses?.['204']?.content).toBeUndefined();
   });
 
+  it('registers GET /api/ingestas/{id} with an id path param, a 200 detail schema and a 404 (#143)', () => {
+    const document = buildOpenApiDocument();
+
+    const get = document.paths?.['/api/ingestas/{id}']?.get;
+    expect(get?.parameters).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'id', in: 'path' }),
+      ]),
+    );
+    expect(
+      get?.responses?.['200']?.content?.['application/json']?.schema,
+    ).toEqual({ $ref: '#/components/schemas/IngestaDetalleResponse' });
+    expect(get?.responses?.['404']).toBeDefined();
+    expect(get?.responses?.['401']).toBeDefined();
+  });
+
   it('registers GET /api/auth/me with a response schema (no query/path params)', () => {
     const document = buildOpenApiDocument();
 

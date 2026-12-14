@@ -41,14 +41,14 @@ import kotlinx.serialization.Contextual
  */
 @Serializable
 
-data class IngestasListResponseIngestasInner (
+data class IngestaDetalleResponseIngesta (
 
     /* null when an early FALLIDA ingesta never resolved a bank. */
     @SerialName(value = "banco")
     val banco: kotlin.String?,
 
     @SerialName(value = "estado")
-    val estado: IngestasListResponseIngestasInner.Estado,
+    val estado: IngestaDetalleResponseIngesta.Estado,
 
     /* ISO-8601 UTC timestamp. */
     @SerialName(value = "fecha")
