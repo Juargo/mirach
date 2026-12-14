@@ -390,6 +390,20 @@ final class MirachUITests: XCTestCase {
         XCTAssertFalse(element(app, "signin.notice").exists, "a plain sign-out leaves no notice")
     }
 
+    /// SOP-01, SOP-02: "Ayuda y soporte" opens from Perfil with the FAQ, the contact and the version.
+    @MainActor
+    func testPerfilOpensAyudaYSoporteWithTheFaqAndTheVersion() {
+        let app = launch([savedSession])
+        openPerfilTab(app)
+        openPerfilRow(app, "perfil.ayuda")
+
+        XCTAssertTrue(app.staticTexts["¿Qué bancos y archivos son compatibles?"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["ayuda.guia"].exists)
+        XCTAssertTrue(app.buttons["ayuda.escribir"].exists)
+        XCTAssertTrue(element(app, "ayuda.email").exists)
+        XCTAssertTrue(element(app, "ayuda.version").label.hasPrefix("Versión "))
+    }
+
     @MainActor
     func testPerfilOpensThePlansWithTheThreeProductsAndRestoreFindsNothing() {
         let app = launch([savedSession])

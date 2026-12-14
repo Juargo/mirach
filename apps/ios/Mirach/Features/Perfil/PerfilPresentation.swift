@@ -25,6 +25,9 @@ extension PerfilViewModel {
         }
     }
 
+    /// The delete-account row, quoted by the help screen's FAQ.
+    static let deleteAccountRowTitle = "Eliminar cuenta"
+
     // MARK: export my data (PRI-04); the same words as Android.
 
     static let exportTitle = "Exportar mis datos"
