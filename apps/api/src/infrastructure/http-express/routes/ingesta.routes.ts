@@ -5,6 +5,7 @@ import multer from 'multer';
 import type { ProcessIngestaError } from '../../../application/use-cases/process-ingesta.use-case';
 import { EliminarIngestaUseCase } from '../../../application/use-cases/eliminar-ingesta.use-case';
 import { ListarIngestasUseCase } from '../../../application/use-cases/listar-ingestas.use-case';
+import { ObtenerIngestaUseCase } from '../../../application/use-cases/obtener-ingesta.use-case';
 import { PreviewIngestaUseCase } from '../../../application/use-cases/preview-ingesta.use-case';
 import {
   CommitIngestaUseCase,
@@ -12,6 +13,7 @@ import {
 } from '../../../application/use-cases/commit-ingesta.use-case';
 import { MulterFileReaderAdapter } from '../../http/multer-file-reader.adapter';
 import { aIngestaListItemDto } from '../../http/dto/ingesta-list.dto';
+import { aIngestaDetalleDto } from '../../http/dto/ingesta-detalle.dto';
 import { aPreviewIngestaDto } from '../../http/dto/preview-ingesta.dto';
 import {
   parseEdits,
@@ -75,11 +77,17 @@ const MENSAJE_CATALOGO_NO_DISPONIBLE =
   'Tuvimos un problema temporal de nuestro lado y no pudimos procesar tu archivo. ' +
   'Tu archivo está bien y no se importó ningún movimiento. Intenta de nuevo en unos minutos.';
 
+/** Shared 404 text of `GET` and `DELETE /api/ingestas/:id` (anti-enumeration). */
+const INGESTA_NO_ENCONTRADA =
+  'La cartola no existe o no pertenece al usuario autenticado.';
+
 /** Deps de `registrarIngestas` (US-018, design.md §6.1; +previewIngesta
  * US-003; +commitIngesta US-057 PR4). */
 export interface IngestaRoutesDeps {
   eliminarIngesta: EliminarIngestaUseCase;
   listarIngestas: ListarIngestasUseCase;
+  /** Detail of one import, with what it brought in (#143, screen 46). */
+  obtenerIngesta: ObtenerIngestaUseCase;
   previewIngesta: PreviewIngestaUseCase;
   /** Commit use case — the ONLY writer in the preview→commit split (US-057). */
   commitIngesta: CommitIngestaUseCase;
@@ -270,6 +278,37 @@ export function registrarIngestas(
     }
   });
 
+  router.get('/ingestas/:id', async (req, res, next) => {
+    try {
+      const result = await deps.obtenerIngesta.execute({
+        userId: req.userId!,
+        ingestaId: req.params.id,
+      });
+
+      if (result.isFail()) {
+        const error = result.getError();
+        if (error instanceof IngestaNoEncontradaError) {
+          responderErrorTraducido(res, {
+            status: 404,
+            message: INGESTA_NO_ENCONTRADA,
+          });
+          return;
+        }
+        const _exhaustive: never = error;
+        void _exhaustive;
+        responderErrorTraducido(res, {
+          status: 500,
+          message: 'Error inesperado',
+        });
+        return;
+      }
+
+      res.status(200).json(aIngestaDetalleDto(result.getValue()));
+    } catch (err) {
+      next(err);
+    }
+  });
+
   router.delete('/ingestas/:id', async (req, res, next) => {
     try {
       const result = await deps.eliminarIngesta.execute({
@@ -282,8 +321,7 @@ export function registrarIngestas(
         if (error instanceof IngestaNoEncontradaError) {
           responderErrorTraducido(res, {
             status: 404,
-            message:
-              'La cartola no existe o no pertenece al usuario autenticado.',
+            message: INGESTA_NO_ENCONTRADA,
           });
           return;
         }

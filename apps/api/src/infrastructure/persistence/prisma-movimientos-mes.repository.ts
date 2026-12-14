@@ -3,6 +3,7 @@ import {
   MovimientoMesRow,
 } from '../../application/ports/movimientos-mes.port';
 import type { IExportarMovimientosReader } from '../../application/ports/exportar-movimientos.port';
+import type { IMovimientosIngestaReader } from '../../application/ports/detalle-ingesta.port';
 import { Bucket } from '../../domain/value-objects/bucket';
 import { PeriodoMes } from '../../domain/value-objects/periodo-mes';
 import { filtroFechaPeriodo } from './periodo-filtro';
@@ -51,7 +52,10 @@ import { appLogger } from '../logging/app-logger';
  * (`MovimientoMesRow`) sigue siendo plaintext-facing.
  */
 export class PrismaMovimientosMesRepository
-  implements IMovimientosMesReader, IExportarMovimientosReader
+  implements
+    IMovimientosMesReader,
+    IExportarMovimientosReader,
+    IMovimientosIngestaReader
 {
   constructor(
     private readonly prisma: PrismaClient,
@@ -73,14 +77,28 @@ export class PrismaMovimientosMesRepository
     return this.leer(userId, {});
   }
 
+  /**
+   * #143: the movements one ingesta brought in. The `account: { userId }`
+   * isolation stays: an id of another user's ingesta returns nothing.
+   */
+  async findPorIngesta(
+    userId: string,
+    ingestaId: string,
+  ): Promise<ReadonlyArray<MovimientoMesRow>> {
+    return this.leer(userId, { ingestaId });
+  }
+
   private async leer(
     userId: string,
-    filtroFecha: ReturnType<typeof filtroFechaPeriodo> | Record<string, never>,
+    filtro:
+      | ReturnType<typeof filtroFechaPeriodo>
+      | { ingestaId: string }
+      | Record<string, never>,
   ): Promise<ReadonlyArray<MovimientoMesRow>> {
     const rows = await this.prisma.transaccion.findMany({
       where: {
         account: { userId },
-        ...filtroFecha,
+        ...filtro,
       },
       select: {
         id: true,

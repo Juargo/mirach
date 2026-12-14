@@ -23,7 +23,7 @@
 
 package app.mirachbudget.android.core.api.generated.models
 
-import app.mirachbudget.android.core.api.generated.models.MovimientosMesResponseTransaccionesInner
+import app.mirachbudget.android.core.api.generated.models.IngestaDetalleResponseTransaccionesInner
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
@@ -48,7 +48,7 @@ data class MovimientosMesResponse (
     val totalTransacciones: kotlin.Int,
 
     @SerialName(value = "transacciones")
-    val transacciones: kotlin.collections.List<MovimientosMesResponseTransaccionesInner>
+    val transacciones: kotlin.collections.List<IngestaDetalleResponseTransaccionesInner>
 
 ) {
 

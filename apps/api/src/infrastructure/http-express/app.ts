@@ -297,6 +297,7 @@ export function createApp(container: Container, env: Env): Express {
   registrarIngestas(protectedApi, {
     eliminarIngesta: container.eliminarIngesta,
     listarIngestas: container.listarIngestas,
+    obtenerIngesta: container.obtenerIngesta,
     previewIngesta: container.previewIngesta,
     commitIngesta: container.commitIngesta,
     verificarConsentimientoCartolas: container.verificarConsentimientoCartolas,

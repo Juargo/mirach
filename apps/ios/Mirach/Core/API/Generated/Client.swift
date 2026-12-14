@@ -2775,6 +2775,94 @@ internal struct Client: APIProtocol {
             }
         )
     }
+    /// One ingesta with its movements
+    ///
+    /// Authenticated endpoint returning one ingesta of the user, a summary of what it brought in and its movements (#143, IMP-09/IMP-22), so the user can see what a delete would remove. A FALLIDA ingesta answers with no movements. Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
+    ///
+    /// - Remark: HTTP `GET /api/ingestas/{id}`.
+    /// - Remark: Generated from `#/paths//api/ingestas/{id}/get`.
+    internal func get_sol_api_sol_ingestas_sol__lcub_id_rcub_(_ input: Operations.get_sol_api_sol_ingestas_sol__lcub_id_rcub_.Input) async throws -> Operations.get_sol_api_sol_ingestas_sol__lcub_id_rcub_.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.get_sol_api_sol_ingestas_sol__lcub_id_rcub_.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/api/ingestas/{}",
+                    parameters: [
+                        input.path.id
+                    ]
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .get
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.get_sol_api_sol_ingestas_sol__lcub_id_rcub_.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.IngestaDetalleResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.get_sol_api_sol_ingestas_sol__lcub_id_rcub_.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.UnauthorizedResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 404:
+                    return .notFound(.init())
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
     /// Delete an ingesta
     ///
     /// Authenticated endpoint that cascade-deletes an ingesta and its transactions (US-018, ING-01/ING-02). Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).

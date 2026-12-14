@@ -31,7 +31,7 @@ const categoriaSchema = z
     'Folded category, or null for Ingreso rows or a row with no categoria assigned (issue #778 tramo 5b: SinCategoria no longer exists as a bucket).',
   );
 
-const movimientoItemSchema = z.object({
+export const movimientoItemSchema = z.object({
   id: z.string(),
   fecha: z.string().describe('ISO-8601 UTC timestamp.'),
   descripcion: z.string(),

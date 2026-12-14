@@ -1321,6 +1321,280 @@ extension Components {
                 case message
             }
         }
+        /// GET /api/ingestas/{id} — one import of the user with what it brought in (#143).
+        ///
+        /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse`.
+        internal struct IngestaDetalleResponse: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/ingesta`.
+            internal struct ingestaPayload: Codable, Hashable, Sendable {
+                /// null when an early FALLIDA ingesta never resolved a bank.
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/ingesta/banco`.
+                internal var banco: Swift.String?
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/ingesta/estado`.
+                internal enum estadoPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                    case PROCESADA = "PROCESADA"
+                    case FALLIDA = "FALLIDA"
+                }
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/ingesta/estado`.
+                internal var estado: Components.Schemas.IngestaDetalleResponse.ingestaPayload.estadoPayload
+                /// ISO-8601 UTC timestamp.
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/ingesta/fecha`.
+                internal var fecha: Swift.String
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/ingesta/id`.
+                internal var id: Swift.String
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/ingesta/motivoFallo`.
+                internal var motivoFallo: Swift.String?
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/ingesta/nombreArchivo`.
+                internal var nombreArchivo: Swift.String
+                /// Row count, not money — plain JSON number.
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/ingesta/totalTransacciones`.
+                internal var totalTransacciones: Swift.Int
+                /// Creates a new `ingestaPayload`.
+                ///
+                /// - Parameters:
+                ///   - banco: null when an early FALLIDA ingesta never resolved a bank.
+                ///   - estado:
+                ///   - fecha: ISO-8601 UTC timestamp.
+                ///   - id:
+                ///   - motivoFallo:
+                ///   - nombreArchivo:
+                ///   - totalTransacciones: Row count, not money — plain JSON number.
+                internal init(
+                    banco: Swift.String? = nil,
+                    estado: Components.Schemas.IngestaDetalleResponse.ingestaPayload.estadoPayload,
+                    fecha: Swift.String,
+                    id: Swift.String,
+                    motivoFallo: Swift.String? = nil,
+                    nombreArchivo: Swift.String,
+                    totalTransacciones: Swift.Int
+                ) {
+                    self.banco = banco
+                    self.estado = estado
+                    self.fecha = fecha
+                    self.id = id
+                    self.motivoFallo = motivoFallo
+                    self.nombreArchivo = nombreArchivo
+                    self.totalTransacciones = totalTransacciones
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case banco
+                    case estado
+                    case fecha
+                    case id
+                    case motivoFallo
+                    case nombreArchivo
+                    case totalTransacciones
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/ingesta`.
+            internal var ingesta: Components.Schemas.IngestaDetalleResponse.ingestaPayload
+            /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/resumen`.
+            internal struct resumenPayload: Codable, Hashable, Sendable {
+                /// ISO-8601 UTC date of the earliest movement; null when the import brought none (FALLIDA).
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/resumen/desde`.
+                internal var desde: Swift.String?
+                /// ISO-8601 UTC date of the latest movement; null when the import brought none (FALLIDA).
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/resumen/hasta`.
+                internal var hasta: Swift.String?
+                /// Sum of every abono the import brought in, marked movements included. BigInt-safe decimal string.
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/resumen/totalAbonos`.
+                internal var totalAbonos: Swift.String
+                /// Sum of every cargo the import brought in, marked movements included. BigInt-safe decimal string.
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/resumen/totalCargos`.
+                internal var totalCargos: Swift.String
+                /// Creates a new `resumenPayload`.
+                ///
+                /// - Parameters:
+                ///   - desde: ISO-8601 UTC date of the earliest movement; null when the import brought none (FALLIDA).
+                ///   - hasta: ISO-8601 UTC date of the latest movement; null when the import brought none (FALLIDA).
+                ///   - totalAbonos: Sum of every abono the import brought in, marked movements included. BigInt-safe decimal string.
+                ///   - totalCargos: Sum of every cargo the import brought in, marked movements included. BigInt-safe decimal string.
+                internal init(
+                    desde: Swift.String? = nil,
+                    hasta: Swift.String? = nil,
+                    totalAbonos: Swift.String,
+                    totalCargos: Swift.String
+                ) {
+                    self.desde = desde
+                    self.hasta = hasta
+                    self.totalAbonos = totalAbonos
+                    self.totalCargos = totalCargos
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case desde
+                    case hasta
+                    case totalAbonos
+                    case totalCargos
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/resumen`.
+            internal var resumen: Components.Schemas.IngestaDetalleResponse.resumenPayload
+            /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/transaccionesPayload`.
+            internal struct transaccionesPayloadPayload: Codable, Hashable, Sendable {
+                /// BigInt-safe decimal string amount (never a JSON number).
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/transaccionesPayload/abono`.
+                internal var abono: Swift.String
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/transaccionesPayload/banco`.
+                internal var banco: Swift.String
+                /// Bucket name (Bucket domain enum value).
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/transaccionesPayload/bucket`.
+                internal var bucket: Swift.String
+                /// BigInt-safe decimal string amount (never a JSON number).
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/transaccionesPayload/cargo`.
+                internal var cargo: Swift.String
+                /// Folded category, or null for Ingreso rows or a row with no categoria assigned (issue #778 tramo 5b: SinCategoria no longer exists as a bucket).
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/transaccionesPayload/categoria`.
+                internal struct categoriaPayload: Codable, Hashable, Sendable {
+                    /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/transaccionesPayload/categoria/id`.
+                    internal var id: Swift.String
+                    /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/transaccionesPayload/categoria/nombre`.
+                    internal var nombre: Swift.String
+                    /// Creates a new `categoriaPayload`.
+                    ///
+                    /// - Parameters:
+                    ///   - id:
+                    ///   - nombre:
+                    internal init(
+                        id: Swift.String,
+                        nombre: Swift.String
+                    ) {
+                        self.id = id
+                        self.nombre = nombre
+                    }
+                    internal enum CodingKeys: String, CodingKey {
+                        case id
+                        case nombre
+                    }
+                }
+                /// Folded category, or null for Ingreso rows or a row with no categoria assigned (issue #778 tramo 5b: SinCategoria no longer exists as a bucket).
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/transaccionesPayload/categoria`.
+                internal var categoria: Components.Schemas.IngestaDetalleResponse.transaccionesPayloadPayload.categoriaPayload?
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/transaccionesPayload/descripcion`.
+                internal var descripcion: Swift.String
+                /// ISO-8601 UTC timestamp.
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/transaccionesPayload/fecha`.
+                internal var fecha: Swift.String
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/transaccionesPayload/id`.
+                internal var id: Swift.String
+                /// MOV-04: an ignored movement is listed with this mark but counts in no total or percentage.
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/transaccionesPayload/ignorado`.
+                internal var ignorado: Swift.Bool
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/transaccionesPayload/numeroCuenta`.
+                internal var numeroCuenta: Swift.String
+                /// Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but counts in no total or percentage.
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/transaccionesPayload/sobregiro`.
+                internal var sobregiro: Swift.Bool
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/transaccionesPayload/tipoCuenta`.
+                internal var tipoCuenta: Swift.String
+                /// Rule 4: one side of a confirmed own-account transfer. It is neither income nor expense: listed with this mark but counts in no total or percentage.
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/transaccionesPayload/traspaso`.
+                internal var traspaso: Swift.Bool
+                /// Creates a new `transaccionesPayloadPayload`.
+                ///
+                /// - Parameters:
+                ///   - abono: BigInt-safe decimal string amount (never a JSON number).
+                ///   - banco:
+                ///   - bucket: Bucket name (Bucket domain enum value).
+                ///   - cargo: BigInt-safe decimal string amount (never a JSON number).
+                ///   - categoria: Folded category, or null for Ingreso rows or a row with no categoria assigned (issue #778 tramo 5b: SinCategoria no longer exists as a bucket).
+                ///   - descripcion:
+                ///   - fecha: ISO-8601 UTC timestamp.
+                ///   - id:
+                ///   - ignorado: MOV-04: an ignored movement is listed with this mark but counts in no total or percentage.
+                ///   - numeroCuenta:
+                ///   - sobregiro: Rule 15: an automatic credit from the overdraft line. It is debt, not income: listed with this mark but counts in no total or percentage.
+                ///   - tipoCuenta:
+                ///   - traspaso: Rule 4: one side of a confirmed own-account transfer. It is neither income nor expense: listed with this mark but counts in no total or percentage.
+                internal init(
+                    abono: Swift.String,
+                    banco: Swift.String,
+                    bucket: Swift.String,
+                    cargo: Swift.String,
+                    categoria: Components.Schemas.IngestaDetalleResponse.transaccionesPayloadPayload.categoriaPayload? = nil,
+                    descripcion: Swift.String,
+                    fecha: Swift.String,
+                    id: Swift.String,
+                    ignorado: Swift.Bool,
+                    numeroCuenta: Swift.String,
+                    sobregiro: Swift.Bool,
+                    tipoCuenta: Swift.String,
+                    traspaso: Swift.Bool
+                ) {
+                    self.abono = abono
+                    self.banco = banco
+                    self.bucket = bucket
+                    self.cargo = cargo
+                    self.categoria = categoria
+                    self.descripcion = descripcion
+                    self.fecha = fecha
+                    self.id = id
+                    self.ignorado = ignorado
+                    self.numeroCuenta = numeroCuenta
+                    self.sobregiro = sobregiro
+                    self.tipoCuenta = tipoCuenta
+                    self.traspaso = traspaso
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case abono
+                    case banco
+                    case bucket
+                    case cargo
+                    case categoria
+                    case descripcion
+                    case fecha
+                    case id
+                    case ignorado
+                    case numeroCuenta
+                    case sobregiro
+                    case tipoCuenta
+                    case traspaso
+                }
+            }
+            /// Movements of this import, oldest first. Empty for a FALLIDA import.
+            ///
+            /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/transacciones`.
+            internal typealias transaccionesPayload = [Components.Schemas.IngestaDetalleResponse.transaccionesPayloadPayload]
+            /// Movements of this import, oldest first. Empty for a FALLIDA import.
+            ///
+            /// - Remark: Generated from `#/components/schemas/IngestaDetalleResponse/transacciones`.
+            internal var transacciones: Components.Schemas.IngestaDetalleResponse.transaccionesPayload
+            /// Creates a new `IngestaDetalleResponse`.
+            ///
+            /// - Parameters:
+            ///   - ingesta:
+            ///   - resumen:
+            ///   - transacciones: Movements of this import, oldest first. Empty for a FALLIDA import.
+            internal init(
+                ingesta: Components.Schemas.IngestaDetalleResponse.ingestaPayload,
+                resumen: Components.Schemas.IngestaDetalleResponse.resumenPayload,
+                transacciones: Components.Schemas.IngestaDetalleResponse.transaccionesPayload
+            ) {
+                self.ingesta = ingesta
+                self.resumen = resumen
+                self.transacciones = transacciones
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case ingesta
+                case resumen
+                case transacciones
+            }
+        }
         /// 400 body of the upload endpoints. `code` is present only for PDF_PROTEGIDO, PDF_PASSWORD_INCORRECTA, SIN_MOVIMIENTOS, PDF_ESCANEADO, BANCO_NO_RECONOCIDO, CARTOLA_TARJETA_NO_SOPORTADA and PDF_EXCEDE_LIMITE.
         ///
         /// - Remark: Generated from `#/components/schemas/IngestaErrorResponse`.

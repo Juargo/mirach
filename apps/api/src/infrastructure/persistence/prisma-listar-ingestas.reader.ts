@@ -4,6 +4,7 @@ import {
   IngestaEstado,
   IngestaResumen,
 } from '../../application/ports/listar-ingestas.port';
+import type { IIngestaPorIdReader } from '../../application/ports/detalle-ingesta.port';
 import type { PrismaClient } from '@prisma/client';
 
 /**
@@ -23,6 +24,36 @@ function aIngestaEstado(e: EstadoIngesta): IngestaEstado {
   throw new Error(`reader devolvió estado inesperado: ${e}`);
 }
 
+const SELECT_INGESTA = {
+  id: true,
+  banco: true,
+  nombreArchivo: true,
+  estado: true,
+  motivoFallo: true,
+  creadoEn: true,
+  totalTransacciones: true,
+} as const;
+
+function aIngestaResumen(r: {
+  id: string;
+  banco: string | null;
+  nombreArchivo: string;
+  estado: EstadoIngesta;
+  motivoFallo: string | null;
+  creadoEn: Date;
+  totalTransacciones: number | null;
+}): IngestaResumen {
+  return {
+    id: r.id,
+    banco: r.banco,
+    nombreArchivo: r.nombreArchivo,
+    estado: aIngestaEstado(r.estado),
+    motivoFallo: r.motivoFallo,
+    fecha: r.creadoEn,
+    totalTransacciones: r.totalTransacciones ?? 0,
+  };
+}
+
 /**
  * PrismaListarIngestasReader — implementación del port
  * IListarIngestasReader (US-004/US-018, design.md §4.1).
@@ -36,7 +67,9 @@ function aIngestaEstado(e: EstadoIngesta): IngestaEstado {
  * Es el ÚNICO mecanismo capaz de aislar una fila FALLIDA sin `accountId`
  * (temprana, sin cuenta resuelta).
  */
-export class PrismaListarIngestasReader implements IListarIngestasReader {
+export class PrismaListarIngestasReader
+  implements IListarIngestasReader, IIngestaPorIdReader
+{
   constructor(private readonly prisma: PrismaClient) {}
 
   async listarPorUsuario(userId: string): Promise<IngestaResumen[]> {
@@ -48,25 +81,30 @@ export class PrismaListarIngestasReader implements IListarIngestasReader {
       // Newest first; `id` breaks a `creadoEn` tie so the order never depends
       // on physical row order (contract: documented in the OpenAPI operation).
       orderBy: [{ creadoEn: 'desc' }, { id: 'desc' }],
-      select: {
-        id: true,
-        banco: true,
-        nombreArchivo: true,
-        estado: true,
-        motivoFallo: true,
-        creadoEn: true,
-        totalTransacciones: true,
-      },
+      select: SELECT_INGESTA,
     });
 
-    return rows.map((r) => ({
-      id: r.id,
-      banco: r.banco,
-      nombreArchivo: r.nombreArchivo,
-      estado: aIngestaEstado(r.estado),
-      motivoFallo: r.motivoFallo,
-      fecha: r.creadoEn,
-      totalTransacciones: r.totalTransacciones ?? 0,
-    }));
+    return rows.map(aIngestaResumen);
+  }
+
+  /**
+   * #143: one ingesta of the user, same isolation by the direct `userId` and
+   * same terminal states as the list. Another user's id is `null`, exactly
+   * like an unknown one (anti-enumeration).
+   */
+  async buscarPorId(
+    userId: string,
+    ingestaId: string,
+  ): Promise<IngestaResumen | null> {
+    const row = await this.prisma.ingesta.findFirst({
+      where: {
+        id: ingestaId,
+        userId,
+        estado: { in: [EstadoIngesta.PROCESADA, EstadoIngesta.FALLIDA] },
+      },
+      select: SELECT_INGESTA,
+    });
+
+    return row === null ? null : aIngestaResumen(row);
   }
 }

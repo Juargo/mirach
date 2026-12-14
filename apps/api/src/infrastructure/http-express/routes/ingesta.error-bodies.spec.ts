@@ -69,6 +69,7 @@ function appWith(nombre: Endpoint, execute: Execute): Express {
     commitIngesta: doubles.commitIngesta as unknown as CommitIngestaUseCase,
     eliminarIngesta: doubles.eliminarIngesta as never,
     listarIngestas: doubles.listarIngestas as never,
+    obtenerIngesta: { execute: vi.fn() } as never,
     verificarConsentimientoCartolas: {
       execute: vi.fn().mockResolvedValue(Result.ok(undefined)),
     } as never,

@@ -1,5 +1,10 @@
 import { aIngestaListItemDto } from '../../http/dto/ingesta-list.dto';
-import { ingestasResponseSchema } from './ingestas.schema';
+import {
+  ingestasResponseSchema,
+  ingestaDetalleResponseSchema,
+} from './ingestas.schema';
+import { aIngestaDetalleDto } from '../../http/dto/ingesta-detalle.dto';
+import { Bucket } from '../../../domain/value-objects/bucket';
 
 /**
  * `ingestasResponseSchema` — Phase 10 rollout of the openapi-contract-express
@@ -88,5 +93,67 @@ describe('ingestasResponseSchema (sync guarantee)', () => {
     };
 
     expect(() => ingestasResponseSchema.parse(invalid)).toThrow();
+  });
+});
+
+describe('ingestaDetalleResponseSchema (sync guarantee, #143)', () => {
+  const ingesta = {
+    id: 'ing-1',
+    banco: 'BCI',
+    nombreArchivo: 'cartola.xlsx',
+    estado: 'PROCESADA' as const,
+    motivoFallo: null,
+    fecha: new Date('2026-12-01T10:00:00.000Z'),
+    totalTransacciones: 1,
+  };
+
+  it('parses the real DTO output of a PROCESADA import with movements', () => {
+    const dto = aIngestaDetalleDto({
+      ingesta,
+      resumen: {
+        desde: new Date('2026-11-03T00:00:00.000Z'),
+        hasta: new Date('2026-11-03T00:00:00.000Z'),
+        totalCargos: 15_990n,
+        totalAbonos: 0n,
+      },
+      transacciones: [
+        {
+          id: 'tx-1',
+          fecha: new Date('2026-11-03T00:00:00.000Z'),
+          descripcion: 'Supermercado',
+          cargo: 15_990n,
+          abono: 0n,
+          banco: 'BCI',
+          tipoCuenta: 'Cuenta Corriente',
+          numeroCuenta: '123',
+          bucket: Bucket.Necesidades,
+          categoria: null,
+          ignorado: false,
+          sobregiro: false,
+          traspaso: false,
+        },
+      ],
+    });
+
+    expect(ingestaDetalleResponseSchema.parse(dto)).toEqual(dto);
+  });
+
+  it('parses the real DTO output of a FALLIDA import (null period, no movements)', () => {
+    const dto = aIngestaDetalleDto({
+      ingesta: { ...ingesta, estado: 'FALLIDA', banco: null, motivoFallo: 'x' },
+      resumen: { desde: null, hasta: null, totalCargos: 0n, totalAbonos: 0n },
+      transacciones: [],
+    });
+
+    expect(ingestaDetalleResponseSchema.parse(dto)).toEqual(dto);
+  });
+
+  it('rejects money as a JSON number', () => {
+    const invalid = {
+      ingesta: { ...ingesta, fecha: ingesta.fecha.toISOString() },
+      resumen: { desde: null, hasta: null, totalCargos: 0, totalAbonos: 0 },
+      transacciones: [],
+    };
+    expect(() => ingestaDetalleResponseSchema.parse(invalid)).toThrow();
   });
 });

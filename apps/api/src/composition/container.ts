@@ -38,6 +38,7 @@ import { EliminarIngestaUseCase } from '../application/use-cases/eliminar-ingest
 import { EliminarCuentaUseCase } from '../application/use-cases/eliminar-cuenta.use-case';
 import { EliminarMovimientoManualUseCase } from '../application/use-cases/eliminar-movimiento-manual.use-case';
 import { ListarIngestasUseCase } from '../application/use-cases/listar-ingestas.use-case';
+import { ObtenerIngestaUseCase } from '../application/use-cases/obtener-ingesta.use-case';
 import { LoginRateLimiter } from '../infrastructure/http/auth/login-rate-limiter';
 import { crearAuth } from './crear-auth';
 import { crearAuthGoogle, type GoogleAuthGraph } from './crear-auth-google';
@@ -190,6 +191,7 @@ export interface Container {
   readonly eliminarMovimientoManual: EliminarMovimientoManualUseCase;
   /** Listado de ingestas del usuario — GET /api/ingestas. */
   readonly listarIngestas: ListarIngestasUseCase;
+  readonly obtenerIngesta: ObtenerIngestaUseCase;
   /** Catálogo CRUD (US-038) — `/api/categorias` + `/api/patrones`. */
   readonly catalogo: CatalogoGraph;
   /** Eliminación de la cuenta propia — `DELETE /api/cuenta`. */
@@ -510,8 +512,11 @@ export function createContainer(
     new PrismaEliminarMovimientoManualRepository(prisma),
     logger,
   );
-  const listarIngestas = new ListarIngestasUseCase(
-    new PrismaListarIngestasReader(prisma),
+  const ingestasReader = new PrismaListarIngestasReader(prisma);
+  const listarIngestas = new ListarIngestasUseCase(ingestasReader, logger);
+  const obtenerIngesta = new ObtenerIngestaUseCase(
+    ingestasReader,
+    movimientosReader,
     logger,
   );
   // Revocación de Sign in with Apple al eliminar la cuenta (T4); no-op cuando
@@ -571,6 +576,7 @@ export function createContainer(
     eliminarIngesta,
     eliminarMovimientoManual,
     listarIngestas,
+    obtenerIngesta,
     catalogo,
     eliminarCuenta,
     perfil,

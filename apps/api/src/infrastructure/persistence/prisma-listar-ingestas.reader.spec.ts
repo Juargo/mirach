@@ -143,3 +143,50 @@ describe('PrismaListarIngestasReader.listarPorUsuario (US-004)', () => {
     );
   });
 });
+
+describe('PrismaListarIngestasReader.buscarPorId (#143)', () => {
+  it('WHERE id AND the direct userId AND a terminal state; maps like the list', async () => {
+    const creadoEn = new Date('2026-12-01T10:00:00.000Z');
+    const findFirst: Mock = vi.fn().mockResolvedValue({
+      id: 'ing-1',
+      banco: 'BCI',
+      nombreArchivo: 'cartola.xlsx',
+      estado: 'PROCESADA',
+      motivoFallo: null,
+      creadoEn,
+      totalTransacciones: null,
+    });
+    const prisma = { ingesta: { findFirst } } as unknown as PrismaClient;
+    const reader = new PrismaListarIngestasReader(prisma);
+
+    const ingesta = await reader.buscarPorId('user-a', 'ing-1');
+
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: 'ing-1',
+          userId: 'user-a',
+          estado: { in: ['PROCESADA', 'FALLIDA'] },
+        },
+      }),
+    );
+    expect(ingesta).toEqual({
+      id: 'ing-1',
+      banco: 'BCI',
+      nombreArchivo: 'cartola.xlsx',
+      estado: 'PROCESADA',
+      motivoFallo: null,
+      fecha: creadoEn,
+      totalTransacciones: 0,
+    });
+  });
+
+  it('null when no row matches (unknown id, or another user)', async () => {
+    const findFirst: Mock = vi.fn().mockResolvedValue(null);
+    const prisma = { ingesta: { findFirst } } as unknown as PrismaClient;
+
+    expect(
+      await new PrismaListarIngestasReader(prisma).buscarPorId('user-a', 'x'),
+    ).toBeNull();
+  });
+});
