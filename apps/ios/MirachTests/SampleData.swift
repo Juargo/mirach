@@ -182,4 +182,30 @@ extension SampleData {
             motivoFallo: nil, fecha: Date(timeIntervalSince1970: 1_788_307_200), totalTransacciones: 1
         ),
     ]
+
+    /// The detail of `cartolas[0]`: a spend with a category, an income without one and a transfer.
+    static let cartolaDetalle = CartolaDetalle(
+        cartola: cartolas[0],
+        resumen: ResumenCartola(
+            desde: Date(timeIntervalSince1970: 1_788_307_200), hasta: Date(timeIntervalSince1970: 1_790_985_600),
+            totalCargos: 118_500, totalAbonos: 1_650_000
+        ),
+        movimientos: [
+            MovimientoCartola(
+                id: "t-1", fecha: Date(timeIntervalSince1970: 1_788_307_200), descripcion: "RESTAURANT LA PUNTA",
+                monto: 118_500, esIngreso: false, categoria: "Restaurantes"
+            ),
+            MovimientoCartola(
+                id: "t-2", fecha: Date(timeIntervalSince1970: 1_790_985_600), descripcion: "SUELDO EMPRESA",
+                monto: 1_650_000, esIngreso: true, categoria: nil
+            ),
+        ]
+    )
+
+    /// The detail of `cartolas[1]`, the failed import: nothing came in.
+    static let cartolaDetalleFallida = CartolaDetalle(
+        cartola: cartolas[1],
+        resumen: ResumenCartola(desde: nil, hasta: nil, totalCargos: 0, totalAbonos: 0),
+        movimientos: []
+    )
 }
