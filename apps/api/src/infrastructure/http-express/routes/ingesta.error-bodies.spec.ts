@@ -8,6 +8,7 @@ import { Result } from '../../../shared/result';
 import { BancoNoReconocidoError } from '../../../domain/errors/banco-no-reconocido.error';
 import { PdfSinTextoError } from '../../../domain/errors/pdf-sin-texto.error';
 import { CartolaTarjetaNoSoportadaError } from '../../../domain/errors/cartola-tarjeta-no-soportada.error';
+import { PdfExcedeLimiteError } from '../../../domain/errors/pdf-excede-limite.error';
 import {
   CODIGOS_INGESTA_400,
   ingestaCatalogoIncompletoResponseSchema,
@@ -139,6 +140,20 @@ describe.each(ENDPOINTS)(
         400,
         ingestaErrorResponseSchema,
         { code: 'CARTOLA_TARJETA_NO_SOPORTADA' },
+      ],
+      [
+        'PDF_EXCEDE_LIMITE (pages)',
+        falla(new PdfExcedeLimiteError('c.pdf', 'paginas')),
+        400,
+        ingestaErrorResponseSchema,
+        { code: 'PDF_EXCEDE_LIMITE' },
+      ],
+      [
+        'PDF_EXCEDE_LIMITE (time)',
+        falla(new PdfExcedeLimiteError('c.pdf', 'tiempo')),
+        400,
+        ingestaErrorResponseSchema,
+        { code: 'PDF_EXCEDE_LIMITE' },
       ],
       [
         'a file validation error carries no code',
@@ -287,6 +302,7 @@ describe('upload error bodies — the 400 code enum', () => {
         'BANCO_NO_RECONOCIDO',
         'CARTOLA_TARJETA_NO_SOPORTADA',
         'PDF_ESCANEADO',
+        'PDF_EXCEDE_LIMITE',
         'PDF_PASSWORD_INCORRECTA',
         'PDF_PROTEGIDO',
         'SIN_MOVIMIENTOS',

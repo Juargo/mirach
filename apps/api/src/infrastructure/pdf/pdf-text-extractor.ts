@@ -6,6 +6,25 @@ import {
   PdfProtegidoError,
   type MotivoPdfProtegido,
 } from '../../domain/errors/pdf-protegido.error';
+import { PdfExcedeLimiteError } from '../../domain/errors/pdf-excede-limite.error';
+
+/**
+ * Reading limits of one PDF (ADR-009 §3, IMP-23). A real cartola has a few
+ * pages and reads in well under a second, so both caps only stop a PDF made
+ * to keep the server busy.
+ */
+export interface LimitesLecturaPdf {
+  readonly maxPaginas: number;
+  readonly maxMilisegundos: number;
+  /** Clock in milliseconds; injectable so the time limit is testable. */
+  readonly ahora: () => number;
+}
+
+export const LIMITES_LECTURA_PDF: LimitesLecturaPdf = {
+  maxPaginas: 50,
+  maxMilisegundos: 10_000,
+  ahora: () => Date.now(),
+};
 
 /** Un token de texto posicionado, con la página (1-indexed) donde apareció. */
 export interface PagedToken {
@@ -67,14 +86,28 @@ function motivoPassword(
  * NUNCA lanza — errores de carga se traducen a Result.fail.
  */
 export class PdfTextExtractor {
+  private readonly limites: LimitesLecturaPdf;
+
+  constructor(limites: Partial<LimitesLecturaPdf> = {}) {
+    this.limites = { ...LIMITES_LECTURA_PDF, ...limites };
+  }
+
   async extract(
     buffer: Buffer,
     nombreArchivo: string,
     password?: string,
   ): Promise<
-    Result<PagedTokens, PdfInvalidoError | PdfSinTextoError | PdfProtegidoError>
+    Result<
+      PagedTokens,
+      | PdfInvalidoError
+      | PdfSinTextoError
+      | PdfProtegidoError
+      | PdfExcedeLimiteError
+    >
   > {
+    const plazo = this.limites.ahora() + this.limites.maxMilisegundos;
     let documento: PDFDocumentProxy | undefined;
+    let tareaCarga: { destroy(): Promise<void> } | undefined;
     // Declarado fuera del try para que el catch pueda leer
     // `pdfjsLib.PasswordResponses` (D-04) — si el import dinámico mismo
     // falla, queda `undefined` y el catch cae directo a PdfInvalidoError.
@@ -92,7 +125,7 @@ export class PdfTextExtractor {
       // lanza") sigue cumpliéndose — se traduce a Result.fail igual que
       // cualquier otro fallo de carga.
       pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
-      documento = await pdfjsLib.getDocument({
+      const tarea = pdfjsLib.getDocument({
         data: new Uint8Array(buffer),
         password,
         // `isEvalSupported: false` (design.md, propuesta original) YA NO
@@ -104,7 +137,9 @@ export class PdfTextExtractor {
         // de vuelta con un `as any` (rompería en cuanto el tipo lo prohíbe).
         disableFontFace: true,
         useSystemFonts: false,
-      }).promise;
+      });
+      tareaCarga = tarea;
+      documento = await tarea.promise;
     } catch (error) {
       // Un PDF cifrado sin password (o con password incorrecta) lanza
       // `PasswordException` (D-04) — se distingue ANTES de colapsar todo a
@@ -122,6 +157,16 @@ export class PdfTextExtractor {
       return Result.fail(new PdfInvalidoError(nombreArchivo));
     }
 
+    // pdfjs runs on the main thread here, so a timer cannot interrupt it:
+    // the time limit is checked between pages, the smallest unit of work.
+    const excedido = (limite: 'paginas' | 'tiempo') => {
+      void tareaCarga?.destroy();
+      return Result.fail(new PdfExcedeLimiteError(nombreArchivo, limite));
+    };
+    if (documento.numPages > this.limites.maxPaginas) {
+      return excedido('paginas');
+    }
+
     const tokens: PagedToken[] = [];
     try {
       for (
@@ -129,6 +174,9 @@ export class PdfTextExtractor {
         numeroPagina <= documento.numPages;
         numeroPagina++
       ) {
+        if (this.limites.ahora() > plazo) {
+          return excedido('tiempo');
+        }
         const pagina = await documento.getPage(numeroPagina);
         const contenido = await pagina.getTextContent();
         for (const item of contenido.items) {

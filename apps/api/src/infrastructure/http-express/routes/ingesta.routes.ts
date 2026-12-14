@@ -24,6 +24,7 @@ import { EstructuraInvalidaError } from '../../../domain/errors/estructura-inval
 import { NormalizacionInvalidaError } from '../../../domain/errors/normalizacion-invalida.error';
 import { PdfInvalidoError } from '../../../domain/errors/pdf-invalido.error';
 import { PdfSinTextoError } from '../../../domain/errors/pdf-sin-texto.error';
+import { PdfExcedeLimiteError } from '../../../domain/errors/pdf-excede-limite.error';
 import { CartolaTarjetaNoSoportadaError } from '../../../domain/errors/cartola-tarjeta-no-soportada.error';
 import { EstructuraPdfInvalidaError } from '../../../domain/errors/estructura-pdf-invalida.error';
 import { RangoFechasInvalidoError } from '../../../domain/errors/rango-fechas-invalido.error';
@@ -436,6 +437,10 @@ function aCommitHttpError(error: CommitIngestaError): {
   if (error instanceof PdfSinTextoError) {
     return { status: 400, message: error.message, code: 'PDF_ESCANEADO' };
   }
+  // ADR-009 §3: too many pages or too slow to read. Only another file helps.
+  if (error instanceof PdfExcedeLimiteError) {
+    return { status: 400, message: error.message, code: 'PDF_EXCEDE_LIMITE' };
+  }
   if (error instanceof BancoNoReconocidoError) {
     return {
       status: 400,
@@ -529,6 +534,10 @@ function aHttpError(error: ProcessIngestaError | PlanPlusRequeridoError): {
   // IMP-06: la app distingue estas causas por `code`, no por el texto.
   if (error instanceof PdfSinTextoError) {
     return { status: 400, message: error.message, code: 'PDF_ESCANEADO' };
+  }
+  // ADR-009 §3: too many pages or too slow to read. Only another file helps.
+  if (error instanceof PdfExcedeLimiteError) {
+    return { status: 400, message: error.message, code: 'PDF_EXCEDE_LIMITE' };
   }
   if (error instanceof BancoNoReconocidoError) {
     return {

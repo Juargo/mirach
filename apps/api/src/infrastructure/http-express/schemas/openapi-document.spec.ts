@@ -680,7 +680,7 @@ describe('buildOpenApiDocument', () => {
     ] as const;
 
     it.each(UPLOADS)(
-      '%s %s declares a typed 400 whose optional code enum is PDF_PROTEGIDO | PDF_PASSWORD_INCORRECTA | SIN_MOVIMIENTOS | PDF_ESCANEADO | BANCO_NO_RECONOCIDO | CARTOLA_TARJETA_NO_SOPORTADA',
+      '%s %s declares a typed 400 whose optional code enum is PDF_PROTEGIDO | PDF_PASSWORD_INCORRECTA | SIN_MOVIMIENTOS | PDF_ESCANEADO | BANCO_NO_RECONOCIDO | CARTOLA_TARJETA_NO_SOPORTADA | PDF_EXCEDE_LIMITE',
       (_m, ruta, metodo) => {
         const op = document().paths?.[ruta]?.[metodo];
         const schema = componente(schemaRef(op, '400'));
@@ -691,6 +691,7 @@ describe('buildOpenApiDocument', () => {
           'PDF_ESCANEADO',
           'BANCO_NO_RECONOCIDO',
           'CARTOLA_TARJETA_NO_SOPORTADA',
+          'PDF_EXCEDE_LIMITE',
         ]);
         expect(schema.required).not.toContain('code');
       },

@@ -11,9 +11,9 @@ requisitos: [RNF-SEC-001, RNF-SEC-002, RNF-SEC-003, RNF-SEC-004, RNF-PRV-001, RN
 ## Estado
 
 Aceptado (2026-10-25); propuesto el 2026-10-24. Cifrado, aislamiento, validación, redacción de logs y controles del
-pipeline están construidos (**vigente**). La verificación de la Data API de Supabase, los
-límites de lectura de PDF, el versionado de llaves y el plan de cumplimiento de la Ley
-21.719 son **nuevos**.
+pipeline están construidos (**vigente**), y los límites de lectura de PDF también desde el
+2026-12-13 (#148). La verificación de la Data API de Supabase, el versionado de llaves y el
+plan de cumplimiento de la Ley 21.719 son **nuevos**.
 
 ## Contexto
 
@@ -60,7 +60,7 @@ límites de lectura de PDF, el versionado de llaves y el plan de cumplimiento de
 | Límite de 10 MB por archivo, con `multer` en memoria | Vigente |
 | Solo `.xlsx` con ExcelJS, que no ejecuta macros; `.xls` rechazado | Vigente |
 | `pdfjs-dist` sin ejecución de scripts del documento | Vigente |
-| Límite de páginas por PDF y tiempo máximo de lectura | **Nuevo** |
+| Límite de 50 páginas por PDF y 10 segundos de lectura, con el código `PDF_EXCEDE_LIMITE` (#148) | Vigente |
 | Límite de 20 vistas previas por usuario por hora | **Nuevo** |
 | Rechazo controlado de todo archivo inválido, sin excepciones sin manejar | Vigente |
 
