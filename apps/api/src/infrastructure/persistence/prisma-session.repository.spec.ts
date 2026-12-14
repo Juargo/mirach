@@ -26,9 +26,11 @@ describe('PrismaSessionRepository', () => {
   describe('buscarPorTokenHash()', () => {
     it('retorna SesionPersistida cuando el hash existe', async () => {
       const expiresAt = new Date('2026-07-25T00:00:00.000Z');
+      const creadoEn = new Date('2026-06-25T00:00:00.000Z');
       const findUnique = vi.fn().mockResolvedValue({
         userId: 'user-1',
         expiresAt,
+        creadoEn,
         user: { appleSub: null, googleSub: 'google-sub', passwordHash: null },
       });
       const prisma = { session: { findUnique } } as unknown as PrismaClient;
@@ -39,8 +41,10 @@ describe('PrismaSessionRepository', () => {
       expect(result).toEqual({
         userId: 'user-1',
         expiresAt,
+        creadoEn,
         anonima: false,
       });
+      expect(result?.creadoEn).toBe(creadoEn);
       expect(findUnique as Mock).toHaveBeenCalledWith(
         expect.objectContaining({ where: { tokenHash: 'hash-abc' } }),
       );
@@ -147,6 +151,7 @@ describe('PrismaSessionRepository', () => {
         select: {
           userId: true,
           expiresAt: true,
+          creadoEn: true,
           user: {
             select: { appleSub: true, googleSub: true, passwordHash: true },
           },

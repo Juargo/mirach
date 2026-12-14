@@ -1,11 +1,14 @@
 import { Result } from '../../shared/result';
 import {
-  calcularExpiracionAnonima,
-  debeRenovarSesionAnonima,
+  calcularRenovacion,
   estaExpirada,
+  superaTope,
 } from '../../domain/value-objects/duracion-sesion';
 import { SesionInvalidaError } from '../../domain/errors/sesion-invalida.error';
-import { ISessionRepository } from '../ports/session-repository.port';
+import {
+  ISessionRepository,
+  SesionPersistida,
+} from '../ports/session-repository.port';
 import { ISessionTokenService } from '../ports/session-token.port';
 import { IRenovadorSesion } from '../ports/renovador-sesion.port';
 import { IReloj } from '../ports/reloj.port';
@@ -33,10 +36,11 @@ export interface ValidarSesionResult {
  *
  * Missing, unknown/tampered, o expirado → mismo `SesionInvalidaError`.
  *
- * Sesión de una cuenta anónima (ADR-013): una sesión VIGENTE se extiende a
- * 365 días desde ahora, como máximo una vez al día. Una sesión vencida nunca
- * se revive. Si la escritura falla, la petición sigue siendo válida: se
- * reintenta en el próximo uso.
+ * Sesión deslizante: una sesión VIGENTE se extiende con el uso, como máximo
+ * una vez al día. Vinculada: 30 días desde ahora con tope de 180 desde su
+ * creación (ADR-006 §6). Anónima: 365 días desde ahora (ADR-013). Una sesión
+ * vencida nunca se revive. Si la escritura falla, la petición sigue siendo
+ * válida: se reintenta en el próximo uso.
  */
 export class ValidarSesionUseCase {
   constructor(
@@ -58,16 +62,17 @@ export class ValidarSesionUseCase {
       return Result.fail(new SesionInvalidaError());
     }
 
-    const expirada = estaExpirada(sesion.expiresAt, this.reloj.ahora());
+    const ahora = this.reloj.ahora();
+    const expirada =
+      estaExpirada(sesion.expiresAt, ahora) ||
+      (sesion.anonima !== true && superaTope(sesion.creadoEn, ahora));
     this.logger.debug('validar-sesion: expiry check', { expirada });
 
     if (expirada) {
       return Result.fail(new SesionInvalidaError());
     }
 
-    if (sesion.anonima === true) {
-      await this.renovarSiCorresponde(tokenHash, sesion.expiresAt);
-    }
+    await this.renovarSiCorresponde(tokenHash, sesion);
 
     return Result.ok({
       userId: sesion.userId,
@@ -77,21 +82,28 @@ export class ValidarSesionUseCase {
 
   private async renovarSiCorresponde(
     tokenHash: string,
-    expiresAt: Date,
+    sesion: SesionPersistida,
   ): Promise<void> {
-    const ahora = this.reloj.ahora();
+    if (this.renovador === undefined) {
+      return;
+    }
 
-    if (
-      this.renovador === undefined ||
-      !debeRenovarSesionAnonima(expiresAt, ahora)
-    ) {
+    const nueva = calcularRenovacion(
+      {
+        expiresAt: sesion.expiresAt,
+        creadoEn: sesion.creadoEn,
+        anonima: sesion.anonima === true,
+      },
+      this.reloj.ahora(),
+    );
+    if (nueva === null) {
       return;
     }
 
     try {
-      await this.renovador.renovar(tokenHash, calcularExpiracionAnonima(ahora));
+      await this.renovador.renovar(tokenHash, nueva);
     } catch (err) {
-      this.logger.warn('validar-sesion: no se pudo renovar la sesión anónima', {
+      this.logger.warn('validar-sesion: no se pudo renovar la sesión', {
         errorName: err instanceof Error ? err.name : 'UnknownError',
       });
     }

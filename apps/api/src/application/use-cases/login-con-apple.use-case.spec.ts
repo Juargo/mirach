@@ -74,13 +74,13 @@ describe('LoginConAppleUseCase', () => {
       expect(result.getValue()).toEqual({
         token: 'raw-token-apple',
         userId: 'user-1',
-        expiresAt: new Date('2026-10-11T00:00:00.000Z'),
+        expiresAt: new Date('2026-11-03T00:00:00.000Z'),
         esNuevoUsuario: false,
       });
       expect(sessions.crear).toHaveBeenCalledWith({
         userId: 'user-1',
         tokenHash: 'hash-apple',
-        expiresAt: new Date('2026-10-11T00:00:00.000Z'),
+        expiresAt: new Date('2026-11-03T00:00:00.000Z'),
       });
       expect(identidades.buscarPorEmail).not.toHaveBeenCalled();
       expect(identidades.crearDesdeApple).not.toHaveBeenCalled();

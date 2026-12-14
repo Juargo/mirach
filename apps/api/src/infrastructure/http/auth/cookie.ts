@@ -33,7 +33,7 @@ function buildCookie(
  *
  * `Max-Age` se calcula como los segundos entre `ahora` y `expiresAt` — para
  * una sesión recién creada (`expiresAt = calcularExpiracion(ahora)`) esto da
- * exactamente el TTL de 7 días (`TTL_SESION_MS`), sin duplicar esa constante
+ * exactamente el TTL de 30 días (`TTL_SESION_MS`), sin duplicar esa constante
  * aquí (DRY — `duracion-sesion.ts` sigue siendo la única fuente del TTL).
  * `ahora` es inyectable para tests deterministas; por defecto usa el reloj real.
  */

@@ -158,7 +158,7 @@ describe('POST /api/auth/google/token (int) — LoginConGoogleUseCase against a 
     return user.id;
   }
 
-  it('happy path: emite una Session real (SHA-256, expiresAt = creación + 7d) indistinguible de password login — AUTH-20', async () => {
+  it('happy path: emite una Session real (SHA-256, expiresAt = creación + 30d) indistinguible de password login — AUTH-20', async () => {
     if (!ALLOW) return;
 
     const email = `${RUN_ID}-happy@example.com`;
@@ -188,7 +188,7 @@ describe('POST /api/auth/google/token (int) — LoginConGoogleUseCase against a 
     expect(session.tokenHash).not.toBe(res.body.token); // el token crudo nunca se persiste
 
     const ttlMs = session.expiresAt.getTime() - session.creadoEn.getTime();
-    expect(Math.abs(ttlMs - 7 * 24 * 60 * 60 * 1000)).toBeLessThan(5_000);
+    expect(Math.abs(ttlMs - 30 * 24 * 60 * 60 * 1000)).toBeLessThan(5_000);
 
     expect(await prisma.session.count()).toBe(before + 1);
   });

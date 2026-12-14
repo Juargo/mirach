@@ -187,7 +187,11 @@ describe.skipIf(!ALLOW)('Anonymous account (int, ADR-013)', () => {
     expect(nueva.body).toMatchObject({ userId, email, googleVinculado: true });
 
     const [sesion] = await prisma.session.findMany({ where: { userId } });
-    expect(sesion.expiresAt.getTime()).toBeLessThan(Date.now() + 8 * DIA_MS);
+    // An ordinary linked session: 30 days (ADR-006 §6), not the anonymous 365.
+    expect(sesion.expiresAt.getTime()).toBeLessThan(Date.now() + 31 * DIA_MS);
+    expect(sesion.expiresAt.getTime()).toBeGreaterThan(
+      Date.now() + 29 * DIA_MS,
+    );
 
     const otraVez = await conSesion(
       'post',

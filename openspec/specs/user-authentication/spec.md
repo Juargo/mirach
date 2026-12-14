@@ -109,9 +109,9 @@ The database MUST store only `SHA-256(token)` for each session, never the raw to
 - THEN `SessionGuard` validates using the cookie's token and authorizes the request
 - AND the Bearer header is not consulted
 
-### Requirement: AUTH-06 — Sessions expire after an absolute 7-day TTL
+### Requirement: AUTH-06 — Sessions expire after 30 days without use, with a 180-day cap
 
-Each session MUST carry an `expiresAt` set to creation time + 7 days (absolute, no sliding renewal). A session past `expiresAt` MUST be treated as absent.
+Each session of a linked account MUST carry an `expiresAt` set to creation time + 30 days. Each use of a valid session MUST extend `expiresAt` to now + 30 days, at most once a day, and never past creation time + 180 days (ADR-006 §6). A session past `expiresAt`, or a linked-account session 180 days or more after its creation, MUST be treated as absent. Anonymous accounts follow ADR-013 (365 days renewed on use, no cap).
 
 #### Scenario: Expired session is rejected
 
@@ -283,13 +283,13 @@ is established.)
 
 ### Requirement: AUTH-13 — Google login issues the same session as password login
 
-On successful identity resolution (AUTH-14), the system MUST issue a session through the identical session-creation path used by password login (AUTH-01): an opaque token, its SHA-256 hash persisted in the `Session` row, and the 7-day absolute TTL defined by AUTH-06. On the web transport, the callback MUST set the `md_session` cookie with attributes equivalent to the password-login cookie (HttpOnly, host-only, `Secure` in production) and MUST redirect (302) into the app. A session created via Google login MUST be indistinguishable, in the `Session` table and under `SessionGuard` (AUTH-05), from one created via password login.
+On successful identity resolution (AUTH-14), the system MUST issue a session through the identical session-creation path used by password login (AUTH-01): an opaque token, its SHA-256 hash persisted in the `Session` row, and the session lifetime defined by AUTH-06. On the web transport, the callback MUST set the `md_session` cookie with attributes equivalent to the password-login cookie (HttpOnly, host-only, `Secure` in production) and MUST redirect (302) into the app. A session created via Google login MUST be indistinguishable, in the `Session` table and under `SessionGuard` (AUTH-05), from one created via password login.
 
 #### Scenario: Successful Google login sets an equivalent session cookie
 
 - GIVEN a Google identity that resolves to an existing user (AUTH-14)
 - WHEN `GET /api/auth/google/callback` completes successfully
-- THEN a `Session` row is created with a SHA-256 token hash and `expiresAt` at creation time + 7 days
+- THEN a `Session` row is created with a SHA-256 token hash and `expiresAt` at creation time + 30 days
 - AND the response sets `md_session` with the same HttpOnly/host-only/`Secure` attributes as a password-login session
 - AND the response is a 302 redirect into the app
 
