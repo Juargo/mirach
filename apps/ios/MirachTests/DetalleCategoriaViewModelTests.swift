@@ -208,6 +208,29 @@ struct DetalleCategoriaViewModelTests {
         #expect(api.actualizarCategoriaCalls.map(\.cambios) == [CategoriaCambios(icono: "gift")])
     }
 
+    @Test func choosingNoIconClearsItAndSendsOnlyThat() async {
+        let api = FakeMirachAPI()
+        api.setActualizarCategoriaResults([.success(CategoriaCatalogo(id: "cat-super", nombre: "Supermercado", bucket: .necesidades, icono: nil))])
+        let viewModel = await loaded(api)
+        viewModel.draftIcono = nil
+
+        #expect(viewModel.hasChanges)
+        await viewModel.save()
+
+        #expect(api.actualizarCategoriaCalls.map(\.cambios) == [CategoriaCambios(quitarIcono: true)])
+        #expect(viewModel.draftIcono == nil)
+        #expect(!viewModel.hasChanges)
+    }
+
+    @Test func aCategoryWithoutIconHasNothingToClear() async {
+        let api = FakeMirachAPI()
+        let viewModel = await loaded(api, id: "cat-empty")
+        viewModel.draftIcono = nil
+
+        #expect(!viewModel.hasChanges)
+        #expect(viewModel.changes == CategoriaCambios())
+    }
+
     @Test func noChangesMeansNothingIsSent() async {
         let api = FakeMirachAPI()
         let viewModel = await loaded(api)

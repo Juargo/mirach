@@ -19,14 +19,15 @@ struct NuevaCategoria: Equatable, Sendable {
 }
 
 /// The fields of a category the person changed (`PATCH /api/categorias/{id}`). Only those go in
-/// the body. The generated client cannot send `icono: null`, so an icon can be set or replaced
-/// but not cleared (see the T10 notes).
+/// the body. `quitarIcono` sends `"icono": null`, which clears it; the generated client cannot
+/// encode that null, so such a request is built by hand (see the T10 notes).
 struct CategoriaCambios: Equatable, Sendable {
     var nombre: String?
     var bucket: Bucket?
     var icono: String?
+    var quitarIcono = false
 
-    var isEmpty: Bool { nombre == nil && bucket == nil && icono == nil }
+    var isEmpty: Bool { nombre == nil && bucket == nil && icono == nil && !quitarIcono }
 }
 
 /// How a pattern is compared with a movement's description (never ignoring accents).

@@ -315,6 +315,10 @@ struct OpenAPIMirachAPI: MirachAPI {
     let client: Client
     let currentToken: @Sendable () -> String?
     let onSessionExpired: @Sendable (String) -> Void
+    /// What the generated client was built with, for the few requests it cannot encode.
+    let serverURL: URL
+    let transport: any ClientTransport
+    let middlewares: [any ClientMiddleware]
 
     /// `onSessionExpired` is called with the token that was rejected whenever an authenticated
     /// call gets `SESION_INVALIDA`: the single place that notices an expired session, so no
@@ -328,6 +332,9 @@ struct OpenAPIMirachAPI: MirachAPI {
         onSessionExpired: @escaping @Sendable (String) -> Void = { _ in }
     ) {
         client = Client(serverURL: serverURL, transport: transport, middlewares: middlewares)
+        self.serverURL = serverURL
+        self.transport = transport
+        self.middlewares = middlewares
         self.currentToken = currentToken
         self.onSessionExpired = onSessionExpired
     }

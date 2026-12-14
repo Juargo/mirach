@@ -243,7 +243,7 @@ struct DetalleCategoriaView: View {
 
     private func iconGroup(_ category: CategoriaCatalogo) -> some View {
         FormGroup(title: "Ícono", footer: nil) {
-            IconPicker(selection: viewModel.draftIcono, allowsNone: category.icono == nil, idPrefix: "categoria") {
+            IconPicker(selection: viewModel.draftIcono, allowsNone: true, idPrefix: "categoria") {
                 viewModel.draftIcono = $0
             }
             fieldError(viewModel.fieldErrors.icon, id: "categoria.error.icon")
