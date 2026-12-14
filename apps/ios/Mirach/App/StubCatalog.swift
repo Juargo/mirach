@@ -66,7 +66,7 @@ final class StubCatalog: @unchecked Sendable {
             let bucket = changes.bucket ?? current.bucket
             guard !isTaken(name, in: bucket, except: id) else { throw CategoriaError.duplicateName }
             let updated = CategoriaCatalogo(
-                id: id, nombre: name, bucket: bucket, icono: changes.icono ?? current.icono,
+                id: id, nombre: name, bucket: bucket, icono: changes.quitarIcono ? nil : changes.icono ?? current.icono,
                 transaccionesCount: current.transaccionesCount, esInterna: false, patrones: current.patrones
             )
             items[index] = updated

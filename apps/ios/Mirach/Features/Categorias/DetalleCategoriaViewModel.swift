@@ -130,8 +130,7 @@ final class DetalleCategoriaViewModel {
 
     var protectedMessage: String { DetalleCategoriaPresentation.protectedMessage }
 
-    /// Only what differs from the saved category. The icon can be replaced but not cleared
-    /// (the generated client cannot send `null`), so a draft without icon over a saved one is no change.
+    /// Only what differs from the saved category. A draft without icon over a saved one clears it.
     var changes: CategoriaCambios {
         guard let category else { return CategoriaCambios() }
         var changes = CategoriaCambios()
@@ -139,6 +138,7 @@ final class DetalleCategoriaViewModel {
         if name != category.nombre { changes.nombre = name }
         if draftBucket != category.bucket { changes.bucket = draftBucket }
         if let icon = draftIcono, icon != category.icono { changes.icono = icon }
+        if draftIcono == nil, category.icono != nil { changes.quitarIcono = true }
         return changes
     }
 

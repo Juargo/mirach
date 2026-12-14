@@ -1354,6 +1354,16 @@ final class MirachUITests: XCTestCase {
         XCTAssertEqual(detailMessage(app), "Categoría guardada")
         XCTAssertTrue(app.navigationBars["Mis mascotas"].waitForExistence(timeout: 5), "the title follows the saved name")
 
+        // Clear the icon: «Sin ícono» is offered even when one is set (#81).
+        let noIcon = reveal(app, "categoria.icon.none")
+        XCTAssertFalse(noIcon.isSelected)
+        noIcon.tap()
+        XCTAssertTrue(noIcon.isSelected)
+        reveal(app, "categoria.save").tap()
+        XCTAssertEqual(detailMessage(app), "Categoría guardada")
+        XCTAssertTrue(app.buttons["categoria.icon.none"].isSelected, "the saved category has no icon")
+        XCTAssertFalse(app.buttons["categoria.save"].isEnabled, "nothing left to save")
+
         // Delete: the confirmation names the consequence and cancelling keeps it.
         reveal(app, "categoria.delete").tap()
         let alert = app.alerts["¿Eliminar categoría?"]

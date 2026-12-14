@@ -76,6 +76,71 @@ struct CategoriasAPITests {
         #expect(try sentObject(transport) as NSDictionary == ["bucket": "Ahorro", "icono": "gift"])
     }
 
+    @Test func clearingTheIconSendsAnExplicitNullWithTheOtherChangesAndTheCredentials() async throws {
+        let transport = FakeTransport.json(Self.categoryBody)
+        let api = OpenAPIMirachAPI(
+            serverURL: serverURL, transport: transport,
+            middlewares: [APIAuthMiddleware(apiKey: "key", appVersion: "1.0", sessionToken: { "tok" })],
+            currentToken: { "tok" }
+        )
+
+        let updated = try await api.actualizarCategoria(
+            id: "c 1", cambios: CategoriaCambios(nombre: "Música", bucket: .ahorro, quitarIcono: true)
+        )
+
+        let request = try #require(transport.requests.first)
+        #expect(request.method == .patch)
+        #expect(request.path == "/api/categorias/c%201")
+        #expect(request.headerFields[.contentType]?.hasPrefix("application/json") == true)
+        #expect(request.headerFields[HTTPField.Name("x-api-key")!] == "key")
+        #expect(request.headerFields[.authorization] == "Bearer tok")
+        #expect(try sentObject(transport) as NSDictionary == ["nombre": "Música", "bucket": "Ahorro", "icono": NSNull()])
+        #expect(updated.id == "c-1")
+        #expect(updated.icono == "tv", "the answer is the server's, not the request")
+    }
+
+    @Test(arguments: [
+        (400, "ICONO_INVALIDO", CategoriaError.invalidIcon),
+        (404, "OTRO", CategoriaError.notFound),
+        (409, "NOMBRE_DUPLICADO", CategoriaError.duplicateName),
+        (403, "CATEGORIA_INTERNA", CategoriaError.isInternal),
+        (400, "CODIGO_NUEVO", CategoriaError.rejected(message: "texto")),
+    ] as [(Int, String, CategoriaError)])
+    func clearingTheIconMapsEachCodeLikeAnyUpdate(status: Int, code: String, expected: CategoriaError) async throws {
+        let transport = FakeTransport.json(#"{"message":"texto","code":"\#(code)"}"#, status: HTTPResponse.Status(code: status))
+
+        await #expect(throws: expected) {
+            _ = try await makeAPI(transport).actualizarCategoria(id: "c-1", cambios: CategoriaCambios(quitarIcono: true))
+        }
+    }
+
+    @Test func clearingTheIconOnTheFreePlanAsksForPlus() async {
+        let transport = FakeTransport.json(#"{"message":"Plus","code":"PLAN_PLUS_REQUERIDO"}"#, status: .forbidden)
+
+        await #expect(throws: APIError.plusRequired(message: "Plus")) {
+            _ = try await makeAPI(transport).actualizarCategoria(id: "c-1", cambios: CategoriaCambios(quitarIcono: true))
+        }
+    }
+
+    @Test func clearingTheIconWithAnExpiredSessionReportsTheTokenItWasSentWith() async {
+        let transport = FakeTransport.json(#"{"message":"x","code":"SESION_INVALIDA"}"#, status: .unauthorized)
+        let expired = LockedBox<[String]>([])
+
+        await #expect(throws: APIError.sessionExpired) {
+            _ = try await makeAPI(transport, expired: { token in expired.mutate { $0.append(token) } })
+                .actualizarCategoria(id: "c-1", cambios: CategoriaCambios(quitarIcono: true))
+        }
+        #expect(expired.value == ["tok"])
+    }
+
+    @Test func clearingTheIconWithAnUnexpectedStatusIsABadStatus() async {
+        let transport = FakeTransport.json(#"{}"#, status: .internalServerError)
+
+        await #expect(throws: APIError.badStatus(500)) {
+            _ = try await makeAPI(transport).actualizarCategoria(id: "c-1", cambios: CategoriaCambios(quitarIcono: true))
+        }
+    }
+
     @Test(arguments: [
         (400, "NOMBRE_INVALIDO", CategoriaError.invalidName),
         (400, "BUCKET_NO_ASIGNABLE", CategoriaError.bucketNotAssignable),

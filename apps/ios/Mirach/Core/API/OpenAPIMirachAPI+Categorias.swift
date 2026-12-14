@@ -1,4 +1,5 @@
 import Foundation
+import HTTPTypes
 import OpenAPIRuntime
 
 extension OpenAPIMirachAPI {
@@ -37,6 +38,7 @@ extension OpenAPIMirachAPI {
 
     /// `PATCH /api/categorias/{id}` with only the fields that changed.
     func actualizarCategoria(id: String, cambios: CategoriaCambios) async throws -> CategoriaCatalogo {
+        if cambios.quitarIcono { return try await actualizarCategoriaQuitandoIcono(id: id, cambios: cambios) }
         let sentToken = currentToken()
         let body = Operations.patch_sol_api_sol_categorias_sol__lcub_id_rcub_.Input.Body.jsonPayload(
             bucket: cambios.bucket?.apiName, icono: cambios.icono, nombre: cambios.nombre
@@ -62,6 +64,62 @@ extension OpenAPIMirachAPI {
         } catch let error as ClientError {
             throw error.underlyingError
         }
+    }
+
+    /// The same `PATCH` with `"icono": null` (CATICO-03). The generated client drops a nil optional
+    /// when it encodes, so this one request is built by hand and sent through the same middlewares
+    /// (credentials, app headers) and transport. Its answers map like any other update.
+    private func actualizarCategoriaQuitandoIcono(id: String, cambios: CategoriaCambios) async throws -> CategoriaCatalogo {
+        let sentToken = currentToken()
+        var fields: [String: Any] = ["icono": NSNull()]
+        if let nombre = cambios.nombre { fields["nombre"] = nombre }
+        if let bucket = cambios.bucket { fields["bucket"] = bucket.apiName }
+        if let icono = cambios.icono { fields["icono"] = icono }
+        let body = try JSONSerialization.data(withJSONObject: fields)
+
+        var segment = CharacterSet.urlPathAllowed
+        segment.remove("/")
+        let escapedId = id.addingPercentEncoding(withAllowedCharacters: segment) ?? id
+        var request = HTTPRequest(method: .patch, scheme: nil, authority: nil, path: "/api/categorias/\(escapedId)")
+        request.headerFields[.contentType] = "application/json; charset=utf-8"
+        request.headerFields[.accept] = "application/json"
+
+        let (response, responseBody) = try await sendThroughMiddlewares(
+            request, body: HTTPBody(body), operationID: Operations.patch_sol_api_sol_categorias_sol__lcub_id_rcub_.id
+        )
+        var data = Data()
+        if let responseBody { data = try await Data(collecting: responseBody, upTo: 2 * 1024 * 1024) }
+        let decoder = JSONDecoder()
+        switch response.status.code {
+        case 200:
+            return try Self.mapped(decoder.decode(Components.Schemas.CategoriaResponse.self, from: data))
+        case 400, 409:
+            throw Self.categoriaError(from: try decoder.decode(Components.Schemas.CatalogoErrorResponse.self, from: data))
+        case 404:
+            throw CategoriaError.notFound
+        case 403:
+            throw Self.categoriaForbidden(try? decoder.decode(Components.Schemas.CatalogoProhibidoErrorResponse.self, from: data))
+        case 401:
+            let wire = try decoder.decode(Components.Schemas.UnauthorizedResponse.self, from: data)
+            throw rejection(code: wire.code, sentToken: sentToken)
+        default:
+            throw APIError.badStatus(response.status.code)
+        }
+    }
+
+    /// Runs a hand-built request through the middlewares, outermost first, like the generated client.
+    private func sendThroughMiddlewares(
+        _ request: HTTPRequest, body: HTTPBody?, operationID: String
+    ) async throws -> (HTTPResponse, HTTPBody?) {
+        let transport = transport
+        var next: @Sendable (HTTPRequest, HTTPBody?, URL) async throws -> (HTTPResponse, HTTPBody?) = {
+            try await transport.send($0, body: $1, baseURL: $2, operationID: operationID)
+        }
+        for middleware in middlewares.reversed() {
+            let inner = next
+            next = { try await middleware.intercept($0, body: $1, baseURL: $2, operationID: operationID, next: inner) }
+        }
+        return try await next(request, body, serverURL)
     }
 
     func eliminarCategoria(id: String) async throws {

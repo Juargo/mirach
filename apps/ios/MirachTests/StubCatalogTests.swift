@@ -64,6 +64,16 @@ struct StubCatalogTests {
         }
     }
 
+    @Test func anIconCanBeSetAndThenCleared() async throws {
+        let api = StubMirachAPI()
+
+        let withIcon = try await api.actualizarCategoria(id: "stub-des-rest", cambios: CategoriaCambios(icono: "gift"))
+        #expect(withIcon.icono == "gift")
+        let cleared = try await api.actualizarCategoria(id: "stub-des-rest", cambios: CategoriaCambios(quitarIcono: true))
+        #expect(cleared.icono == nil)
+        #expect(cleared.nombre == withIcon.nombre)
+    }
+
     @Test func updatingChecksNameAndUniquenessInTheTargetBucket() async throws {
         let api = StubMirachAPI()
 
