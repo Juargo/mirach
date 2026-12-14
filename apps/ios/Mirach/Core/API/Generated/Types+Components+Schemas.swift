@@ -3832,6 +3832,39 @@ extension Components {
                 case message
             }
         }
+        /// 409 body of DELETE /api/sesiones.
+        ///
+        /// - Remark: Generated from `#/components/schemas/SesionesErrorResponse`.
+        internal struct SesionesErrorResponse: Codable, Hashable, Sendable {
+            /// CUENTA_ANONIMA: the account has no Apple, Google or password to sign in again, so closing its sessions would lose its data. Link it first.
+            ///
+            /// - Remark: Generated from `#/components/schemas/SesionesErrorResponse/code`.
+            internal enum codePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case CUENTA_ANONIMA = "CUENTA_ANONIMA"
+            }
+            /// CUENTA_ANONIMA: the account has no Apple, Google or password to sign in again, so closing its sessions would lose its data. Link it first.
+            ///
+            /// - Remark: Generated from `#/components/schemas/SesionesErrorResponse/code`.
+            internal var code: Components.Schemas.SesionesErrorResponse.codePayload
+            /// - Remark: Generated from `#/components/schemas/SesionesErrorResponse/message`.
+            internal var message: Swift.String
+            /// Creates a new `SesionesErrorResponse`.
+            ///
+            /// - Parameters:
+            ///   - code: CUENTA_ANONIMA: the account has no Apple, Google or password to sign in again, so closing its sessions would lose its data. Link it first.
+            ///   - message:
+            internal init(
+                code: Components.Schemas.SesionesErrorResponse.codePayload,
+                message: Swift.String
+            ) {
+                self.code = code
+                self.message = message
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case code
+                case message
+            }
+        }
         /// 400 body of the anonymous sign-up when the accepted versions are missing while required, incomplete or malformed.
         ///
         /// - Remark: Generated from `#/components/schemas/TerminosNoAceptadosResponse`.

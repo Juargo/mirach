@@ -6,6 +6,7 @@ import { PrismaPerfilPresupuestoRepository } from '../infrastructure/persistence
 import { ValidarSesionUseCase } from '../application/use-cases/validar-sesion.use-case';
 import { LoginUseCase } from '../application/use-cases/login.use-case';
 import { LogoutUseCase } from '../application/use-cases/logout.use-case';
+import type { CerrarSesionesUseCase } from '../application/use-cases/cerrar-sesiones.use-case';
 import { ObtenerIdentidadUseCase } from '../application/use-cases/obtener-identidad.use-case';
 import { ObtenerConfiguracionAppUseCase } from '../application/use-cases/obtener-configuracion-app.use-case';
 import { ObtenerPlanUseCase } from '../application/use-cases/obtener-plan.use-case';
@@ -203,6 +204,8 @@ export interface Container {
   readonly login: LoginUseCase;
   /** Revocar sesión — POST /api/auth/logout. */
   readonly logout: LogoutUseCase;
+  /** Cerrar sesión en todos los dispositivos — DELETE /api/sesiones (AUTH-06). */
+  readonly cerrarSesiones: CerrarSesionesUseCase;
   /** Identidad del usuario autenticado — GET /api/auth/me. */
   readonly obtenerIdentidad: ObtenerIdentidadUseCase;
   /** Configuración remota de las apps (ADR-005 §4.5) — `GET /api/config`. */
@@ -579,6 +582,7 @@ export function createContainer(
     ),
     login: auth.login,
     logout: auth.logout,
+    cerrarSesiones: auth.cerrarSesiones,
     obtenerIdentidad: auth.obtenerIdentidad,
     webhookRevenueCat:
       env.REVENUECAT_WEBHOOK_SECRET === undefined

@@ -4,6 +4,7 @@ import {
   SesionPersistida,
 } from '../../application/ports/session-repository.port';
 import { IRenovadorSesion } from '../../application/ports/renovador-sesion.port';
+import { IRevocadorSesiones } from '../../application/ports/revocador-sesiones.port';
 
 /**
  * PrismaSessionRepository — implementación de `ISessionRepository`.
@@ -19,7 +20,7 @@ import { IRenovadorSesion } from '../../application/ports/renovador-sesion.port'
  * `PrismaService extends PrismaClient`.
  */
 export class PrismaSessionRepository
-  implements ISessionRepository, IRenovadorSesion
+  implements ISessionRepository, IRenovadorSesion, IRevocadorSesiones
 {
   constructor(private readonly prisma: PrismaClient) {}
 
@@ -88,5 +89,10 @@ export class PrismaSessionRepository
     await this.prisma.session.deleteMany({
       where: { userId, tokenHash: { not: tokenHashActual } },
     });
+  }
+
+  /** AUTH-06. Every session of the user, the caller's included. */
+  async revocarTodasPorUserId(userId: string): Promise<void> {
+    await this.prisma.session.deleteMany({ where: { userId } });
   }
 }

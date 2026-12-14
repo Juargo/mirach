@@ -347,6 +347,13 @@ internal protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /api/resumen/semaforo`.
     /// - Remark: Generated from `#/paths//api/resumen/semaforo/get`.
     func get_sol_api_sol_resumen_sol_semaforo(_ input: Operations.get_sol_api_sol_resumen_sol_semaforo.Input) async throws -> Operations.get_sol_api_sol_resumen_sol_semaforo.Output
+    /// Sign out on every device
+    ///
+    /// Authenticated endpoint that revokes every session of the CALLER's account, the calling one included: every device, this one too, has to sign in again. No request body. The session cookie is cleared on success; a repeated call with the now-revoked session answers 401. An anonymous account (no Apple, Google or password, ADR-013) is refused with 409 CUENTA_ANONIMA and nothing is revoked: it could not sign in again and would lose its data.
+    ///
+    /// - Remark: HTTP `DELETE /api/sesiones`.
+    /// - Remark: Generated from `#/paths//api/sesiones/delete`.
+    func delete_sol_api_sol_sesiones(_ input: Operations.delete_sol_api_sol_sesiones.Input) async throws -> Operations.delete_sol_api_sol_sesiones.Output
     /// Reclassify a transaction
     ///
     /// Authenticated endpoint that manually reassigns a transaction to a category (and its derived bucket) (US-013 S4). With `aplicarAParecidos` (CLA-03), the same transaction also creates the suggested pattern in that category (or moves the existing one there, CLA-17) and moves the similar movements of `periodo`; `movidos` counts them (0 without the option). Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).
@@ -1063,6 +1070,15 @@ extension APIProtocol {
             query: query,
             headers: headers
         ))
+    }
+    /// Sign out on every device
+    ///
+    /// Authenticated endpoint that revokes every session of the CALLER's account, the calling one included: every device, this one too, has to sign in again. No request body. The session cookie is cleared on success; a repeated call with the now-revoked session answers 401. An anonymous account (no Apple, Google or password, ADR-013) is refused with 409 CUENTA_ANONIMA and nothing is revoked: it could not sign in again and would lose its data.
+    ///
+    /// - Remark: HTTP `DELETE /api/sesiones`.
+    /// - Remark: Generated from `#/paths//api/sesiones/delete`.
+    internal func delete_sol_api_sol_sesiones(headers: Operations.delete_sol_api_sol_sesiones.Input.Headers = .init()) async throws -> Operations.delete_sol_api_sol_sesiones.Output {
+        try await delete_sol_api_sol_sesiones(Operations.delete_sol_api_sol_sesiones.Input(headers: headers))
     }
     /// Reclassify a transaction
     ///

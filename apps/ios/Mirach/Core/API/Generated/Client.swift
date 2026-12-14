@@ -5977,6 +5977,92 @@ internal struct Client: APIProtocol {
             }
         )
     }
+    /// Sign out on every device
+    ///
+    /// Authenticated endpoint that revokes every session of the CALLER's account, the calling one included: every device, this one too, has to sign in again. No request body. The session cookie is cleared on success; a repeated call with the now-revoked session answers 401. An anonymous account (no Apple, Google or password, ADR-013) is refused with 409 CUENTA_ANONIMA and nothing is revoked: it could not sign in again and would lose its data.
+    ///
+    /// - Remark: HTTP `DELETE /api/sesiones`.
+    /// - Remark: Generated from `#/paths//api/sesiones/delete`.
+    internal func delete_sol_api_sol_sesiones(_ input: Operations.delete_sol_api_sol_sesiones.Input) async throws -> Operations.delete_sol_api_sol_sesiones.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.delete_sol_api_sol_sesiones.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/api/sesiones",
+                    parameters: []
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .delete
+                )
+                suppressMutabilityWarning(&request)
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 204:
+                    return .noContent(.init())
+                case 401:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.delete_sol_api_sol_sesiones.Output.Unauthorized.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.UnauthorizedResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .unauthorized(.init(body: body))
+                case 409:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.delete_sol_api_sol_sesiones.Output.Conflict.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Components.Schemas.SesionesErrorResponse.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .conflict(.init(body: body))
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
     /// Reclassify a transaction
     ///
     /// Authenticated endpoint that manually reassigns a transaction to a category (and its derived bucket) (US-013 S4). With `aplicarAParecidos` (CLA-03), the same transaction also creates the suggested pattern in that category (or moves the existing one there, CLA-17) and moves the similar movements of `periodo`; `movidos` counts them (0 without the option). Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation).

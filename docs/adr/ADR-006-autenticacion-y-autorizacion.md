@@ -61,9 +61,10 @@ vincular después a esa cuenta.
    sesión dura 7 días fijos. Pasa a una **sesión deslizante de 30 días de inactividad con tope absoluto de 180
    días**: cada uso renueva el vencimiento, como máximo una vez al día para no escribir en
    cada petición. Al vencer, la app vuelve a la bienvenida con un toque para entrar.
-7. **Cerrar sesión (vigente) y cerrar en todos los dispositivos (nuevo, AUTH-06).**
-   `POST /api/auth/logout` borra la sesión actual; `DELETE /api/sesiones` borra todas las
-   del usuario.
+7. **Cerrar sesión (vigente) y cerrar en todos los dispositivos (AUTH-06; API vigente desde el
+   2026-12-13, #146).** `POST /api/auth/logout` borra la sesión actual; `DELETE /api/sesiones`
+   borra todas las del usuario, la del llamador incluida. Una cuenta anónima recibe `409
+   CUENTA_ANONIMA` sin perder nada: no tiene con qué volver a entrar (ADR-013).
 8. **Borrar la cuenta (vigente).** `DELETE /api/cuenta` con `{"confirmacion":"ELIMINAR"}`
    borra todo en una transacción. Antes intenta revocar el token de Apple con un timeout de
    5 segundos; si falla, el borrado sigue.

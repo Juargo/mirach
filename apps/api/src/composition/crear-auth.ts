@@ -9,6 +9,7 @@ import { ValidarSesionUseCase } from '../application/use-cases/validar-sesion.us
 import { Email } from '../domain/value-objects/email';
 import { LoginUseCase } from '../application/use-cases/login.use-case';
 import { LogoutUseCase } from '../application/use-cases/logout.use-case';
+import { CerrarSesionesUseCase } from '../application/use-cases/cerrar-sesiones.use-case';
 import { ObtenerIdentidadUseCase } from '../application/use-cases/obtener-identidad.use-case';
 
 import { Argon2PasswordHasher } from '../infrastructure/http/auth/argon2-password-hasher';
@@ -17,6 +18,7 @@ import { SystemReloj } from '../infrastructure/http/auth/system-reloj';
 import { LoginRateLimiter } from '../infrastructure/http/auth/login-rate-limiter';
 
 import { PrismaSessionRepository } from '../infrastructure/persistence/prisma-session.repository';
+import { PrismaCuentaAnonimaRepository } from '../infrastructure/persistence/prisma-cuenta-anonima.repository';
 import { PrismaUserCredentialRepository } from '../infrastructure/persistence/prisma-user-credential.repository';
 
 /**
@@ -28,6 +30,7 @@ export interface AuthGraph {
   readonly validarSesion: ValidarSesionUseCase;
   readonly login: LoginUseCase;
   readonly logout: LogoutUseCase;
+  readonly cerrarSesiones: CerrarSesionesUseCase;
   readonly obtenerIdentidad: ObtenerIdentidadUseCase;
   readonly loginRateLimiter: LoginRateLimiter;
 }
@@ -112,6 +115,12 @@ export function crearAuth(
       emailPermitido,
     ),
     logout: new LogoutUseCase(sessions, tokens, logger),
+    // `sessions` es también el revocador de todas las sesiones (AUTH-06).
+    cerrarSesiones: new CerrarSesionesUseCase(
+      new PrismaCuentaAnonimaRepository(prisma, blindIndex, crypto),
+      sessions,
+      logger,
+    ),
     obtenerIdentidad: new ObtenerIdentidadUseCase(creds, logger),
     loginRateLimiter: new LoginRateLimiter({
       maxAttemptsPerEmail: env.LOGIN_RATELIMIT_MAX_EMAIL,
