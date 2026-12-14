@@ -12,7 +12,7 @@ Cambiar desde Ajustes el ingreso mensual, el perfil de porcentajes, el día en q
 | 51 | Inicio del mes | [`154:1753`](https://www.figma.com/design/NY2IRzO5C4z6Y4NTfuAG2u/Mirach-UI?node-id=154-1753) | PER-08 | v1.0 |
 | 50 | Perfil personalizado | [`154:1703`](https://www.figma.com/design/NY2IRzO5C4z6Y4NTfuAG2u/Mirach-UI?node-id=154-1703) | PER-05 | v1.1 (#156) |
 
-Ajustes (14) también da acceso a Categorías, Historial de importaciones, privacidad y cuenta, ayuda y soporte: ver [Categorías y patrones](categorias-y-patrones.md) e [Importaciones, privacidad y cuenta](importaciones-y-cuenta.md).
+Ajustes (14) también da acceso a Categorías, Historial de importaciones, privacidad y cuenta, ayuda y soporte: ver [Categorías y patrones](categorias-y-patrones.md), [Importaciones, privacidad y cuenta](importaciones-y-cuenta.md) y [Ayuda y soporte](ayuda-y-soporte.md).
 
 ## Endpoints
 
