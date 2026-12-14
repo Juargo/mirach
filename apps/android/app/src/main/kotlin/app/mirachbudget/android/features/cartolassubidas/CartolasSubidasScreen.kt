@@ -1,6 +1,7 @@
 package app.mirachbudget.android.features.cartolassubidas
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -56,7 +58,7 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CartolasSubidasScreen(viewModel: CartolasSubidasViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun CartolasSubidasScreen(viewModel: CartolasSubidasViewModel, onBack: () -> Unit, modifier: Modifier = Modifier, onOpen: (CartolaSubida) -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // A deletion outlives the screen: going back mid-request must not cancel it (or its `onChange`).
     val scope = viewModel.viewModelScope
@@ -98,6 +100,7 @@ fun CartolasSubidasScreen(viewModel: CartolasSubidasViewModel, onBack: () -> Uni
                                 CartolaRow(
                                     cartola = cartola,
                                     isDeleting = cartola.id in state.deleting,
+                                    onOpen = { onOpen(cartola) },
                                     onDelete = { viewModel.requestDeletion(cartola) },
                                 )
                             }
@@ -130,26 +133,13 @@ private fun Empty(onUpload: () -> Unit) {
 }
 
 @Composable
-private fun CartolaRow(cartola: CartolaSubida, isDeleting: Boolean, onDelete: () -> Unit) {
+private fun CartolaRow(cartola: CartolaSubida, isDeleting: Boolean, onOpen: () -> Unit, onDelete: () -> Unit) {
     Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(
-            Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = CartolasSubidasMessages.rowLabel(cartola) },
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(CartolasSubidasMessages.banco(cartola), style = MirachTextStyles.cuerpoDestacado, color = MirachTheme.colors.base.foreground)
-            Text(
-                cartola.nombreArchivo,
-                style = MirachTextStyles.etiqueta,
-                maxLines = 1,
-                overflow = TextOverflow.MiddleEllipsis,
-                color = MirachTheme.colors.base.mutedForeground,
-            )
-            Text(CartolasSubidasMessages.dateAndCount(cartola), style = MirachTextStyles.etiqueta, color = MirachTheme.colors.base.mutedForeground)
-            Status(cartola)
-            CartolasSubidasMessages.motivo(cartola)?.let {
-                Text(it, style = MirachTextStyles.etiqueta, color = MirachTheme.colors.base.foreground)
-            }
-        }
+        // The whole row but the delete action opens the detail; it reads as a button.
+        CartolaSummary(
+            cartola,
+            Modifier.clickable(onClickLabel = CartolasSubidasMessages.OPEN_DETAIL, role = Role.Button, onClick = onOpen),
+        )
         if (isDeleting) {
             Row(
                 Modifier.heightIn(min = 48.dp).semantics(mergeDescendants = true) {},
@@ -169,6 +159,29 @@ private fun CartolaRow(cartola: CartolaSubida, isDeleting: Boolean, onDelete: ()
     }
 }
 
+/** What an import says about itself: bank, file, date and count, status and reason. Shared with the detail. */
+@Composable
+internal fun CartolaSummary(cartola: CartolaSubida, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = CartolasSubidasMessages.rowLabel(cartola) },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(CartolasSubidasMessages.banco(cartola), style = MirachTextStyles.cuerpoDestacado, color = MirachTheme.colors.base.foreground)
+        Text(
+            cartola.nombreArchivo,
+            style = MirachTextStyles.etiqueta,
+            maxLines = 1,
+            overflow = TextOverflow.MiddleEllipsis,
+            color = MirachTheme.colors.base.mutedForeground,
+        )
+        Text(CartolasSubidasMessages.dateAndCount(cartola), style = MirachTextStyles.etiqueta, color = MirachTheme.colors.base.mutedForeground)
+        Status(cartola)
+        CartolasSubidasMessages.motivo(cartola)?.let {
+            Text(it, style = MirachTextStyles.etiqueta, color = MirachTheme.colors.base.foreground)
+        }
+    }
+}
+
 /** A word and a symbol, so the status never rests on colour alone. */
 @Composable
 private fun Status(cartola: CartolaSubida) {
@@ -182,7 +195,7 @@ private fun Status(cartola: CartolaSubida) {
 
 /** Two explicit options; the message names what will be lost. */
 @Composable
-private fun DeleteDialog(cartola: CartolaSubida, onDelete: () -> Unit, onCancel: () -> Unit) {
+internal fun DeleteDialog(cartola: CartolaSubida, onDelete: () -> Unit, onCancel: () -> Unit) {
     MirachAlertDialog(
         onDismissRequest = onCancel,
         title = CartolasSubidasMessages.DELETE_TITLE,

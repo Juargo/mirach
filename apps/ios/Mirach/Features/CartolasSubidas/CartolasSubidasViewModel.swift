@@ -89,21 +89,27 @@ final class CartolasSubidasViewModel {
     func dismissMessage() { message = nil }
 
     /// Takes the import explicitly: the alert clears `pendingDeletion` as it closes, before the
-    /// task that runs this starts.
-    func confirmDeletion(_ cartola: CartolaSubida) async {
+    /// task that runs this starts. Answers what the deletion left to say (also shown on the list),
+    /// or `nil` when it said nothing (a cancelled call, an expired session, one already running).
+    @discardableResult
+    func confirmDeletion(_ cartola: CartolaSubida) async -> Message? {
         pendingDeletion = nil
-        guard !deleting.contains(cartola.id) else { return }
+        guard !deleting.contains(cartola.id) else { return nil }
         deleting.insert(cartola.id)
         message = nil
         defer { deleting.remove(cartola.id) }
         do {
             try await api.eliminarCartola(id: cartola.id)
             await removed(cartola, saying: .deleted)
+            return .deleted
         } catch EliminarCartolaError.notFound {
             await removed(cartola, saying: .alreadyGone)
+            return .alreadyGone
         } catch {
             // A 401 is handled by the single relay; a cancelled call says nothing.
-            if Self.failure(for: error) != nil { message = .failed }
+            guard Self.failure(for: error) != nil else { return nil }
+            message = .failed
+            return .failed
         }
     }
 
@@ -140,7 +146,7 @@ final class CartolasSubidasViewModel {
 
     /// `nil` means "show nothing": the request was cancelled (the screen went away) or the
     /// session expired, in which case the root view is already switching to sign-in.
-    private static func failure(for error: any Error) -> Failure? {
+    static func failure(for error: any Error) -> Failure? {
         switch error {
         case is CancellationError: nil
         case APIError.sessionExpired: nil

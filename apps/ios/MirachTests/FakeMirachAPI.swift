@@ -172,6 +172,8 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
     private var _ingestasCalls = 0
     private var _ingestasGate: Gate?
     private var eliminarResults: [Result<Void, any Error>] = [.success(())]
+    private var cartolaDetalleResults: [Result<CartolaDetalle, any Error>] = [.success(SampleData.cartolaDetalle)]
+    private var _cartolaDetalleCalls: [String] = []
     private var _eliminarCalls: [String] = []
     private var _eliminarGate: Gate?
     private var actualizarCategoriaResults: [Result<CategoriaCatalogo, any Error>] = [
@@ -720,6 +722,20 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
         }
         await gate?.wait()
         return try result.get()
+    }
+
+    /// Answers for the next `cartolaDetalle` calls, in order; the last one repeats.
+    func setCartolaDetalleResults(_ results: [Result<CartolaDetalle, any Error>]) {
+        lock.withLock { cartolaDetalleResults = results }
+    }
+
+    var cartolaDetalleCalls: [String] { lock.withLock { _cartolaDetalleCalls } }
+
+    func cartolaDetalle(id: String) async throws -> CartolaDetalle {
+        try lock.withLock {
+            _cartolaDetalleCalls.append(id)
+            return cartolaDetalleResults.count > 1 ? cartolaDetalleResults.removeFirst() : cartolaDetalleResults[0]
+        }.get()
     }
 
     func setEliminarResults(_ results: [Result<Void, any Error>]) {

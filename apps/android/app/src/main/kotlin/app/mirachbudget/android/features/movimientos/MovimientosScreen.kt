@@ -1,5 +1,6 @@
 package app.mirachbudget.android.features.movimientos
 
+import java.time.Instant
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -300,38 +301,67 @@ private fun CategoryRow(detalle: BucketDetalle, group: GrupoCategoria) {
  */
 @Composable
 private fun MovementRow(movement: MovimientoBucket, enabled: Boolean, onMove: () -> Unit) {
+    MovementLine(
+        label = MovimientosMessages.movementLabel(movement),
+        descripcion = movement.descripcion,
+        fecha = movement.fecha,
+        amount = Format.money(movement.monto),
+        mutedAmount = movement.outsideTotals,
+        marks = listOfNotNull(
+            DetalleBucketMessages.IGNORED_MARK.takeIf { movement.ignorado },
+            DetalleBucketMessages.TRANSFER_MARK.takeIf { movement.traspaso },
+        ),
+        action = { MoveButton(movement, enabled, onMove) },
+    )
+}
+
+/**
+ * The look of a movement: description, date, an optional [category], the [marks] in words (colour never goes
+ * alone: the muted amount comes with them) and the amount, with an optional [action] under it. Shared with the
+ * detail of an import, which shows the same row without «Mover».
+ */
+@Composable
+internal fun MovementLine(
+    label: String,
+    descripcion: String,
+    fecha: Instant,
+    amount: String,
+    mutedAmount: Boolean,
+    marks: List<String>,
+    modifier: Modifier = Modifier,
+    category: String? = null,
+    action: (@Composable () -> Unit)? = null,
+) {
     val colors = MirachTheme.colors
     val text: @Composable (Modifier) -> Unit = {
-        Column(it.semantics(mergeDescendants = true) { contentDescription = MovimientosMessages.movementLabel(movement) }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(movement.descripcion, style = MirachTextStyles.cuerpo, color = colors.base.foreground)
-            Text(Format.shortDate(movement.fecha), style = MirachTextStyles.etiqueta, color = colors.base.mutedForeground)
-            // Color never goes alone: the muted amount comes with this word.
-            if (movement.ignorado) Text(DetalleBucketMessages.IGNORED_MARK, style = MirachTextStyles.etiqueta, color = colors.base.mutedForeground)
-            if (movement.traspaso) Text(DetalleBucketMessages.TRANSFER_MARK, style = MirachTextStyles.etiqueta, color = colors.base.mutedForeground)
+        Column(it.semantics(mergeDescendants = true) { contentDescription = label }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(descripcion, style = MirachTextStyles.cuerpo, color = colors.base.foreground)
+            Text(Format.shortDate(fecha), style = MirachTextStyles.etiqueta, color = colors.base.mutedForeground)
+            if (category != null) Text(category, style = MirachTextStyles.etiqueta, color = colors.base.mutedForeground)
+            marks.forEach { Text(it, style = MirachTextStyles.etiqueta, color = colors.base.mutedForeground) }
         }
     }
-    val amount: @Composable () -> Unit = {
+    val figure: @Composable () -> Unit = {
         Text(
-            Format.money(movement.monto),
+            amount,
             style = MirachTextStyles.cuerpoDestacado.mirachFigures(),
-            color = if (movement.outsideTotals) colors.base.mutedForeground else colors.base.foreground,
+            color = if (mutedAmount) colors.base.mutedForeground else colors.base.foreground,
         )
     }
-    val button: @Composable () -> Unit = { MoveButton(movement, enabled, onMove) }
-    Column {
+    Column(modifier) {
         val base = Modifier.fillMaxWidth().padding(start = MirachSpacing.l, end = MirachSpacing.m, top = MirachSpacing.s, bottom = MirachSpacing.s)
         if (isLargeText()) {
             Column(base, verticalArrangement = Arrangement.spacedBy(MirachSpacing.xs)) {
                 text(Modifier)
-                amount()
-                button()
+                figure()
+                action?.invoke()
             }
         } else {
             Row(base, horizontalArrangement = Arrangement.spacedBy(MirachSpacing.m)) {
                 text(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(MirachSpacing.xs)) {
-                    amount()
-                    button()
+                    figure()
+                    action?.invoke()
                 }
             }
         }

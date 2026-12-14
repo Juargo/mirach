@@ -20,6 +20,7 @@ Cerrar sesión y cerrar sesión en todos los dispositivos están en Ajustes (14)
 | Método | Ruta | Cuándo se llama | Códigos relevantes |
 |---|---|---|---|
 | GET | `/api/ingestas` | Al abrir el historial y al refrescar | 200, 401 |
+| GET | `/api/ingestas/{id}` | Al abrir el detalle de una importación (46) | 200, 404, 401 |
 | DELETE | `/api/ingestas/{id}` | Al confirmar la eliminación de una importación | 204, 404, 401 |
 | POST | `/api/auth/logout` | Al cerrar sesión | 204 |
 | DELETE | `/api/sesiones` | Al confirmar «Cerrar sesión en todos los dispositivos» | 204, 401, 409 |
@@ -30,6 +31,7 @@ Cerrar sesión y cerrar sesión en todos los dispositivos están en Ajustes (14)
 | Acción | Endpoint | Cuerpo | Éxito | Fallo |
 |---|---|---|---|---|
 | Ver importaciones | `GET /api/ingestas` | — | Lista con `banco` («Banco no identificado» si es `null`), `nombreArchivo`, `fecha`, `totalTransacciones`, `estado` (`PROCESADA` o `FALLIDA`, con texto y marca) y `motivoFallo` | Error con reintento |
+| Ver el detalle de una importación | `GET /api/ingestas/{id}` | — | Al tocar una fila del historial. Encabezado con `banco`, `nombreArchivo`, `fecha` y `estado`. Si es `PROCESADA`: «Período» (`resumen.desde`–`resumen.hasta`), «Movimientos», «Cargos» y «Abonos» (`resumen.totalCargos` y `resumen.totalAbonos`, enteros exactos como texto, que suman todo lo que trajo la cartola, marcados incluidos), y la lista de `transacciones`, la más antigua primero, con la misma forma que en `GET /api/movimientos` y sus marcas, sin la acción «Mover». Si es `FALLIDA`: «Esta cartola no se pudo procesar.» y el motivo, sin resumen ni lista. Botón «Eliminar cartola», con la misma confirmación y el mismo camino que la fila | 404 (no existe o es de otro usuario): «Esta cartola ya no existe.», se cierra el detalle y se recarga la lista; red o 5xx: error con «Reintentar»; 401 por el relé único |
 | Eliminar una importación | `DELETE /api/ingestas/{id}` | — | 204: la fila desaparece, se anuncia y se recarga la lista; el Inicio se recarga al volver. Los movimientos manuales no se tocan | 404 ya no existe: se quita de la lista; otro fallo: «No se pudo eliminar la importación» y la fila vuelve a estar disponible |
 | Exportar mis datos | Fila «Exportar mis datos» en Perfil, sobre «Eliminar cuenta» | `GET /api/movimientos/exportar` | Un archivo CSV con todos los movimientos del usuario, en todos los planes y sin la ventana del plan gratis: UTF-8 con BOM, separador `;`, columnas `Fecha;Descripción;Monto;Bloque;Categoría;Origen;Ignorado`, monto entero con signo (gasto negativo) y nombre `mirach-movimientos-AAAA-MM-DD.csv`. La app lo guarda tal cual en un archivo temporal y abre la hoja de compartir del sistema; mientras descarga, la fila muestra un indicador y queda deshabilitada | Sin red: «No pudimos exportar tus datos. Revisa tu conexión e inténtalo de nuevo.»; otro: «No pudimos exportar tus datos. Inténtalo de nuevo.»; 401 por el relé único |
 | Cerrar sesión | `POST /api/auth/logout` | — | 204: se borra el token y se abre la bienvenida | El token se borra localmente aunque la llamada falle; no hay error visible |
@@ -46,11 +48,11 @@ Reglas de contrato:
 
 - **Historial vacío**: «No hay cartolas cargadas» con «Subir cartola».
 - **Eliminando**: la fila o el botón quedan deshabilitados con progreso; la eliminación de la cuenta no se puede cancelar una vez enviada.
-- **Importación fallida**: se muestra con su motivo y solo admite eliminar.
+- **Importación fallida**: se muestra con su motivo; su detalle no tiene resumen ni movimientos, y lo único que admite es eliminarla.
 
 ## Navegación
 
-- Entrada: Ajustes (14).
+- Entrada: Ajustes (14). Desde el historial (45), cada fila abre su detalle (46); al eliminar desde el detalle se vuelve al historial.
 - Salida: [Subir una cartola](subir-cartola.md) desde el historial vacío; la [bienvenida](primer-uso.md) tras cerrar sesión o eliminar la cuenta.
 
 ## Notas por plataforma

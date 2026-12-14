@@ -3,12 +3,16 @@ import SwiftUI
 /// "Cartolas subidas": the user's imports, newest first, and deleting one at a time.
 struct CartolasSubidasView: View {
     @State private var viewModel: CartolasSubidasViewModel
+    private let api: any MirachAPI
+    /// The import whose detail (screen 46) is open.
+    @State private var opened: CartolaSubida?
     @Environment(\.dismiss) private var dismiss
     /// VoiceOver jumps to the result of a deletion when it appears.
     @AccessibilityFocusState private var messageFocused: Bool
 
     /// `onChange` runs after an import is deleted, so the Resumen reloads when the person gets back to it.
     init(api: any MirachAPI, onChange: @escaping @MainActor () -> Void = {}) {
+        self.api = api
         _viewModel = State(initialValue: CartolasSubidasViewModel(api: api, onChange: onChange))
     }
 
@@ -24,6 +28,15 @@ struct CartolasSubidasView: View {
             // The task restarts whenever the view reappears: that must neither blank the list nor
             // leave a load that was cancelled midway as an endless spinner.
             .task { await viewModel.loadIfNeeded() }
+            // Deleting from the detail goes through this screen's own deletion, so this list
+            // refreshes and the other screens are told exactly as when deleting from here.
+            .navigationDestination(item: $opened) { cartola in
+                CartolaDetalleView(
+                    cartola: cartola, api: api,
+                    delete: { await viewModel.confirmDeletion($0) },
+                    refreshList: { await viewModel.refresh() }
+                )
+            }
             // An alert gives the two explicit options (on iPhone a confirmation dialog can show as a
             // popover with no visible cancel button).
             .alert(
@@ -61,9 +74,7 @@ struct CartolasSubidasView: View {
             .plainRow()
         case .failed(let failure):
             VStack(spacing: MirachSpacing.s) {
-                Text(failure == .connection
-                    ? "Problema de conexión. Revisa tu conexión e inténtalo de nuevo."
-                    : "No pudimos cargar las cartolas. Inténtalo de nuevo en unos segundos.")
+                Text(CartolasPresentation.failure(failure, loading: "las cartolas"))
                     .mirachText(.cuerpo)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(Color.Mirach.Feedback.errorText)
@@ -85,6 +96,7 @@ struct CartolasSubidasView: View {
                     CartolaSubidaRow(
                         cartola: cartola,
                         isDeleting: viewModel.deleting.contains(cartola.id),
+                        open: { opened = cartola },
                         delete: { viewModel.requestDeletion(cartola) }
                     )
                 }
@@ -144,14 +156,23 @@ private extension View {
 private struct CartolaSubidaRow: View {
     let cartola: CartolaSubida
     let isDeleting: Bool
+    let open: () -> Void
     let delete: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: MirachSpacing.s) {
-            details
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(CartolasPresentation.rowLabel(cartola))
-                .accessibilityIdentifier("cartolas.row.\(cartola.id)")
+            // The whole row opens the detail; its delete actions stay apart.
+            Button(action: open) {
+                details
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(CartolasPresentation.rowLabel(cartola))
+            .accessibilityHint("Abre el detalle de la cartola")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("cartolas.row.\(cartola.id)")
             action
         }
         .padding(.vertical, MirachSpacing.s)

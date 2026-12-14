@@ -364,6 +364,16 @@ class GeneratedMirachApi(
         return CartolasSubidasMapper.map(response.bodyOrThrow("GET /api/ingestas"))
     }
 
+    override suspend fun cartolaDetalle(id: String): CartolaDetalle {
+        val sentToken = tokenProvider.token()
+        val response = api.apiIngestasIdGet(id)
+        when (response.code()) {
+            401 -> throw rejection(response, sentToken)
+            404 -> throw CartolaNotFoundException()
+        }
+        return CartolasSubidasMapper.detalle(response.bodyOrThrow("GET /api/ingestas/{id}"))
+    }
+
     override suspend fun eliminarCartola(id: String) {
         val sentToken = tokenProvider.token()
         val response = api.apiIngestasIdDelete(id)

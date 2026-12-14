@@ -39,4 +39,49 @@ enum CartolasPresentation {
         if let reason = motivo(cartola) { label += ". Motivo: \(reason)" }
         return label
     }
+
+    // MARK: detail (screen 46)
+
+    static let titulo = "Detalle de la cartola"
+    static let notProcessed = "Esta cartola no se pudo procesar."
+    static let gone = "Esta cartola ya no existe."
+    static let sinCategoria = "Sin categoría"
+
+    /// `3 oct`, or `2 sep – 3 oct`; `nil` when the import brought no movements.
+    static func periodo(_ resumen: ResumenCartola) -> String? {
+        switch (resumen.desde, resumen.hasta) {
+        case (let desde?, let hasta?):
+            let from = Format.shortDate(desde), to = Format.shortDate(hasta)
+            return from == to ? from : "\(from) \u{2013} \(to)"
+        case (let one?, nil), (nil, let one?): return Format.shortDate(one)
+        case (nil, nil): return nil
+        }
+    }
+
+    static func cargos(_ resumen: ResumenCartola) -> String { Format.money(resumen.totalCargos) }
+
+    static func abonos(_ resumen: ResumenCartola) -> String { Format.income(resumen.totalAbonos) }
+
+    static func categoria(_ movement: MovimientoCartola) -> String { movement.categoria ?? sinCategoria }
+
+    /// A cargo as an expense, an abono as an income, as the Movimientos and Ingresos screens show them.
+    static func amount(_ movement: MovimientoCartola) -> String {
+        movement.esIngreso ? Format.income(movement.monto) : Format.money(movement.monto)
+    }
+
+    static func movementLabel(_ movement: MovimientoCartola) -> String {
+        let spoken = movement.esIngreso ? Format.spokenIncome(movement.monto) : Format.spokenExpense(movement.monto)
+        var label = "\(movement.descripcion). \(Format.shortDate(movement.fecha)). \(spoken). \(categoria(movement))"
+        if movement.ignorado { label += ". \(DetalleBucketPresentation.ignoredSpoken)" }
+        if movement.sobregiro { label += ". \(IngresosPresentation.overdraftSpoken)" }
+        if movement.traspaso { label += ". \(DetalleBucketPresentation.traspasoSpoken)" }
+        return label
+    }
+
+    /// The same words as the failure of the list, for a screen that loads one thing.
+    static func failure(_ failure: CartolasSubidasViewModel.Failure, loading what: String) -> String {
+        failure == .connection
+            ? "Problema de conexión. Revisa tu conexión e inténtalo de nuevo."
+            : "No pudimos cargar \(what). Inténtalo de nuevo en unos segundos."
+    }
 }

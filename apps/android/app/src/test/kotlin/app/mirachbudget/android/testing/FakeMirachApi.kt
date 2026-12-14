@@ -19,6 +19,7 @@ import app.mirachbudget.android.core.networking.VistaPreviaPatron
 import app.mirachbudget.android.core.networking.CartolaCommitResult
 import app.mirachbudget.android.core.networking.CartolaEdit
 import app.mirachbudget.android.core.networking.CartolaPreview
+import app.mirachbudget.android.core.networking.CartolaDetalle
 import app.mirachbudget.android.core.networking.CartolaSubida
 import app.mirachbudget.android.core.networking.CatalogoCategorias
 import app.mirachbudget.android.core.networking.CategoriaCatalogo
@@ -73,6 +74,7 @@ class FakeMirachApi : MirachApi {
     var onCartolasSubidas: suspend () -> List<CartolaSubida> = { error("cartolasSubidas() not scripted") }
     var onExportarMovimientos: suspend () -> ByteArray = { error("exportarMovimientos() not scripted") }
     var exportCalls = 0
+    var onCartolaDetalle: suspend (String) -> CartolaDetalle = { error("cartolaDetalle() not scripted") }
     var onEliminarCartola: suspend (String) -> Unit = {}
     var onBucketDetalle: suspend (Bucket, Periodo) -> BucketDetalle = { _, _ -> error("bucketDetalle() not scripted") }
     var onReclasificar: suspend (String, String, Periodo?) -> Reclasificacion = { _, _, _ -> error("reclasificar() not scripted") }
@@ -128,6 +130,7 @@ class FakeMirachApi : MirachApi {
     var aceptarConsentimientoCalls = 0
     var revocarConsentimientoCalls = 0
     var cartolasSubidasCalls = 0
+    val cartolaDetalleCalls = mutableListOf<String>()
     val eliminarCartolaCalls = mutableListOf<String>()
     val bucketDetalleCalls = mutableListOf<Pair<Bucket, Periodo>>()
     /** One entry per call: movement, category and `aplicarAParecidos`, as sent. */
@@ -304,6 +307,11 @@ class FakeMirachApi : MirachApi {
     override suspend fun cartolasSubidas(): List<CartolaSubida> {
         cartolasSubidasCalls++
         return onCartolasSubidas()
+    }
+
+    override suspend fun cartolaDetalle(id: String): CartolaDetalle {
+        cartolaDetalleCalls += id
+        return onCartolaDetalle(id)
     }
 
     override suspend fun eliminarCartola(id: String) {

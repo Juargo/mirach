@@ -100,34 +100,48 @@ class CartolasSubidasViewModel(
 
     fun dismissMessage() = _state.update { it.copy(message = null) }
 
-    /** Takes the import explicitly: the dialog clears [State.pendingDeletion] as it closes. */
-    suspend fun confirmDeletion(cartola: CartolaSubida) {
+    /**
+     * Takes the import explicitly: the dialog clears [State.pendingDeletion] as it closes. Returns
+     * what was said about it ([State.message]), or null when nothing was (already deleting, or the
+     * session expired); the detail screen deletes through here and reads the result.
+     */
+    suspend fun confirmDeletion(cartola: CartolaSubida): Message? {
         _state.update { it.copy(pendingDeletion = null) }
-        if (cartola.id in _state.value.deleting) return
+        if (cartola.id in _state.value.deleting) return null
         _state.update { it.copy(deleting = it.deleting + cartola.id, message = null) }
+        var result: Message? = null
         try {
             api.eliminarCartola(cartola.id)
-            removed(cartola, Message.Deleted)
+            result = Message.Deleted
+            removed(cartola.id, Message.Deleted)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: CartolaNotFoundException) {
-            removed(cartola, Message.AlreadyGone)
+            result = Message.AlreadyGone
+            removed(cartola.id, Message.AlreadyGone)
         } catch (error: Exception) {
             // A 401 is handled by the single relay.
-            if (failure(error) != null) _state.update { it.copy(message = Message.Failed) }
+            if (failure(error) != null) {
+                result = Message.Failed
+                _state.update { it.copy(message = Message.Failed) }
+            }
         } finally {
             _state.update { it.copy(deleting = it.deleting - cartola.id) }
         }
+        return result
     }
+
+    /** The detail found the import already gone: the same effects as deleting it and hearing a 404. */
+    suspend fun gone(id: String) = removed(id, Message.AlreadyGone)
 
     /**
      * The import is gone: drop its row, let the other screens know, and read the list again (that
      * request supersedes any made before the deletion, which would bring the row back).
      */
-    private suspend fun removed(cartola: CartolaSubida, message: Message) {
+    private suspend fun removed(id: String, message: Message) {
         _state.update { state ->
             val content = state.content
-            val remaining = if (content is Content.Loaded) Content.Loaded(content.cartolas.filter { it.id != cartola.id }) else content
+            val remaining = if (content is Content.Loaded) Content.Loaded(content.cartolas.filter { it.id != id }) else content
             state.copy(content = remaining, message = message)
         }
         onChange()
@@ -162,9 +176,12 @@ class CartolasSubidasViewModel(
      * Null means "show nothing": the session expired, in which case the root is already switching
      * to sign-in (cancellation never gets here: it is rethrown).
      */
-    private fun failure(error: Exception): Failure? = when (error) {
-        is SessionExpiredException -> null
-        is IOException -> Failure.Connection
-        else -> Failure.Server
-    }
+    private fun failure(error: Exception): Failure? = cartolaFailure(error)
+}
+
+/** What the detail shares with the list: how an error reads, null meaning "show nothing". */
+internal fun cartolaFailure(error: Exception): CartolasSubidasViewModel.Failure? = when (error) {
+    is SessionExpiredException -> null
+    is IOException -> CartolasSubidasViewModel.Failure.Connection
+    else -> CartolasSubidasViewModel.Failure.Server
 }

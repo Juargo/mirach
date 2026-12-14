@@ -118,6 +118,9 @@ protocol MirachAPI: Sendable {
     /// `DELETE /api/ingestas/{id}`: removes the import and its movements. Throws
     /// `EliminarCartolaError.notFound` for the 404.
     func eliminarCartola(id: String) async throws
+    /// `GET /api/ingestas/{id}`: one import with its summary and movements.
+    /// `CartolaDetalleError.notFound` for the 404.
+    func cartolaDetalle(id: String) async throws -> CartolaDetalle
     /// `GET /api/consentimientos`: whether the statement-processing consent (PRI-02) is in force.
     func consentimientos() async throws -> Consentimientos
     /// `POST /api/consentimientos` with `{"tipo":"cartolas","version":LegalDocuments.version}`.

@@ -144,6 +144,90 @@ class CartolasSubidasApiTest {
         assertThrows(SocketTimeoutException::class.java) { runBlocking { api().cartolasSubidas() } }
     }
 
+    // --- GET /api/ingestas/{id}
+
+    private fun detailBody(
+        estado: String = "PROCESADA",
+        desde: String? = "2026-10-03T00:00:00.000Z",
+        hasta: String? = "2026-10-05T00:00:00.000Z",
+        categoria: String = """{"id":"c-1","nombre":"Supermercado"}""",
+    ): String {
+        val from = desde?.let { "\"$it\"" } ?: "null"
+        val to = hasta?.let { "\"$it\"" } ?: "null"
+        return """{"ingesta":${item(estado = estado)},"resumen":{"desde":$from,"hasta":$to,"totalCargos":"62500","totalAbonos":"900000"},""" +
+            """"transacciones":[{"id":"t-1","fecha":"2026-10-03T00:00:00.000Z","descripcion":"Lider","cargo":"12500","abono":"0",""" +
+            """"banco":"Banco de Chile","tipoCuenta":"CORRIENTE","numeroCuenta":"1234","bucket":"NECESIDADES","categoria":$categoria,""" +
+            """"ignorado":false,"sobregiro":true,"traspaso":false},""" +
+            """{"id":"t-2","fecha":"2026-10-05T00:00:00.000Z","descripcion":"Sueldo","cargo":"0","abono":"900000",""" +
+            """"banco":"Banco de Chile","tipoCuenta":"CORRIENTE","numeroCuenta":"1234","bucket":"AHORRO","categoria":null,""" +
+            """"ignorado":true,"sobregiro":false,"traspaso":true}]}"""
+    }
+
+    @Test
+    fun detailMapsTheImportTheSummaryAndTheMovementsWithExactMoney() = runBlocking<Unit> {
+        json(200, detailBody())
+
+        val detail = api().cartolaDetalle("g-1")
+
+        val r = request()
+        assertEquals("GET", r.method)
+        assertEquals("/api/ingestas/g-1", r.url.encodedPath)
+        assertEquals("Bearer tok-sent", r.headers["Authorization"])
+        assertEquals("g-1", detail.cartola.id)
+        assertEquals(CartolaSubida.Estado.Procesada, detail.cartola.estado)
+        assertEquals(Instant.parse("2026-10-03T00:00:00Z"), detail.desde)
+        assertEquals(Instant.parse("2026-10-05T00:00:00Z"), detail.hasta)
+        assertEquals(62_500L, detail.totalCargos)
+        assertEquals(900_000L, detail.totalAbonos)
+        assertEquals(
+            listOf(
+                MovimientoCartola("t-1", Instant.parse("2026-10-03T00:00:00Z"), "Lider", 12_500, 0, "Supermercado", ignorado = false, sobregiro = true, traspaso = false),
+                MovimientoCartola("t-2", Instant.parse("2026-10-05T00:00:00Z"), "Sueldo", 0, 900_000, null, ignorado = true, sobregiro = false, traspaso = true),
+            ),
+            detail.movimientos,
+        )
+    }
+
+    @Test
+    fun aFailedImportHasNoPeriodAndNoMovements() = runBlocking<Unit> {
+        json(
+            200,
+            """{"ingesta":${item(estado = "FALLIDA", motivo = "No se reconoció")},"resumen":{"desde":null,"hasta":null,"totalCargos":"0","totalAbonos":"0"},"transacciones":[]}""",
+        )
+
+        val detail = api().cartolaDetalle("g-1")
+
+        assertEquals(CartolaSubida.Estado.Fallida, detail.cartola.estado)
+        assertNull(detail.desde)
+        assertNull(detail.hasta)
+        assertEquals(emptyList<MovimientoCartola>(), detail.movimientos)
+    }
+
+    @Test
+    fun aMissingImportInTheDetailIsTyped() {
+        json(404, """{"message":"x"}""")
+
+        assertThrows(CartolaNotFoundException::class.java) { runBlocking { api().cartolaDetalle("g-1") } }
+        assertEquals(emptyList<String>(), expired)
+    }
+
+    @Test
+    fun theDetailMapsSessionAndServerFailures() {
+        json(401, """{"message":"x","code":"SESION_INVALIDA"}""")
+        assertThrows(SessionExpiredException::class.java) { runBlocking { api().cartolaDetalle("g-1") } }
+        assertEquals(listOf("tok-sent"), expired)
+
+        json(500, "{}")
+        assertEquals(500, assertThrows(ApiException::class.java) { runBlocking { api().cartolaDetalle("g-1") } }.status)
+    }
+
+    @Test
+    fun aFractionalAmountInTheDetailIsRefusedNeverRounded() {
+        json(200, detailBody().replace("\"totalCargos\":\"62500\"", "\"totalCargos\":\"62500.5\""))
+
+        assertThrows(SerializationException::class.java) { runBlocking { api().cartolaDetalle("g-1") } }
+    }
+
     // --- DELETE /api/ingestas/{id}
 
     @Test
