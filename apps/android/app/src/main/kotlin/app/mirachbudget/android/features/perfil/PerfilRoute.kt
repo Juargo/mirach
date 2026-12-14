@@ -50,6 +50,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.mirachbudget.android.R
+import app.mirachbudget.android.features.ayuda.AyudaMessages
+import app.mirachbudget.android.features.ayuda.AyudaRoute
 import app.mirachbudget.android.core.design.DialogDestructiveButton
 import app.mirachbudget.android.core.design.DialogTextButton
 import app.mirachbudget.android.core.design.MirachAlertDialog
@@ -104,6 +106,7 @@ fun PerfilRoute(
     // The income (48) and the start of the month (51) open the same way.
     var openedIngreso by rememberSaveable { mutableStateOf(false) }
     var openedInicioMes by rememberSaveable { mutableStateOf(false) }
+    var openedAyuda by rememberSaveable { mutableStateOf(false) }
     // Runs on entering the tab, cancelled when it goes away; a loaded profile refreshes quietly.
     LaunchedEffect(viewModel) { viewModel.load() }
 
@@ -123,6 +126,11 @@ fun PerfilRoute(
     }
     if (openedInicioMes) {
         InicioMesRoute(api = api, onBack = { openedInicioMes = false }, onSaved = onPresupuestoChanged, modifier = modifier)
+        return
+    }
+
+    if (openedAyuda) {
+        AyudaRoute(onBack = { openedAyuda = false }, modifier = modifier)
         return
     }
 
@@ -182,6 +190,7 @@ fun PerfilRoute(
                     state.cartolasConsent?.let { inForce ->
                         ConsentSection(state = state, inForce = inForce, onRevoke = viewModel::askRevokeConsent)
                     }
+                    EntryRow(AyudaMessages.ENTRY_ROW, onClick = { openedAyuda = true }, modifier = Modifier.testTag("perfil.ayuda"))
                     SessionSection(
                         state = state,
                         offersSignOut = sections.signOut,
@@ -259,12 +268,12 @@ private fun PresupuestoRow(onClick: () -> Unit) = EntryRow(PerfilPresupuestoMess
 
 /** A row that opens a settings screen (48, 49 and 51); the Ajustes tab of the design does not exist yet. */
 @Composable
-private fun EntryRow(title: String, onClick: () -> Unit) {
+private fun EntryRow(title: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Text(
         title,
         style = MirachTextStyles.cuerpo,
         color = MirachTheme.colors.base.foreground,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp)
@@ -427,7 +436,7 @@ private fun SessionSection(
         ExportRow(state = state, onClick = onExport)
         // Easy to find, as Google Play requires, and clearly separate from signing out.
         MirachSecondaryButton(onClick = onDelete, enabled = !state.isBusyWithSession) {
-            Text("Eliminar cuenta", color = MirachTheme.colors.feedback.errorText)
+            Text(PerfilMessages.DELETE_ACCOUNT, color = MirachTheme.colors.feedback.errorText)
         }
     }
 }

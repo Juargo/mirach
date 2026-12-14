@@ -15,6 +15,9 @@ import app.mirachbudget.android.features.perfil.PerfilViewModel.SaveFailure
 object PerfilMessages {
     const val SAVED = "Perfil guardado"
 
+    /** The delete-account row; the help screen's FAQ quotes it. */
+    const val DELETE_ACCOUNT = "Eliminar cuenta"
+
     internal const val CONNECTION = "Problema de conexión. Revisa tu conexión e inténtalo de nuevo."
 
     fun load(failure: Failure): String = when (failure) {
