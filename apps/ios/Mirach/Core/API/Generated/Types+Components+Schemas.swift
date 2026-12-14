@@ -1321,11 +1321,11 @@ extension Components {
                 case message
             }
         }
-        /// 400 body of the upload endpoints. `code` is present only for PDF_PROTEGIDO, PDF_PASSWORD_INCORRECTA, SIN_MOVIMIENTOS, PDF_ESCANEADO, BANCO_NO_RECONOCIDO and CARTOLA_TARJETA_NO_SOPORTADA.
+        /// 400 body of the upload endpoints. `code` is present only for PDF_PROTEGIDO, PDF_PASSWORD_INCORRECTA, SIN_MOVIMIENTOS, PDF_ESCANEADO, BANCO_NO_RECONOCIDO, CARTOLA_TARJETA_NO_SOPORTADA and PDF_EXCEDE_LIMITE.
         ///
         /// - Remark: Generated from `#/components/schemas/IngestaErrorResponse`.
         internal struct IngestaErrorResponse: Codable, Hashable, Sendable {
-            /// PDF_PROTEGIDO: the PDF is encrypted and no `password` was sent — ask the user for it. PDF_PASSWORD_INCORRECTA: the `password` sent does not unlock the PDF — ask again. SIN_MOVIMIENTOS: the file is valid but holds zero movements. PDF_ESCANEADO: the PDF has no text layer (a scan or an image). BANCO_NO_RECONOCIDO: the file does not match any supported bank. CARTOLA_TARJETA_NO_SOPORTADA: the file is a credit card statement, which is not read; nothing is stored. Absent for every other 400 cause.
+            /// PDF_PROTEGIDO: the PDF is encrypted and no `password` was sent — ask the user for it. PDF_PASSWORD_INCORRECTA: the `password` sent does not unlock the PDF — ask again. SIN_MOVIMIENTOS: the file is valid but holds zero movements. PDF_ESCANEADO: the PDF has no text layer (a scan or an image). BANCO_NO_RECONOCIDO: the file does not match any supported bank. CARTOLA_TARJETA_NO_SOPORTADA: the file is a credit card statement, which is not read; nothing is stored. PDF_EXCEDE_LIMITE: the PDF has more than 50 pages or takes more than 10 seconds to read (ADR-009). Absent for every other 400 cause.
             ///
             /// - Remark: Generated from `#/components/schemas/IngestaErrorResponse/code`.
             internal enum codePayload: String, Codable, Hashable, Sendable, CaseIterable {
@@ -1335,8 +1335,9 @@ extension Components {
                 case PDF_ESCANEADO = "PDF_ESCANEADO"
                 case BANCO_NO_RECONOCIDO = "BANCO_NO_RECONOCIDO"
                 case CARTOLA_TARJETA_NO_SOPORTADA = "CARTOLA_TARJETA_NO_SOPORTADA"
+                case PDF_EXCEDE_LIMITE = "PDF_EXCEDE_LIMITE"
             }
-            /// PDF_PROTEGIDO: the PDF is encrypted and no `password` was sent — ask the user for it. PDF_PASSWORD_INCORRECTA: the `password` sent does not unlock the PDF — ask again. SIN_MOVIMIENTOS: the file is valid but holds zero movements. PDF_ESCANEADO: the PDF has no text layer (a scan or an image). BANCO_NO_RECONOCIDO: the file does not match any supported bank. CARTOLA_TARJETA_NO_SOPORTADA: the file is a credit card statement, which is not read; nothing is stored. Absent for every other 400 cause.
+            /// PDF_PROTEGIDO: the PDF is encrypted and no `password` was sent — ask the user for it. PDF_PASSWORD_INCORRECTA: the `password` sent does not unlock the PDF — ask again. SIN_MOVIMIENTOS: the file is valid but holds zero movements. PDF_ESCANEADO: the PDF has no text layer (a scan or an image). BANCO_NO_RECONOCIDO: the file does not match any supported bank. CARTOLA_TARJETA_NO_SOPORTADA: the file is a credit card statement, which is not read; nothing is stored. PDF_EXCEDE_LIMITE: the PDF has more than 50 pages or takes more than 10 seconds to read (ADR-009). Absent for every other 400 cause.
             ///
             /// - Remark: Generated from `#/components/schemas/IngestaErrorResponse/code`.
             internal var code: Components.Schemas.IngestaErrorResponse.codePayload?
@@ -1345,7 +1346,7 @@ extension Components {
             /// Creates a new `IngestaErrorResponse`.
             ///
             /// - Parameters:
-            ///   - code: PDF_PROTEGIDO: the PDF is encrypted and no `password` was sent — ask the user for it. PDF_PASSWORD_INCORRECTA: the `password` sent does not unlock the PDF — ask again. SIN_MOVIMIENTOS: the file is valid but holds zero movements. PDF_ESCANEADO: the PDF has no text layer (a scan or an image). BANCO_NO_RECONOCIDO: the file does not match any supported bank. CARTOLA_TARJETA_NO_SOPORTADA: the file is a credit card statement, which is not read; nothing is stored. Absent for every other 400 cause.
+            ///   - code: PDF_PROTEGIDO: the PDF is encrypted and no `password` was sent — ask the user for it. PDF_PASSWORD_INCORRECTA: the `password` sent does not unlock the PDF — ask again. SIN_MOVIMIENTOS: the file is valid but holds zero movements. PDF_ESCANEADO: the PDF has no text layer (a scan or an image). BANCO_NO_RECONOCIDO: the file does not match any supported bank. CARTOLA_TARJETA_NO_SOPORTADA: the file is a credit card statement, which is not read; nothing is stored. PDF_EXCEDE_LIMITE: the PDF has more than 50 pages or takes more than 10 seconds to read (ADR-009). Absent for every other 400 cause.
             ///   - message:
             internal init(
                 code: Components.Schemas.IngestaErrorResponse.codePayload? = nil,

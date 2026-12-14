@@ -7,6 +7,7 @@ import { EstructuraInvalidaError } from '../../domain/errors/estructura-invalida
 import { NormalizacionInvalidaError } from '../../domain/errors/normalizacion-invalida.error';
 import { PdfInvalidoError } from '../../domain/errors/pdf-invalido.error';
 import { PdfSinTextoError } from '../../domain/errors/pdf-sin-texto.error';
+import { PdfExcedeLimiteError } from '../../domain/errors/pdf-excede-limite.error';
 import { CartolaTarjetaNoSoportadaError } from '../../domain/errors/cartola-tarjeta-no-soportada.error';
 import { PdfProtegidoError } from '../../domain/errors/pdf-protegido.error';
 import { EstructuraPdfInvalidaError } from '../../domain/errors/estructura-pdf-invalida.error';
@@ -63,6 +64,7 @@ export type EjecutarPipelineIngestaError =
   | NormalizacionInvalidaError
   | PdfInvalidoError
   | PdfSinTextoError
+  | PdfExcedeLimiteError
   | CartolaTarjetaNoSoportadaError
   | PdfProtegidoError
   | EstructuraPdfInvalidaError
