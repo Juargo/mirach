@@ -349,6 +349,98 @@ class PerfilViewModelTest {
         assertFalse(state.isBusyWithSession)
     }
 
+    // --- sign out on every device (AUTH-06)
+
+    @Test
+    fun askingToSignOutEverywhereOpensTheConfirmationAndCancelCallsNothing() = runTest {
+        loaded()
+
+        vm.askSignOutEverywhere()
+        assertTrue(state.isConfirmingSignOutEverywhere)
+        vm.cancelSignOutEverywhere()
+
+        assertFalse(state.isConfirmingSignOutEverywhere)
+        assertEquals(0, api.signOutEverywhereCalls)
+        assertTrue(session.phase.value is Phase.SignedIn)
+    }
+
+    @Test
+    fun confirmingSignOutEverywhereCallsTheServerThenSignsOutLocally() = runTest {
+        loaded()
+        vm.askSignOutEverywhere()
+
+        vm.signOutEverywhere()
+
+        assertEquals(1, api.signOutEverywhereCalls)
+        assertEquals(0, api.logoutCalls)
+        assertFalse(state.isConfirmingSignOutEverywhere)
+        assertNull(store.load())
+        assertEquals(Phase.SignedOut, session.phase.value)
+    }
+
+    @Test
+    fun signOutEverywhereLocksTheSessionActionsWhileItRuns() = runTest {
+        loaded()
+        val gate = CompletableDeferred<Unit>()
+        api.onSignOutEverywhere = { gate.await() }
+
+        val first = launch { vm.signOutEverywhere() }
+        runCurrent()
+        assertTrue(state.isSigningOutEverywhere)
+        assertTrue(state.isBusyWithSession)
+        vm.signOutEverywhere()
+        gate.complete(Unit)
+        first.join()
+
+        assertEquals(1, api.signOutEverywhereCalls)
+    }
+
+    @Test
+    fun aFailedSignOutEverywhereKeepsTheSessionAndShowsTheExactError() = runTest {
+        loaded()
+        val failures = listOf<Exception>(ApiException(409), ApiException(503), IOException("offline"))
+
+        for (failure in failures) {
+            api.onSignOutEverywhere = { throw failure }
+            vm.signOutEverywhere()
+
+            assertEquals(
+                "No pudimos cerrar las sesiones. Revisa tu conexión e intenta de nuevo.",
+                state.signOutEverywhereError,
+            )
+            assertFalse(state.isSigningOutEverywhere)
+            assertTrue(session.phase.value is Phase.SignedIn)
+            assertNotNull(store.load())
+        }
+    }
+
+    @Test
+    fun anExpiredSessionWhileSigningOutEverywhereAddsNoMessageOfItsOwn() = runTest {
+        loaded()
+        api.onSignOutEverywhere = { throw SessionExpiredException() }
+
+        vm.signOutEverywhere()
+
+        assertNull(state.signOutEverywhereError)
+        assertFalse(state.isSigningOutEverywhere)
+    }
+
+    @Test
+    fun anAnonymousAccountIsNotOfferedSignOutEverywhere() = runTest {
+        val anonymousStore = InMemorySessionStore(Session("tok-anon", "u-anon", Instant.parse("2027-12-01T00:00:00Z"), isAnonymous = true))
+        val anonymousSession = SessionController(api, anonymousStore)
+        val anonymousVm = PerfilViewModel(api, anonymousSession)
+        anonymousSession.start()
+
+        anonymousVm.askSignOutEverywhere()
+        anonymousVm.signOutEverywhere()
+
+        assertFalse(anonymousVm.state.value.isConfirmingSignOutEverywhere)
+        assertEquals(0, api.signOutEverywhereCalls)
+        assertFalse(PerfilViewModel.AccountSections.of(isAnonymous = true, hasParkedAnonymousSession = false, googleLinkAvailable = false).signOutEverywhere)
+        assertTrue(PerfilViewModel.AccountSections.of(isAnonymous = false, hasParkedAnonymousSession = false, googleLinkAvailable = false).signOutEverywhere)
+    }
+
     @Test
     fun theSameUserSigningInAgainGetsAUsablePerfil() = runTest {
         loaded()

@@ -111,6 +111,13 @@ interface MirachApi {
     suspend fun logout()
 
     /**
+     * `DELETE /api/sesiones`: revokes every session of the account, this one included. Unlike [logout]
+     * it is not best effort: throws [ApiException] for anything but 204 (409 `CUENTA_ANONIMA` too) and
+     * [SessionExpiredException] on 401. The caller signs out locally only when it returns.
+     */
+    suspend fun signOutEverywhere()
+
+    /**
      * `DELETE /api/cuenta` with `{"confirmacion": confirmacion}`. Throws [ConfirmationRejectedException]
      * for `CONFIRMACION_INVALIDA` and [SessionExpiredException] on 401.
      */

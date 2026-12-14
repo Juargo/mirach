@@ -105,6 +105,36 @@ struct PerfilAPITests {
         }
     }
 
+    // MARK: DELETE /api/sesiones
+
+    @Test func logoutEverywhereDeletesSesionesAndAccepts204() async throws {
+        let transport = FakeTransport.json("", status: .noContent)
+
+        try await makeAPI(transport).logoutEverywhere()
+
+        #expect(transport.requests.first?.method == .delete)
+        #expect(transport.requests.first?.path == "/api/sesiones")
+    }
+
+    @Test func logoutEverywhereThrowsOnTheAnonymousConflictAndServerErrors() async {
+        await #expect(throws: APIError.badStatus(409)) {
+            try await makeAPI(FakeTransport.json(error("CUENTA_ANONIMA"), status: .conflict)).logoutEverywhere()
+        }
+        await #expect(throws: APIError.badStatus(500)) {
+            try await makeAPI(FakeTransport.json("{}", status: .internalServerError)).logoutEverywhere()
+        }
+    }
+
+    @Test func logoutEverywhereRejectedSessionIsNotifiedOnce() async {
+        let expiry = Expiry()
+        let transport = FakeTransport.json(error("SESION_INVALIDA"), status: .unauthorized)
+
+        await #expect(throws: APIError.sessionExpired) {
+            try await makeAPI(transport, expiry: expiry).logoutEverywhere()
+        }
+        #expect(expiry.tokens == ["tok-sent"])
+    }
+
     // MARK: DELETE /api/cuenta
 
     @Test func deleteAccountSendsTheExactConfirmationBody() async throws {

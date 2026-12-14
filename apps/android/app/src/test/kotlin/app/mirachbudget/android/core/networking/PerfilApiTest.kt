@@ -159,4 +159,43 @@ class PerfilApiTest {
 
         assertEquals(503, assertThrows(ApiException::class.java) { runBlocking { api().deleteAccount("ELIMINAR") } }.status)
     }
+
+    // --- DELETE /api/sesiones (AUTH-06)
+
+    @Test
+    fun signingOutEverywhereSendsDeleteAndAccepts204() = runBlocking<Unit> {
+        empty(204)
+
+        api().signOutEverywhere()
+
+        val r = request()
+        assertEquals("DELETE", r.method)
+        assertEquals("/api/sesiones", r.url.encodedPath)
+        assertEquals("Bearer tok-1", r.headers["Authorization"])
+        assertEquals("key-1", r.headers["x-api-key"])
+        assertEquals(emptyList<String>(), expired)
+    }
+
+    @Test
+    fun anAnonymousAccountAnswering409IsAnApiException() {
+        json(409, """{"message":"x","code":"CUENTA_ANONIMA"}""")
+
+        assertEquals(409, assertThrows(ApiException::class.java) { runBlocking { api().signOutEverywhere() } }.status)
+        assertEquals(emptyList<String>(), expired)
+    }
+
+    @Test
+    fun aServerErrorWhileSigningOutEverywhereIsAnApiException() {
+        json(500, """{"error":"boom"}""")
+
+        assertEquals(500, assertThrows(ApiException::class.java) { runBlocking { api().signOutEverywhere() } }.status)
+    }
+
+    @Test
+    fun anExpiredSessionWhileSigningOutEverywhereGoesThroughTheRelay() {
+        json(401, """{"code":"SESION_INVALIDA"}""")
+
+        assertThrows(SessionExpiredException::class.java) { runBlocking { api("tok-7").signOutEverywhere() } }
+        assertEquals(listOf("tok-7"), expired)
+    }
 }

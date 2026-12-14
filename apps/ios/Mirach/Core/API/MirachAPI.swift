@@ -46,6 +46,10 @@ protocol MirachAPI: Sendable {
     /// `POST /api/auth/logout`: revokes the session on the server. Throws on any failure; the
     /// caller signs out locally either way.
     func logout() async throws
+    /// `DELETE /api/sesiones` (AUTH-06): revokes EVERY session of the account, this one included.
+    /// Not best effort: throws on anything but 204 (409 `CUENTA_ANONIMA` included) so the caller
+    /// stays signed in. A 401 throws `APIError.sessionExpired` after notifying the relay.
+    func logoutEverywhere() async throws
     /// `DELETE /api/cuenta` with `{"confirmacion": confirmation}`. Throws `CuentaError` for the
     /// 400 the catalog names.
     func deleteAccount(confirmation: String) async throws
@@ -533,6 +537,25 @@ struct OpenAPIMirachAPI: MirachAPI {
             case .unauthorized:
                 // Public endpoint: its only 401 is the client key.
                 throw APIError.apiKeyRejected
+            case .undocumented(let statusCode, _):
+                throw APIError.badStatus(statusCode)
+            }
+        } catch let error as ClientError {
+            throw error.underlyingError
+        }
+    }
+
+    func logoutEverywhere() async throws {
+        let sentToken = currentToken()
+        do {
+            switch try await client.delete_sol_api_sol_sesiones() {
+            case .noContent:
+                return
+            case .unauthorized(let unauthorized):
+                throw rejection(code: try unauthorized.body.json.code, sentToken: sentToken)
+            case .conflict:
+                // CUENTA_ANONIMA: nothing was revoked; the caller reports a failure.
+                throw APIError.badStatus(409)
             case .undocumented(let statusCode, _):
                 throw APIError.badStatus(statusCode)
             }

@@ -126,6 +126,8 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
     private var _updateNombreCalls: [String] = []
     private var logoutResult: Result<Void, any Error> = .success(())
     private var _logoutCalls = 0
+    private var logoutEverywhereResult: Result<Void, any Error> = .success(())
+    private var _logoutEverywhereCalls = 0
     private var _logoutDelay: Duration?
     private var _onLogout: (@Sendable () -> Void)?
     private var deleteResult: Result<Void, any Error> = .success(())
@@ -1028,6 +1030,20 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
     func setOnLogout(_ observer: @escaping @Sendable () -> Void) { lock.withLock { _onLogout = observer } }
 
     var logoutCalls: Int { lock.withLock { _logoutCalls } }
+
+    func setLogoutEverywhereResult(_ result: Result<Void, any Error>) {
+        lock.withLock { logoutEverywhereResult = result }
+    }
+
+    var logoutEverywhereCalls: Int { lock.withLock { _logoutEverywhereCalls } }
+
+    func logoutEverywhere() async throws {
+        let result = lock.withLock {
+            _logoutEverywhereCalls += 1
+            return logoutEverywhereResult
+        }
+        try result.get()
+    }
 
     func logout() async throws {
         let (result, delay, observer) = lock.withLock {
