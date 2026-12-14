@@ -47,6 +47,8 @@ import app.mirachbudget.android.core.design.MirachTextStyles
 import app.mirachbudget.android.core.design.MirachTheme
 import app.mirachbudget.android.core.staging.CartolaFileRules
 import app.mirachbudget.android.core.staging.ContentResolverCartolaSource
+import app.mirachbudget.android.features.cartolassubidas.CartolaDetalleScreen
+import app.mirachbudget.android.features.cartolassubidas.CartolaDetalleViewModel
 import app.mirachbudget.android.features.cartolassubidas.CartolasSubidasMessages
 import app.mirachbudget.android.features.cartolassubidas.CartolasSubidasScreen
 import app.mirachbudget.android.features.cartolassubidas.CartolasSubidasViewModel
@@ -70,6 +72,8 @@ fun SubirCartolaRoute(
     onShowResumen: () -> Unit,
     modifier: Modifier = Modifier,
     cartolasSubidasViewModel: ((onChange: () -> Unit) -> CartolasSubidasViewModel)? = null,
+    /** Builds the detail of an import by its id; it deletes through the list's view model it receives. */
+    cartolaDetalleViewModel: ((id: String, list: CartolasSubidasViewModel) -> CartolaDetalleViewModel)? = null,
     onCartolaDeleted: () -> Unit = {},
     /** Suggested own-account transfers after an import; the entry to screen 25 shows in the success step only when there are some. */
     traspasosCount: Int = 0,
@@ -99,6 +103,8 @@ fun SubirCartolaRoute(
     // One id per opening, kept across rotation: each opening gets a fresh list, as on iOS, and an
     // id never names another opening's view model (nor another person's after signing in again).
     var cartolasOpening by rememberSaveable { mutableStateOf<String?>(null) }
+    // The import whose detail is open over the list; closing the list closes it too.
+    var cartolaDetailId by rememberSaveable { mutableStateOf<String?>(null) }
     val currentOnCartolaDeleted by rememberUpdatedState(onCartolaDeleted)
     val opening = cartolasOpening
     if (opening != null && cartolasSubidasViewModel != null) {
@@ -106,7 +112,21 @@ fun SubirCartolaRoute(
             key = "cartolas-subidas-$opening",
             factory = viewModelFactory { initializer { cartolasSubidasViewModel { currentOnCartolaDeleted() } } },
         )
-        CartolasSubidasScreen(cartolasViewModel, onBack = { cartolasOpening = null }, modifier = modifier)
+        val detailId = cartolaDetailId
+        if (detailId != null && cartolaDetalleViewModel != null) {
+            val detalleViewModel = viewModel<CartolaDetalleViewModel>(
+                key = "cartola-detalle-$opening-$detailId",
+                factory = viewModelFactory { initializer { cartolaDetalleViewModel(detailId, cartolasViewModel) } },
+            )
+            CartolaDetalleScreen(detalleViewModel, onClose = { cartolaDetailId = null }, modifier = modifier)
+            return
+        }
+        CartolasSubidasScreen(
+            cartolasViewModel,
+            onBack = { cartolasOpening = null },
+            modifier = modifier,
+            onOpen = { cartolaDetailId = it.id },
+        )
         return
     }
     // Screen 17 opens over this tab the same way; the bank is kept across rotation (null: the list).

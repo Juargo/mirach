@@ -106,3 +106,72 @@ class CartolasSubidasPresentationTest {
         assertEquals("No se pudo eliminar la cartola. Intenta nuevamente.", Message.Failed.text)
     }
 }
+
+class CartolaDetallePresentationTest {
+    private val procesada = CartolaDetalleSamples.procesada
+
+    @Test
+    fun theSummaryShowsThePeriodAsShortDates() {
+        assertEquals("3 oct – 5 oct", CartolasSubidasMessages.period(procesada))
+    }
+
+    @Test
+    fun aSingleDayPeriodShowsOneDate() {
+        assertEquals("3 oct", CartolasSubidasMessages.period(procesada.copy(hasta = procesada.desde)))
+    }
+
+    @Test
+    fun noPeriodShowsNothing() {
+        assertNull(CartolasSubidasMessages.period(CartolaDetalleSamples.fallida))
+    }
+
+    @Test
+    fun cargosAndAbonosAreExactMoney() {
+        assertEquals("$62.500", CartolasSubidasMessages.totalCargos(procesada))
+        assertEquals("$900.000", CartolasSubidasMessages.totalAbonos(procesada))
+    }
+
+    @Test
+    fun theMovementsCountUsesTheListsWording() {
+        assertEquals("37 movimientos", CartolasSubidasMessages.movimientos(procesada.cartola))
+    }
+
+    @Test
+    fun anExpenseShowsAsExpenseAndAnIncomeAsIncome() {
+        assertEquals("-$12.500", CartolasSubidasMessages.amount(CartolaDetalleSamples.gasto))
+        assertEquals("+$900.000", CartolasSubidasMessages.amount(CartolaDetalleSamples.ingreso))
+    }
+
+    @Test
+    fun aMovementWithoutCategoryReadsSinCategoria() {
+        assertEquals("Sin categoría", CartolasSubidasMessages.category(CartolaDetalleSamples.traspaso))
+        assertEquals("Supermercado", CartolasSubidasMessages.category(CartolaDetalleSamples.gasto))
+    }
+
+    @Test
+    fun marksNameIgnoredTransferAndOverdraft() {
+        val all = CartolaDetalleSamples.gasto.copy(ignorado = true, traspaso = true, sobregiro = true)
+        assertEquals(listOf("Ignorado", "Traspaso", "Sobregiro"), CartolasSubidasMessages.marks(all))
+        assertEquals(emptyList<String>(), CartolasSubidasMessages.marks(CartolaDetalleSamples.gasto))
+    }
+
+    @Test
+    fun talkBackReadsDescriptionAmountDateCategoryAndMarks() {
+        assertEquals(
+            "Traspaso a cuenta propia. Gasto de $50.000. 4 oct. Sin categoría. traspaso entre tus cuentas, no cuenta en los totales",
+            CartolasSubidasMessages.movementLabel(CartolaDetalleSamples.traspaso.copy(fecha = java.time.Instant.ofEpochSecond(1_791_072_000))),
+        )
+    }
+
+    @Test
+    fun copyIsTheSpecifiedSpanish() {
+        assertEquals("Detalle de la cartola", CartolasSubidasMessages.DETAIL_TITLE)
+        assertEquals("Eliminar cartola", CartolasSubidasMessages.DELETE_CARTOLA)
+        assertEquals("Esta cartola ya no existe.", CartolasSubidasMessages.GONE)
+        assertEquals("Esta cartola no se pudo procesar.", CartolasSubidasMessages.FAILED_NOTICE)
+        assertEquals("Período", CartolasSubidasMessages.PERIOD)
+        assertEquals("Movimientos", CartolasSubidasMessages.MOVEMENTS)
+        assertEquals("Cargos", CartolasSubidasMessages.CARGOS)
+        assertEquals("Abonos", CartolasSubidasMessages.ABONOS)
+    }
+}

@@ -173,6 +173,12 @@ interface MirachApi {
     suspend fun cartolasSubidas(): List<CartolaSubida>
 
     /**
+     * `GET /api/ingestas/{id}`: one import with its summary and movements. Throws
+     * [CartolaNotFoundException] on 404 and [SessionExpiredException] on 401.
+     */
+    suspend fun cartolaDetalle(id: String): CartolaDetalle
+
+    /**
      * `DELETE /api/ingestas/{id}`: deletes the import and its movements. Throws
      * [CartolaNotFoundException] on 404 and [SessionExpiredException] on 401.
      */

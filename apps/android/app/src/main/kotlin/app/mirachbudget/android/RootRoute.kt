@@ -7,6 +7,7 @@ import app.mirachbudget.android.features.detallebucket.DetalleBucketViewModel
 import app.mirachbudget.android.features.ingresos.IngresosViewModel
 import android.net.Uri
 import app.mirachbudget.android.core.staging.ContentResolverCartolaSource
+import app.mirachbudget.android.features.cartolassubidas.CartolaDetalleViewModel
 import app.mirachbudget.android.features.cartolassubidas.CartolasSubidasViewModel
 import app.mirachbudget.android.features.subircartola.SubirCartolaViewModel
 import app.mirachbudget.android.features.subircartola.SubirCartolaRoute
@@ -346,6 +347,7 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
                                         subirViewModel,
                                         onShowResumen = { selectedTab = "resumen" },
                                         cartolasSubidasViewModel = { onChange -> CartolasSubidasViewModel(dependencies.api, onChange) },
+                                        cartolaDetalleViewModel = { id, list -> CartolaDetalleViewModel(dependencies.api, id, list) },
                                         onCartolaDeleted = { cartolasDeleted++ },
                                         traspasosCount = subirCount,
                                         onOpenTraspasos = { openTraspasos(null) },
