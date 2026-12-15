@@ -6690,110 +6690,15 @@ internal enum Operations {
             internal enum Body: Sendable, Hashable {
                 /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json`.
                 internal struct jsonPayload: Codable, Hashable, Sendable {
-                    /// SOP-03: the answer to «¿te sirvió?» on the summary after confirming a statement.
-                    ///
-                    /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json/eventosPayload`.
-                    internal struct eventosPayloadPayload: Codable, Hashable, Sendable {
-                        /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json/eventosPayload/nombre`.
-                        internal enum nombrePayload: String, Codable, Hashable, Sendable, CaseIterable {
-                            case respuesta_te_sirvio = "respuesta_te_sirvio"
-                        }
-                        /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json/eventosPayload/nombre`.
-                        internal var nombre: Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayloadPayload.nombrePayload
-                        /// When it happened on the device, ISO-8601.
-                        ///
-                        /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json/eventosPayload/ocurridoEn`.
-                        internal var ocurridoEn: Foundation.Date
-                        /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json/eventosPayload/propiedades`.
-                        internal struct propiedadesPayload: Codable, Hashable, Sendable {
-                            /// The answer to «¿te sirvió?» (SOP-03).
-                            ///
-                            /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json/eventosPayload/propiedades/respuesta`.
-                            internal enum respuestaPayload: String, Codable, Hashable, Sendable, CaseIterable {
-                                case si = "si"
-                                case no = "no"
-                            }
-                            /// The answer to «¿te sirvió?» (SOP-03).
-                            ///
-                            /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json/eventosPayload/propiedades/respuesta`.
-                            internal var respuesta: Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayloadPayload.propiedadesPayload.respuestaPayload
-                            /// Creates a new `propiedadesPayload`.
-                            ///
-                            /// - Parameters:
-                            ///   - respuesta: The answer to «¿te sirvió?» (SOP-03).
-                            internal init(respuesta: Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayloadPayload.propiedadesPayload.respuestaPayload) {
-                                self.respuesta = respuesta
-                            }
-                            internal enum CodingKeys: String, CodingKey {
-                                case respuesta
-                            }
-                            internal init(from decoder: any Swift.Decoder) throws {
-                                let container = try decoder.container(keyedBy: CodingKeys.self)
-                                self.respuesta = try container.decode(
-                                    Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayloadPayload.propiedadesPayload.respuestaPayload.self,
-                                    forKey: .respuesta
-                                )
-                                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                                    "respuesta"
-                                ])
-                            }
-                        }
-                        /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json/eventosPayload/propiedades`.
-                        internal var propiedades: Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayloadPayload.propiedadesPayload
-                        /// Creates a new `eventosPayloadPayload`.
-                        ///
-                        /// - Parameters:
-                        ///   - nombre:
-                        ///   - ocurridoEn: When it happened on the device, ISO-8601.
-                        ///   - propiedades:
-                        internal init(
-                            nombre: Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayloadPayload.nombrePayload,
-                            ocurridoEn: Foundation.Date,
-                            propiedades: Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayloadPayload.propiedadesPayload
-                        ) {
-                            self.nombre = nombre
-                            self.ocurridoEn = ocurridoEn
-                            self.propiedades = propiedades
-                        }
-                        internal enum CodingKeys: String, CodingKey {
-                            case nombre
-                            case ocurridoEn
-                            case propiedades
-                        }
-                        internal init(from decoder: any Swift.Decoder) throws {
-                            let container = try decoder.container(keyedBy: CodingKeys.self)
-                            self.nombre = try container.decode(
-                                Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayloadPayload.nombrePayload.self,
-                                forKey: .nombre
-                            )
-                            self.ocurridoEn = try container.decode(
-                                Foundation.Date.self,
-                                forKey: .ocurridoEn
-                            )
-                            self.propiedades = try container.decode(
-                                Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayloadPayload.propiedadesPayload.self,
-                                forKey: .propiedades
-                            )
-                            try decoder.ensureNoAdditionalProperties(knownKeys: [
-                                "nombre",
-                                "ocurridoEn",
-                                "propiedades"
-                            ])
-                        }
-                    }
                     /// 1 to 50 events.
                     ///
                     /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json/eventos`.
-                    internal typealias eventosPayload = [Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayloadPayload]
-                    /// 1 to 50 events.
-                    ///
-                    /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json/eventos`.
-                    internal var eventos: Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayload
+                    internal var eventos: [Components.Schemas.EventoApp]
                     /// Creates a new `jsonPayload`.
                     ///
                     /// - Parameters:
                     ///   - eventos: 1 to 50 events.
-                    internal init(eventos: Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayload) {
+                    internal init(eventos: [Components.Schemas.EventoApp]) {
                         self.eventos = eventos
                     }
                     internal enum CodingKeys: String, CodingKey {
@@ -6802,7 +6707,7 @@ internal enum Operations {
                     internal init(from decoder: any Swift.Decoder) throws {
                         let container = try decoder.container(keyedBy: CodingKeys.self)
                         self.eventos = try container.decode(
-                            Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayload.self,
+                            [Components.Schemas.EventoApp].self,
                             forKey: .eventos
                         )
                         try decoder.ensureNoAdditionalProperties(knownKeys: [

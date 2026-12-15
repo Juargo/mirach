@@ -165,7 +165,7 @@ struct StubMirachAPI: MirachAPI {
         token: "stub-token", userId: "stub-user", expiresAt: Date(timeIntervalSince1970: 4_000_000_000)
     )
 
-    func enviarRespuestaTeSirvio(_ respuesta: RespuestaTeSirvio, ocurridoEn: Date) async throws {}
+    func enviarEvento(_ evento: EventoProducto, ocurridoEn: Date) async throws {}
 
     func version() async throws -> VersionInfo {
         VersionInfo(version: "0.0.0-stub", commit: "stub123")

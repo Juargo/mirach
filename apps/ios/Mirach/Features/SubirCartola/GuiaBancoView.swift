@@ -2,6 +2,9 @@ import SwiftUI
 
 /// The five banks; choosing one pushes its steps.
 struct GuiaBancoListView: View {
+    let api: any MirachAPI
+    let origen: OrigenGuiaBanco
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MirachSpacing.s) {
@@ -27,13 +30,15 @@ struct GuiaBancoListView: View {
         .background(Color.Mirach.Base.background.ignoresSafeArea(.all))
         .navigationTitle(SubirCartolaViewModel.guideLink)
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(for: GuiaBanco.self) { GuiaBancoStepsView(guide: $0) }
+        .navigationDestination(for: GuiaBanco.self) { GuiaBancoStepsView(guide: $0, api: api, origen: origen) }
     }
 }
 
 /// The numbered steps of one bank.
 struct GuiaBancoStepsView: View {
     let guide: GuiaBanco
+    let api: any MirachAPI
+    let origen: OrigenGuiaBanco
 
     var body: some View {
         ScrollView {
@@ -52,5 +57,7 @@ struct GuiaBancoStepsView: View {
         .background(Color.Mirach.Base.background.ignoresSafeArea(.all))
         .navigationTitle(guide.bank)
         .navigationBarTitleDisplayMode(.inline)
+        // S4: each time the steps of a bank are opened; a lost event changes nothing.
+        .task { await api.registrar(guide.openedEvent(from: origen)) }
     }
 }

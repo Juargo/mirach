@@ -58,7 +58,7 @@ final class ResumenViewModel {
     /// answer is not retried and shows no error.
     func answerTeSirvio(_ respuesta: RespuestaTeSirvio, at date: Date = .now) async {
         guard settleTeSirvio() else { return }
-        try? await api.enviarRespuestaTeSirvio(respuesta, ocurridoEn: date)
+        await api.registrar(.respuestaTeSirvio(respuesta), ocurridoEn: date)
     }
 
     /// The close button: nothing is sent, the card never returns for this import.
@@ -104,7 +104,7 @@ final class ResumenViewModel {
     /// and keeps the old month if the refresh fails.
     func refresh() async {
         guard case .loaded(let current) = state else { return await retry() }
-        await fetch(periodo: current.periodo, keepingContentOnFailure: true)
+        await fetch(periodo: current.periodo, isRefresh: true)
         if let months = await fetchPeriodos() { periodos = months }
         await fetchPlan()
     }
@@ -123,7 +123,8 @@ final class ResumenViewModel {
         return periodos.indices.contains(target) ? periodos[target] : nil
     }
 
-    private func fetch(periodo: Periodo?, keepingContentOnFailure: Bool = false) async {
+    /// A refresh keeps the old month if it fails and is not a new view of the month (`resumen_visto`).
+    private func fetch(periodo: Periodo?, isRefresh: Bool = false) async {
         requested = periodo
         generation += 1
         let mine = generation
@@ -134,11 +135,18 @@ final class ResumenViewModel {
             let lectura = await reading
             guard mine == generation else { return }
             state = .loaded(mes)
+            if !isRefresh { announceView(of: mes) }
             self.lectura = lectura?.periodo == mes.periodo ? lectura : nil
         } catch {
-            guard mine == generation, !keepingContentOnFailure else { return }
+            guard mine == generation, !isRefresh else { return }
             if let failure = Self.failure(for: error) { state = .failed(failure) }
         }
+    }
+
+    /// S2: fire and forget, so a slow or failed send never holds or changes the screen.
+    private func announceView(of mes: ResumenMes) {
+        let api = api
+        Task { await api.registrar(.resumenVisto(conDatos: !mes.sinIngreso)) }
     }
 
     private func fetchPlan() async {

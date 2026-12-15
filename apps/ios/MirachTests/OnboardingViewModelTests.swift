@@ -184,4 +184,37 @@ struct OnboardingViewModelTests {
         #expect(OnboardingViewModel.Copy.progress(.cartola) == "Paso 3 de 3")
         #expect(OnboardingViewModel.Copy.incomeSkip == "Prefiero que lo calcule la app")
     }
+
+    // MARK: onboarding_paso (S3)
+
+    @Test func eachStepShownSendsOnboardingPasoIncludingAfterGoingBack() async {
+        let (viewModel, api) = makeRig()
+
+        viewModel.begin()
+        viewModel.begin()
+        viewModel.setIncomeText("1200000")
+        viewModel.continueWithIncome()
+        viewModel.back()
+        viewModel.skipIncome()
+        await viewModel.saveAndContinue()
+        await api.waitForEvents(5)
+
+        #expect(api.eventosSent == [
+            .onboardingPaso(.ingreso), .onboardingPaso(.perfil), .onboardingPaso(.ingreso),
+            .onboardingPaso(.perfil), .onboardingPaso(.cartola),
+        ])
+    }
+
+    @Test func aFailedSendDoesNotChangeTheStep() async {
+        let (viewModel, api) = makeRig()
+        api.setTeSirvioResult(.failure(URLError(.notConnectedToInternet)))
+
+        viewModel.begin()
+        viewModel.setIncomeText("1200000")
+        viewModel.continueWithIncome()
+        await api.waitForEvents(2)
+
+        #expect(viewModel.step == .perfil)
+        #expect(viewModel.saveState == .idle)
+    }
 }

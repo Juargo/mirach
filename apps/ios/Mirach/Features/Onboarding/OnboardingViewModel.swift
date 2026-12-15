@@ -60,6 +60,26 @@ final class OnboardingViewModel {
         self.api = api
     }
 
+    private var begun = false
+
+    /// The screen appeared: the first step is shown (once, however often the view reappears).
+    func begin() {
+        guard !begun else { return }
+        begun = true
+        announceStep()
+    }
+
+    /// S3: every step shown is reported, fire and forget; a lost event never changes the step.
+    private func announceStep() {
+        let api = api, step = step
+        Task { await api.registrar(.onboardingPaso(step)) }
+    }
+
+    private func show(_ next: Step) {
+        step = next
+        announceStep()
+    }
+
     // MARK: income
 
     var income: Int? { PesoInput.amount(from: incomeText) }
@@ -72,7 +92,7 @@ final class OnboardingViewModel {
     func continueWithIncome() {
         guard step == .ingreso, canContinueWithIncome else { return }
         declaredIncome = income
-        step = .perfil
+        show(.perfil)
     }
 
     /// «Prefiero que lo calcule la app»: nothing is declared, whatever was typed.
@@ -80,7 +100,7 @@ final class OnboardingViewModel {
         guard step == .ingreso else { return }
         declaredIncome = nil
         incomeText = ""
-        step = .perfil
+        show(.perfil)
     }
 
     // MARK: profile
@@ -111,7 +131,7 @@ final class OnboardingViewModel {
     func saveAndContinue() async {
         guard step == .perfil, canContinueWithProfile, let selection else { return }
         guard declaredIncome != nil || stored != .predefinido(selection) else {
-            step = .cartola
+            show(.cartola)
             return
         }
         saveState = .saving
@@ -122,7 +142,7 @@ final class OnboardingViewModel {
                 stored = try await api.guardarPerfilPresupuesto(selection)
             }
             saveState = .idle
-            step = .cartola
+            show(.cartola)
         } catch {
             switch error {
             // The root view is leaving for sign-in, or the screen went away: no message.
@@ -141,6 +161,6 @@ final class OnboardingViewModel {
     func back() {
         guard canGoBack, let previous = Step(rawValue: step.rawValue - 1) else { return }
         saveState = .idle
-        step = previous
+        show(previous)
     }
 }
