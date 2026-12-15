@@ -18,7 +18,7 @@ Objective: product-event infrastructure from ADR-011 §2 plus the SOP-03 questio
 | T2 — API domain + use case + `POST /api/eventos` + OpenAPI | S2, S3 | inline | done | 7e7d8ef1 |
 | T3 — iOS: regenerate client, carry `ingestaId`, card on Resumen, answered-store, tests | S2, S4 | delegated (parallel writer) | done | 0775378c |
 | T4 — Android: same as T3 | S2, S4 | delegated (parallel writer) | done | 4a814b0e |
-| T5 — Catalog + follow-up issue for the other ADR-011 §2 events | S3, S5 | inline | catalog done (this commit); follow-up issue pending user decision | |
+| T5 — Catalog + follow-up issue for the other ADR-011 §2 events | S3, S5 | inline | done; follow-up issue #389 | ef628157 |
 
 Risk: T1 is item 1 (deletion of stored user data in the account-deletion transaction and merge); own commit. Deploy: Render does not run migrations; the additive migration is applied to production before merging.
 
@@ -35,3 +35,4 @@ Risk: T1 is item 1 (deletion of stored user data in the account-deletion transac
 - T4 Android: 1119 unit tests passed (writer), RED by compile failure first; `assembleDebug lint` OK, lint report 0 errors. Parent rerun of ResumenViewModelTest + SubirCartolaViewModelTest: 39/39 each. One parent run failed in 1m31s while the writer's gradle run was still active; `ResumenViewModelTest.aRejectedSessionSignsOutThroughTheSingle401Path…` (MockWebServer, ~90s) was seen flaky under load by the writer too.
 - Seam: `openapi:check` OK; both generators re-run with no diff.
 - T5: catalog updated (Inicio row 05 cites SOP-03; endpoint, two actions, state, contract rule; ayuda-y-soporte sentence fixed). Follow-up issue: repo has no YAML Issue Form, so the issue-creation skill stops; draft prepared, waiting for the user.
+- **L4** (2026-12-14, user): "dale, créalo en Markdown". Follow-up issue #389 created and read back (title and body match).
