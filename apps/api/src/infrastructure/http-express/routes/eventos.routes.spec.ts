@@ -60,6 +60,55 @@ describe('registrarEventos — POST /api/eventos (ADR-011 §2, SOP-03)', () => {
     });
   });
 
+  it('a batch of the app events of #389 reaches the use case with each date parsed', async () => {
+    const uc = ok();
+
+    const res = await request(app(uc))
+      .post('/api/eventos')
+      .send({
+        eventos: [
+          {
+            nombre: 'resumen_visto',
+            ocurridoEn: '2026-12-15T10:00:00.000-03:00',
+            propiedades: { conDatos: false },
+          },
+          {
+            nombre: 'onboarding_paso',
+            ocurridoEn: '2026-12-15T10:01:00.000Z',
+            propiedades: { paso: 'cartola' },
+          },
+          {
+            nombre: 'guia_banco_abierta',
+            ocurridoEn: '2026-12-15T10:02:00.000Z',
+            propiedades: { banco: 'Itaú', origen: 'subir_cartola' },
+          },
+        ],
+      });
+
+    expect(res.status).toBe(204);
+    expect(uc.execute).toHaveBeenCalledExactlyOnceWith({
+      userId: 'user-x',
+      contexto: {},
+      eventos: [
+        {
+          nombre: 'resumen_visto',
+          ocurridoEn: new Date('2026-12-15T13:00:00.000Z'),
+          propiedades: { conDatos: false },
+        },
+        {
+          nombre: 'onboarding_paso',
+          ocurridoEn: new Date('2026-12-15T10:01:00.000Z'),
+          propiedades: { paso: 'cartola' },
+        },
+        {
+          nombre: 'guia_banco_abierta',
+          ocurridoEn: new Date('2026-12-15T10:02:00.000Z'),
+          propiedades: { banco: 'Itaú', origen: 'subir_cartola' },
+        },
+      ],
+    });
+  });
+
   it('missing or invalid app headers are left out of the context, never stored as sent', async () => {
     const uc = ok();
 

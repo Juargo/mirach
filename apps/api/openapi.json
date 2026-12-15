@@ -718,6 +718,205 @@
         ],
         "type": "object"
       },
+      "EventoApp": {
+        "discriminator": {
+          "mapping": {
+            "guia_banco_abierta": "#/components/schemas/EventoGuiaBancoAbierta",
+            "onboarding_paso": "#/components/schemas/EventoOnboardingPaso",
+            "respuesta_te_sirvio": "#/components/schemas/EventoRespuestaTeSirvio",
+            "resumen_visto": "#/components/schemas/EventoResumenVisto"
+          },
+          "propertyName": "nombre"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/EventoRespuestaTeSirvio"
+          },
+          {
+            "$ref": "#/components/schemas/EventoResumenVisto"
+          },
+          {
+            "$ref": "#/components/schemas/EventoOnboardingPaso"
+          },
+          {
+            "$ref": "#/components/schemas/EventoGuiaBancoAbierta"
+          }
+        ],
+        "type": "object"
+      },
+      "EventoGuiaBancoAbierta": {
+        "additionalProperties": false,
+        "description": "The steps of one bank's statement guide were opened (IMP-08).",
+        "properties": {
+          "nombre": {
+            "enum": [
+              "guia_banco_abierta"
+            ],
+            "type": "string"
+          },
+          "ocurridoEn": {
+            "description": "When it happened on the device, ISO-8601.",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "type": "string"
+          },
+          "propiedades": {
+            "additionalProperties": false,
+            "properties": {
+              "banco": {
+                "description": "The bank whose guide was opened.",
+                "enum": [
+                  "Banco de Chile",
+                  "BancoEstado",
+                  "BCI",
+                  "Santander",
+                  "Itaú"
+                ],
+                "type": "string"
+              },
+              "origen": {
+                "description": "Opened from Help or from uploading a statement.",
+                "enum": [
+                  "ayuda",
+                  "subir_cartola"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "banco",
+              "origen"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "nombre",
+          "ocurridoEn",
+          "propiedades"
+        ],
+        "type": "object"
+      },
+      "EventoOnboardingPaso": {
+        "additionalProperties": false,
+        "description": "An onboarding step was shown.",
+        "properties": {
+          "nombre": {
+            "enum": [
+              "onboarding_paso"
+            ],
+            "type": "string"
+          },
+          "ocurridoEn": {
+            "description": "When it happened on the device, ISO-8601.",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "type": "string"
+          },
+          "propiedades": {
+            "additionalProperties": false,
+            "properties": {
+              "paso": {
+                "description": "The onboarding step shown (PER-01).",
+                "enum": [
+                  "ingreso",
+                  "perfil",
+                  "cartola"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "paso"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "nombre",
+          "ocurridoEn",
+          "propiedades"
+        ],
+        "type": "object"
+      },
+      "EventoRespuestaTeSirvio": {
+        "additionalProperties": false,
+        "description": "SOP-03: the answer to «¿te sirvió?» on the summary after confirming a statement.",
+        "properties": {
+          "nombre": {
+            "enum": [
+              "respuesta_te_sirvio"
+            ],
+            "type": "string"
+          },
+          "ocurridoEn": {
+            "description": "When it happened on the device, ISO-8601.",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "type": "string"
+          },
+          "propiedades": {
+            "additionalProperties": false,
+            "properties": {
+              "respuesta": {
+                "description": "The answer to «¿te sirvió?» (SOP-03).",
+                "enum": [
+                  "si",
+                  "no"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "respuesta"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "nombre",
+          "ocurridoEn",
+          "propiedades"
+        ],
+        "type": "object"
+      },
+      "EventoResumenVisto": {
+        "additionalProperties": false,
+        "description": "A month of the summary was loaded: on opening it and on changing month, not on refresh.",
+        "properties": {
+          "nombre": {
+            "enum": [
+              "resumen_visto"
+            ],
+            "type": "string"
+          },
+          "ocurridoEn": {
+            "description": "When it happened on the device, ISO-8601.",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "type": "string"
+          },
+          "propiedades": {
+            "additionalProperties": false,
+            "properties": {
+              "conDatos": {
+                "description": "Whether the month was shown with data, not as empty.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "conDatos"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "nombre",
+          "ocurridoEn",
+          "propiedades"
+        ],
+        "type": "object"
+      },
       "FraseMes": {
         "properties": {
           "bloque": {
@@ -4411,45 +4610,7 @@
                   "eventos": {
                     "description": "1 to 50 events.",
                     "items": {
-                      "additionalProperties": false,
-                      "description": "SOP-03: the answer to «¿te sirvió?» on the summary after confirming a statement.",
-                      "properties": {
-                        "nombre": {
-                          "enum": [
-                            "respuesta_te_sirvio"
-                          ],
-                          "type": "string"
-                        },
-                        "ocurridoEn": {
-                          "description": "When it happened on the device, ISO-8601.",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
-                          "type": "string"
-                        },
-                        "propiedades": {
-                          "additionalProperties": false,
-                          "properties": {
-                            "respuesta": {
-                              "description": "The answer to «¿te sirvió?» (SOP-03).",
-                              "enum": [
-                                "si",
-                                "no"
-                              ],
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "respuesta"
-                          ],
-                          "type": "object"
-                        }
-                      },
-                      "required": [
-                        "nombre",
-                        "ocurridoEn",
-                        "propiedades"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/EventoApp"
                     },
                     "maxItems": 50,
                     "minItems": 1,
