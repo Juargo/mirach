@@ -199,10 +199,16 @@ struct OnboardingViewModelTests {
         await viewModel.saveAndContinue()
         await api.waitForEvents(5)
 
-        #expect(api.eventosSent == [
-            .onboardingPaso(.ingreso), .onboardingPaso(.perfil), .onboardingPaso(.ingreso),
-            .onboardingPaso(.perfil), .onboardingPaso(.cartola),
-        ])
+        // Each send runs in its own task, so arrival order is not guaranteed (S5: no queue);
+        // compare how many times each step was shown instead.
+        let shown = api.eventosSent.compactMap { evento -> OnboardingViewModel.Step? in
+            if case .onboardingPaso(let step) = evento { return step }
+            return nil
+        }
+        #expect(api.eventosSent.count == 5)
+        #expect(shown.filter { $0 == .ingreso }.count == 2)
+        #expect(shown.filter { $0 == .perfil }.count == 2)
+        #expect(shown.filter { $0 == .cartola }.count == 1)
     }
 
     @Test func aFailedSendDoesNotChangeTheStep() async {
