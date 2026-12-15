@@ -42,6 +42,7 @@ import { IFileReader } from '../src/application/ports/file-reader.port';
 import { PatronClasificacion } from '../src/domain/value-objects/patron-clasificacion';
 import { Bucket } from '../src/domain/value-objects/bucket';
 import { NoOpLogger } from './support/logger.double';
+import { EmisorEventosEnMemoria } from './support/emisor-eventos.double';
 
 const XLSX_FIXTURE = join(__dirname, 'fixtures', 'movimientos-test.xlsx');
 const PDF_FIXTURE = join(__dirname, 'fixtures', 'pdf', 'bci-cartola-test.pdf');
@@ -149,6 +150,7 @@ function buildPreviewIngesta(
     catalogo,
     new CategorizarTransaccionUseCase(logger),
     logger,
+    new EmisorEventosEnMemoria(),
   );
 }
 

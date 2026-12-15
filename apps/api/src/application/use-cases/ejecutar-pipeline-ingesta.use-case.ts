@@ -14,6 +14,7 @@ import { EstructuraPdfInvalidaError } from '../../domain/errors/estructura-pdf-i
 import { RangoFechasInvalidoError } from '../../domain/errors/rango-fechas-invalido.error';
 import { SinMovimientosError } from '../../domain/errors/sin-movimientos.error';
 import { IFileReader } from '../ports/file-reader.port';
+import type { BancoConocido } from '../../domain/value-objects/nombre-banco';
 import { DetectedBank } from '../ports/bank-detector.port';
 import { ValidatedStructure } from '../ports/structure-validator.port';
 import { EstructuraPdfValidada } from '../ports/pdf-structure-validator.port';
@@ -36,6 +37,15 @@ import { ILogger } from '../ports/logger.port';
 export interface EjecutarPipelineIngestaInput {
   fileReader: IFileReader;
   password?: string;
+}
+
+/**
+ * What the pipeline learned about the file, kept even when it fails: the
+ * caller passes an empty object and reads it after `execute` (#389, the bank of
+ * an `ingesta_fallida`). Only closed-list values, never file contents.
+ */
+export interface ContextoPipelineIngesta {
+  banco?: BancoConocido;
 }
 
 /**
@@ -107,11 +117,12 @@ export class EjecutarPipelineIngestaUseCase {
 
   async execute(
     input: EjecutarPipelineIngestaInput,
+    contexto: ContextoPipelineIngesta = {},
   ): Promise<
     Result<EjecutarPipelineIngestaResult, EjecutarPipelineIngestaError>
   > {
     try {
-      return await this.runPipeline(input);
+      return await this.runPipeline(input, contexto);
     } catch (error) {
       // Defensivo: un colaborador (adapters ExcelJS/pdfjs) puede lanzar en
       // lugar de retornar Result. NUNCA propagamos el mensaje crudo — podría
@@ -127,6 +138,7 @@ export class EjecutarPipelineIngestaUseCase {
 
   private async runPipeline(
     input: EjecutarPipelineIngestaInput,
+    contexto: ContextoPipelineIngesta,
   ): Promise<
     Result<EjecutarPipelineIngestaResult, EjecutarPipelineIngestaError>
   > {
@@ -154,6 +166,7 @@ export class EjecutarPipelineIngestaUseCase {
       return Result.fail(detectResult.getError());
     }
     const banco = detectResult.getValue();
+    contexto.banco = banco.banco;
 
     // NO accountRepository.ensure() acá — cada caller lo invoca por su cuenta
     // después de recibir este resultado (D-01, ISP: el pipeline compartido no

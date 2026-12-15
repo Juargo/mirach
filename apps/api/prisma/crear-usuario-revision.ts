@@ -11,6 +11,7 @@ import { crearCommitIngesta } from '../src/composition/crear-commit-ingesta';
 import { isValid32ByteBase64Key } from '../src/config/env';
 import { Argon2PasswordHasher } from '../src/infrastructure/http/auth/argon2-password-hasher';
 import { appLogger } from '../src/infrastructure/logging/app-logger';
+import { SinEventos } from '../src/infrastructure/eventos/sin-eventos';
 import { Email } from '../src/domain/value-objects/email';
 import { Password } from '../src/domain/value-objects/password';
 import { copiarCatalogoTemplate } from '../src/infrastructure/persistence/catalogo-template';
@@ -304,7 +305,14 @@ export async function main(): Promise<void> {
 
   const prisma = new PrismaClient({ adapter: new PrismaPg(connectionString) });
   try {
-    const commit = crearCommitIngesta(prisma, crypto, blindIndex, appLogger);
+    // Seeding the review account is not product usage: no events (#389).
+    const commit = crearCommitIngesta(
+      prisma,
+      crypto,
+      blindIndex,
+      appLogger,
+      new SinEventos(),
+    );
     await runCrearUsuarioRevision(
       prisma,
       { email, password, ...(nombre ? { nombre } : {}) },

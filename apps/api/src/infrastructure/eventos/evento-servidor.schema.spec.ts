@@ -102,4 +102,38 @@ describe('server product events (ADR-011 §2, #389)', () => {
       eventoServidorSchema.safeParse({ nombre, propiedades }).success,
     ).toBe(false);
   });
+
+  it.each([
+    ['ingesta_preview', { banco: 'Itaú', formato: 'pdf' }],
+    ['ingesta_confirmada', { banco: 'Banco de Chile', formato: 'xlsx' }],
+    [
+      'ingesta_fallida',
+      {
+        etapa: 'commit',
+        codigo: 'sin_movimientos',
+        banco: 'BCI',
+        formato: 'xlsx',
+      },
+    ],
+    ['ingesta_fallida', { etapa: 'preview', codigo: 'banco_no_reconocido' }],
+  ])('accepts %s with %o', (nombre, propiedades) => {
+    expect(
+      eventoServidorSchema.safeParse({ nombre, propiedades }).success,
+    ).toBe(true);
+  });
+
+  it.each([
+    ['ingesta_preview', { banco: 'Banco Falso', formato: 'pdf' }],
+    ['ingesta_preview', { banco: 'BCI', formato: 'csv' }],
+    ['ingesta_confirmada', { banco: 'BCI' }],
+    ['ingesta_fallida', { etapa: 'preview', codigo: 'otro' }],
+    [
+      'ingesta_fallida',
+      { etapa: 'commit', codigo: 'error_interno', archivo: 'cartola.pdf' },
+    ],
+  ])('rejects %s with %o', (nombre, propiedades) => {
+    expect(
+      eventoServidorSchema.safeParse({ nombre, propiedades }).success,
+    ).toBe(false);
+  });
 });

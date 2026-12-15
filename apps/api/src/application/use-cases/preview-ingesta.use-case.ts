@@ -26,7 +26,10 @@ import { DetectedBank } from '../ports/bank-detector.port';
 import { IAccountReader } from '../ports/account-reader.port';
 import { ITransaccionExistenteReader } from '../ports/transaccion-existente-reader.port';
 import { ICatalogoClasificacion } from '../ports/catalogo-clasificacion.port';
-import { EjecutarPipelineIngestaUseCase } from './ejecutar-pipeline-ingesta.use-case';
+import {
+  ContextoPipelineIngesta,
+  EjecutarPipelineIngestaUseCase,
+} from './ejecutar-pipeline-ingesta.use-case';
 import { CategorizarTransaccionUseCase } from './categorizar-transaccion.use-case';
 import { rangoFechas, marcarDuplicados } from './marcar-duplicados.helper';
 import { ILogger } from '../ports/logger.port';
@@ -39,6 +42,12 @@ import {
   FilaClasificadaPreview,
   ResumenClasificacionPreview,
 } from '../../domain/value-objects/resumen-clasificacion-preview';
+import type { IEmisorEventos } from '../ports/emisor-eventos.port';
+import {
+  emitirResultadoIngesta,
+  formatoDeLector,
+} from '../services/eventos-ingesta';
+import { EtapaIngesta } from '../../domain/value-objects/evento-producto';
 
 /**
  * Entrada del preview: archivo + usuario propietario (D-06: dedup scoped a
@@ -162,6 +171,8 @@ export class PreviewIngestaUseCase {
     /** D-09: per-row classifier — injected (matches ProcessIngestaUseCase pattern, not per-request new). */
     private readonly categorizarTransaccionUseCase: CategorizarTransaccionUseCase,
     private readonly logger: ILogger,
+    /** Product events (#389): the outcome of every preview. */
+    private readonly emisor: IEmisorEventos,
     /** IMP-24: bank limit of the free plan; the default applies none. */
     private readonly limiteBancos: ILimiteBancos = SIN_LIMITE_BANCOS,
   ) {}
@@ -169,8 +180,24 @@ export class PreviewIngestaUseCase {
   async execute(
     input: PreviewIngestaInput,
   ): Promise<Result<PreviewIngestaResult, PreviewIngestaError>> {
+    const contexto: ContextoPipelineIngesta = {};
+    const resultado = await this.ejecutar(input, contexto);
+    emitirResultadoIngesta(this.emisor, {
+      userId: input.userId,
+      etapa: EtapaIngesta.Preview,
+      resultado,
+      banco: contexto.banco,
+      formato: formatoDeLector(input.fileReader),
+    });
+    return resultado;
+  }
+
+  private async ejecutar(
+    input: PreviewIngestaInput,
+    contexto: ContextoPipelineIngesta,
+  ): Promise<Result<PreviewIngestaResult, PreviewIngestaError>> {
     try {
-      return await this.runPreview(input);
+      return await this.runPreview(input, contexto);
     } catch (error) {
       // Defensivo: un colaborador (adapters ExcelJS/pdfjs) puede lanzar en
       // lugar de retornar Result. NUNCA propagamos el mensaje crudo — podría
@@ -186,12 +213,16 @@ export class PreviewIngestaUseCase {
 
   private async runPreview(
     input: PreviewIngestaInput,
+    contexto: ContextoPipelineIngesta,
   ): Promise<Result<PreviewIngestaResult, PreviewIngestaError>> {
     // 1. Shared front pipeline (D-01 — faithful mirror of ProcessIngestaUseCase order)
-    const pipelineResult = await this.ejecutarPipelineUseCase.execute({
-      fileReader: input.fileReader,
-      password: input.password,
-    });
+    const pipelineResult = await this.ejecutarPipelineUseCase.execute(
+      {
+        fileReader: input.fileReader,
+        password: input.password,
+      },
+      contexto,
+    );
     if (pipelineResult.isFail()) {
       return Result.fail(pipelineResult.getError());
     }

@@ -78,6 +78,7 @@ import type {
 import type { CategoriaNoEncontradaError } from '../../domain/errors/categoria-no-encontrada.error';
 import type { NombreCategoriaDuplicadoError } from '../../domain/errors/nombre-categoria-duplicado.error';
 import { NoOpLogger } from '../../../test/support/logger.double';
+import { EmisorEventosEnMemoria } from '../../../test/support/emisor-eventos.double';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -405,6 +406,7 @@ function buildSut(opts: BuildOptions = {}) {
   const categoriaRepo = opts.categoriaRepo ?? new FakeCategoriaRepository();
   const ingestaRepo = opts.ingestaRepo ?? new FakeIngestaRepository();
   const fallidaWriter = opts.fallidaWriter ?? new FakeFallidaWriter();
+  const emisor = new EmisorEventosEnMemoria();
 
   // Wrap port-interface fakes in their concrete use-case classes (same pattern as
   // preview-ingesta.use-case.spec.ts — the pipeline constructor takes concrete classes)
@@ -444,10 +446,12 @@ function buildSut(opts: BuildOptions = {}) {
     persistTransactionsUseCase,
     fallidaWriter,
     logger,
+    emisor,
   );
 
   return {
     sut,
+    emisor,
     accountRepo,
     txExistenteReader,
     catalogoClasificacion,
@@ -1488,5 +1492,76 @@ describe('CommitIngestaUseCase', () => {
         motivo: result.getError().message,
       });
     });
+  });
+});
+
+describe('CommitIngestaUseCase — product events (ADR-011 §2, #389)', () => {
+  it('emits ingesta_confirmada with the bank and the format', async () => {
+    const { sut, emisor } = buildSut();
+
+    const result = await sut.execute({
+      fileReader: FILE_READER,
+      userId: USUARIO_ID,
+      edits: NO_EDITS,
+    });
+
+    expect(result.isOk()).toBe(true);
+    expect(emisor.emitidos).toEqual([
+      {
+        userId: USUARIO_ID,
+        evento: {
+          nombre: 'ingesta_confirmada',
+          propiedades: { banco: 'BancoEstado', formato: 'xlsx' },
+        },
+      },
+    ]);
+  });
+
+  it('emits ingesta_fallida at the commit stage when the bank is not recognized', async () => {
+    const bankDetector = new FakeBankDetector();
+    bankDetector.failWith = new BancoNoReconocidoError('cartola.xlsx');
+    const { sut, emisor } = buildSut({ bankDetector });
+
+    await sut.execute({
+      fileReader: FILE_READER,
+      userId: USUARIO_ID,
+      edits: NO_EDITS,
+    });
+
+    expect(emisor.emitidos).toEqual([
+      {
+        userId: USUARIO_ID,
+        evento: {
+          nombre: 'ingesta_fallida',
+          propiedades: {
+            etapa: 'commit',
+            codigo: 'banco_no_reconocido',
+            formato: 'xlsx',
+          },
+        },
+      },
+    ]);
+  });
+
+  it('emits ingesta_fallida with the bank when the edits are invalid', async () => {
+    const { sut, emisor } = buildSut();
+
+    await sut.execute({
+      fileReader: FILE_READER,
+      userId: USUARIO_ID,
+      edits: [{ rowIndex: 999, categoriaId: CAT_NECESIDADES_ID }],
+    });
+
+    expect(emisor.emitidos.map((e) => e.evento)).toEqual([
+      {
+        nombre: 'ingesta_fallida',
+        propiedades: {
+          etapa: 'commit',
+          codigo: 'ediciones_invalidas',
+          banco: 'BancoEstado',
+          formato: 'xlsx',
+        },
+      },
+    ]);
   });
 });

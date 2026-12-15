@@ -3,9 +3,13 @@ import { z } from 'zod';
 import { TIPOS_CONSENTIMIENTO } from '../../domain/value-objects/consentimiento';
 import {
   CAMBIOS_PERFIL,
+  CODIGOS_FALLA_INGESTA,
+  ETAPAS_INGESTA,
+  FORMATOS_CARTOLA,
   METODOS_ALTA,
   NombreEventoProducto,
 } from '../../domain/value-objects/evento-producto';
+import { BancoConocido } from '../../domain/value-objects/nombre-banco';
 import {
   PERFIL_PERSONALIZADO,
   PERFILES_PREDEFINIDOS,
@@ -54,6 +58,41 @@ const perfilCambiadoSchema = z
   })
   .strict();
 
+const bancoSchema = z.enum(BancoConocido);
+const formatoSchema = z.enum(FORMATOS_CARTOLA as [string, ...string[]]);
+
+const ingestaPreviewSchema = z
+  .object({
+    nombre: z.literal(NombreEventoProducto.IngestaPreview),
+    propiedades: z
+      .object({ banco: bancoSchema, formato: formatoSchema })
+      .strict(),
+  })
+  .strict();
+
+const ingestaConfirmadaSchema = z
+  .object({
+    nombre: z.literal(NombreEventoProducto.IngestaConfirmada),
+    propiedades: z
+      .object({ banco: bancoSchema, formato: formatoSchema })
+      .strict(),
+  })
+  .strict();
+
+const ingestaFallidaSchema = z
+  .object({
+    nombre: z.literal(NombreEventoProducto.IngestaFallida),
+    propiedades: z
+      .object({
+        etapa: z.enum(ETAPAS_INGESTA as [string, ...string[]]),
+        codigo: z.enum(CODIGOS_FALLA_INGESTA as [string, ...string[]]),
+        banco: bancoSchema.optional(),
+        formato: formatoSchema.optional(),
+      })
+      .strict(),
+  })
+  .strict();
+
 const cuentaEliminadaSchema = z
   .object({
     nombre: z.literal(NombreEventoProducto.CuentaEliminada),
@@ -64,6 +103,9 @@ const cuentaEliminadaSchema = z
 export const eventoServidorSchema = z.discriminatedUnion('nombre', [
   cuentaCreadaSchema,
   consentimientoAceptadoSchema,
+  ingestaPreviewSchema,
+  ingestaConfirmadaSchema,
+  ingestaFallidaSchema,
   perfilCambiadoSchema,
   cuentaEliminadaSchema,
 ]);

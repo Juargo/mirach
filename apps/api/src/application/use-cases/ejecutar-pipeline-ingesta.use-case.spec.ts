@@ -1,4 +1,7 @@
-import { EjecutarPipelineIngestaUseCase } from './ejecutar-pipeline-ingesta.use-case';
+import {
+  ContextoPipelineIngesta,
+  EjecutarPipelineIngestaUseCase,
+} from './ejecutar-pipeline-ingesta.use-case';
 import { IngestFileUseCase } from './ingest-file.use-case';
 import { DetectBankUseCase } from './detect-bank.use-case';
 import { DetectPdfBankUseCase } from './detect-pdf-bank.use-case';
@@ -289,6 +292,36 @@ describe('EjecutarPipelineIngestaUseCase', () => {
       expect(val.estructura).toEqual(ESTRUCTURA_PDF);
       expect(val.transacciones).toEqual(TXS_PDF);
       expect(val.nombreArchivo).toBe('cartola.pdf');
+    });
+  });
+
+  describe('contexto for product events (#389)', () => {
+    it('records the detected bank even when a later step fails', async () => {
+      const structureValidator = new FakeStructureValidator();
+      structureValidator.failWith = new EstructuraInvalidaError('BancoEstado', [
+        { tipo: 'SinEncabezados', fila: 1 },
+      ]);
+      const useCase = makeUseCase({ structureValidator });
+      const contexto: ContextoPipelineIngesta = {};
+
+      const result = await useCase.execute(
+        { fileReader: new FakeFileReader() },
+        contexto,
+      );
+
+      expect(result.isFail()).toBe(true);
+      expect(contexto.banco).toBe(BANCO.banco);
+    });
+
+    it('leaves the bank out when detection fails', async () => {
+      const bankDetector = new FakeBankDetector();
+      bankDetector.failWith = new BancoNoReconocidoError('cartola.xlsx');
+      const useCase = makeUseCase({ bankDetector });
+      const contexto: ContextoPipelineIngesta = {};
+
+      await useCase.execute({ fileReader: new FakeFileReader() }, contexto);
+
+      expect(contexto).toEqual({});
     });
   });
 

@@ -1,4 +1,5 @@
 import type { TipoConsentimiento } from './consentimiento';
+import type { BancoConocido } from './nombre-banco';
 import type { PerfilPresupuestoId } from './perfil-presupuesto';
 import type { PlataformaApp } from './plataforma-app';
 
@@ -104,6 +105,83 @@ export interface EventoPerfilCambiado {
   };
 }
 
+/** The file format of a statement, from its extension. */
+export enum FormatoCartola {
+  Pdf = 'pdf',
+  Xlsx = 'xlsx',
+}
+
+export const FORMATOS_CARTOLA: readonly FormatoCartola[] =
+  Object.values(FormatoCartola);
+
+/** Where an import failed (`ingesta_fallida`). */
+export enum EtapaIngesta {
+  Preview = 'preview',
+  Commit = 'commit',
+}
+
+export const ETAPAS_INGESTA: readonly EtapaIngesta[] =
+  Object.values(EtapaIngesta);
+
+/**
+ * Why an import failed (`ingesta_fallida`): one code per domain error, so the
+ * success rate per bank and format can be split by cause (ADR-011 §1).
+ */
+export enum CodigoFallaIngesta {
+  ExtensionNoPermitida = 'extension_no_permitida',
+  BancoNoReconocido = 'banco_no_reconocido',
+  EstructuraInvalida = 'estructura_invalida',
+  NormalizacionInvalida = 'normalizacion_invalida',
+  PdfInvalido = 'pdf_invalido',
+  PdfEscaneado = 'pdf_escaneado',
+  PdfExcedeLimite = 'pdf_excede_limite',
+  PdfProtegido = 'pdf_protegido',
+  CartolaTarjetaNoSoportada = 'cartola_tarjeta_no_soportada',
+  RangoFechasInvalido = 'rango_fechas_invalido',
+  SinMovimientos = 'sin_movimientos',
+  EdicionesInvalidas = 'ediciones_invalidas',
+  CatalogoIncompleto = 'catalogo_incompleto',
+  CatalogoNoDisponible = 'catalogo_no_disponible',
+  PlanPlusRequerido = 'plan_plus_requerido',
+  ErrorInterno = 'error_interno',
+}
+
+export const CODIGOS_FALLA_INGESTA: readonly CodigoFallaIngesta[] =
+  Object.values(CodigoFallaIngesta);
+
+/** `ingesta_preview`: a preview that succeeded. */
+export interface EventoIngestaPreview {
+  readonly nombre: NombreEventoProducto.IngestaPreview;
+  readonly propiedades: {
+    readonly banco: BancoConocido;
+    readonly formato: FormatoCartola;
+  };
+}
+
+/** `ingesta_confirmada`: a statement whose movements were stored. */
+export interface EventoIngestaConfirmada {
+  readonly nombre: NombreEventoProducto.IngestaConfirmada;
+  readonly propiedades: {
+    readonly banco: BancoConocido;
+    readonly formato: FormatoCartola;
+  };
+}
+
+/**
+ * `ingesta_fallida`: a preview or a commit that failed. `banco` is absent
+ * when the failure came before the bank was detected, `formato` when the
+ * file has no allowed extension.
+ */
+export interface EventoIngestaFallida {
+  readonly nombre: NombreEventoProducto.IngestaFallida;
+  readonly propiedades: {
+    readonly etapa: EtapaIngesta;
+    readonly codigo: CodigoFallaIngesta;
+    readonly banco?: BancoConocido;
+    readonly formato?: FormatoCartola;
+  };
+}
+
 /**
  * One event the API emits. The emitter stamps when it happened; the same rule
  * as the app events holds for its properties.
@@ -111,6 +189,9 @@ export interface EventoPerfilCambiado {
 export type EventoServidor =
   | EventoCuentaCreada
   | EventoConsentimientoAceptado
+  | EventoIngestaPreview
+  | EventoIngestaConfirmada
+  | EventoIngestaFallida
   | EventoPerfilCambiado
   | EventoCuentaEliminada;
 

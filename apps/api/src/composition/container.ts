@@ -507,6 +507,7 @@ export function createContainer(
     crypto,
     blindIndex,
     logger,
+    emisorEventos,
     limiteBancos,
   );
   const commitIngesta = crearCommitIngesta(
@@ -514,6 +515,7 @@ export function createContainer(
     crypto,
     blindIndex,
     logger,
+    emisorEventos,
     limiteBancos,
   );
   const registrarMovimientoManual = crearRegistrarMovimientoManual(
