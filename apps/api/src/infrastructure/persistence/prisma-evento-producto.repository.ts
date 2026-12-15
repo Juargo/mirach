@@ -3,6 +3,7 @@ import type { IEventoProductoRepository } from '../../application/ports/evento-p
 import type {
   ContextoEventos,
   EventoProducto,
+  EventoServidor,
 } from '../../domain/value-objects/evento-producto';
 
 /**
@@ -27,6 +28,23 @@ export class PrismaEventoProductoRepository implements IEventoProductoRepository
         versionApp: contexto.versionApp ?? null,
         propiedades: { ...evento.propiedades },
       })),
+    });
+  }
+
+  async registrarDelServidor(
+    userId: string | null,
+    evento: EventoServidor,
+    ocurridoEn: Date,
+  ): Promise<void> {
+    await this.prisma.eventoProducto.create({
+      data: {
+        userId,
+        nombre: evento.nombre,
+        ocurridoEn,
+        plataforma: null,
+        versionApp: null,
+        propiedades: { ...evento.propiedades },
+      },
     });
   }
 }

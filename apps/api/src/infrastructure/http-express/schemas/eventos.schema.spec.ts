@@ -38,7 +38,11 @@ describe('eventosRequestSchema — POST /api/eventos (ADR-011 §2)', () => {
     ['a userId in the body', { eventos: [teSirvio()], userId: 'otro' }],
     [
       'a name outside the closed list',
-      { eventos: [teSirvio({ nombre: 'resumen_visto' })] },
+      { eventos: [teSirvio({ nombre: 'evento_inventado' })] },
+    ],
+    [
+      'a server event (#389): only the API emits it',
+      { eventos: [teSirvio({ nombre: 'cuenta_eliminada', propiedades: {} })] },
     ],
     [
       'a respuesta outside the closed list',

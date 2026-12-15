@@ -1,6 +1,7 @@
 import type {
   ContextoEventos,
   EventoProducto,
+  EventoServidor,
 } from '../../domain/value-objects/evento-producto';
 
 /**
@@ -14,5 +15,15 @@ export interface IEventoProductoRepository {
     userId: string,
     contexto: ContextoEventos,
     eventos: readonly EventoProducto[],
+  ): Promise<void>;
+
+  /**
+   * Stores one event the API emitted (#389). `userId` is null only for
+   * `cuenta_eliminada`; server events carry no app context.
+   */
+  registrarDelServidor(
+    userId: string | null,
+    evento: EventoServidor,
+    ocurridoEn: Date,
   ): Promise<void>;
 }
