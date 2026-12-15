@@ -85,6 +85,16 @@ describe('buildOpenApiDocument', () => {
     expect(ingestasPath?.get?.responses?.['200']).toBeDefined();
   });
 
+  it('registers POST /api/eventos with a 204, a 400 and the closed list of events (ADR-011 §2)', () => {
+    const post = buildOpenApiDocument().paths?.['/api/eventos']?.post;
+
+    expect(post).toBeDefined();
+    expect(post?.responses?.['204']).toBeDefined();
+    expect(post?.responses?.['400']).toBeDefined();
+    expect(post?.responses?.['401']).toBeDefined();
+    expect(JSON.stringify(post?.requestBody)).toContain('respuesta_te_sirvio');
+  });
+
   it('does not document the retired one-step POST /api/ingestas (#115)', () => {
     const document = buildOpenApiDocument();
 

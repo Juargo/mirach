@@ -62,6 +62,7 @@ import { registrarSesiones } from './routes/sesiones.routes';
 import { registrarPerfil } from './routes/perfil.routes';
 import { registrarPerfilPresupuesto } from './routes/perfil-presupuesto.routes';
 import { registrarConsentimientos } from './routes/consentimientos.routes';
+import { registrarEventos } from './routes/eventos.routes';
 import {
   registrarPerfilGoogleVincular,
   registrarPerfilGoogleVincularDeshabilitado,
@@ -311,6 +312,7 @@ export function createApp(container: Container, env: Env): Express {
   registrarPerfil(protectedApi, container.perfil);
   registrarPerfilPresupuesto(protectedApi, container.perfilPresupuesto);
   registrarConsentimientos(protectedApi, container.consentimientos);
+  registrarEventos(protectedApi, container.eventos);
   registrarPlan(protectedApi, container.obtenerPlan);
   registrarCuenta(protectedApi, {
     eliminarCuenta: container.eliminarCuenta,

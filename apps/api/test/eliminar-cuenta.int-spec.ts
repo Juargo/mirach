@@ -102,7 +102,7 @@ describe('DELETE /api/cuenta (integration — real DB)', () => {
         ocurridoEn: new Date('2026-07-16T00:00:00.000Z'),
         plataforma: 'ios',
         versionApp: '1.0.0',
-        propiedades: { respuesta: 'si', ingestaId: ingesta.id },
+        propiedades: { respuesta: 'si' },
       },
     });
     const categoria = await prisma.categoria.findFirstOrThrow({

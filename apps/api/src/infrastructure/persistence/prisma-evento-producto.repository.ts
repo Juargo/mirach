@@ -1,0 +1,32 @@
+import type { PrismaClient } from '@prisma/client';
+import type { IEventoProductoRepository } from '../../application/ports/evento-producto-repository.port';
+import type {
+  ContextoEventos,
+  EventoProducto,
+} from '../../domain/value-objects/evento-producto';
+
+/**
+ * PrismaEventoProductoRepository — one `createMany` per batch, so a batch is
+ * stored whole or not at all. The CHECKs on `nombre` and `plataforma` back up
+ * the Zod validation of the route.
+ */
+export class PrismaEventoProductoRepository implements IEventoProductoRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async registrar(
+    userId: string,
+    contexto: ContextoEventos,
+    eventos: readonly EventoProducto[],
+  ): Promise<void> {
+    await this.prisma.eventoProducto.createMany({
+      data: eventos.map((evento) => ({
+        userId,
+        nombre: evento.nombre,
+        ocurridoEn: evento.ocurridoEn,
+        plataforma: contexto.plataforma ?? null,
+        versionApp: contexto.versionApp ?? null,
+        propiedades: { ...evento.propiedades },
+      })),
+    });
+  }
+}

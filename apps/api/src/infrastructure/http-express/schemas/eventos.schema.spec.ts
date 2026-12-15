@@ -1,0 +1,75 @@
+import { eventosRequestSchema, MAX_EVENTOS_POR_LOTE } from './eventos.schema';
+
+const teSirvio = (over: Record<string, unknown> = {}) => ({
+  nombre: 'respuesta_te_sirvio',
+  ocurridoEn: '2026-12-14T15:04:05.000Z',
+  propiedades: { respuesta: 'si' },
+  ...over,
+});
+
+describe('eventosRequestSchema — POST /api/eventos (ADR-011 §2)', () => {
+  it.each(['si', 'no'])(
+    'accepts respuesta_te_sirvio with respuesta %s',
+    (respuesta) => {
+      const parsed = eventosRequestSchema.safeParse({
+        eventos: [teSirvio({ propiedades: { respuesta } })],
+      });
+
+      expect(parsed.success).toBe(true);
+    },
+  );
+
+  it(`accepts a batch of ${MAX_EVENTOS_POR_LOTE} and rejects ${MAX_EVENTOS_POR_LOTE + 1}`, () => {
+    const lote = (n: number) => ({
+      eventos: Array.from({ length: n }, () => teSirvio()),
+    });
+
+    expect(
+      eventosRequestSchema.safeParse(lote(MAX_EVENTOS_POR_LOTE)).success,
+    ).toBe(true);
+    expect(
+      eventosRequestSchema.safeParse(lote(MAX_EVENTOS_POR_LOTE + 1)).success,
+    ).toBe(false);
+  });
+
+  it.each([
+    ['an empty batch', { eventos: [] }],
+    ['no eventos', {}],
+    ['a userId in the body', { eventos: [teSirvio()], userId: 'otro' }],
+    [
+      'a name outside the closed list',
+      { eventos: [teSirvio({ nombre: 'resumen_visto' })] },
+    ],
+    [
+      'a respuesta outside the closed list',
+      { eventos: [teSirvio({ propiedades: { respuesta: 'tal vez' } })] },
+    ],
+    [
+      'free text in propiedades',
+      {
+        eventos: [
+          teSirvio({
+            propiedades: { respuesta: 'no', comentario: 'no entendí nada' },
+          }),
+        ],
+      },
+    ],
+    [
+      'an amount in propiedades',
+      {
+        eventos: [teSirvio({ propiedades: { respuesta: 'si', monto: 15000 } })],
+      },
+    ],
+    ['no propiedades', { eventos: [teSirvio({ propiedades: undefined })] }],
+    [
+      'an extra field on the event',
+      { eventos: [teSirvio({ email: 'a@b.cl' })] },
+    ],
+    [
+      'a date that is not ISO-8601',
+      { eventos: [teSirvio({ ocurridoEn: '14/12/2026' })] },
+    ],
+  ])('rejects %s', (_caso, body) => {
+    expect(eventosRequestSchema.safeParse(body).success).toBe(false);
+  });
+});

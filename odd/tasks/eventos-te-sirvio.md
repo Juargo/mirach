@@ -14,8 +14,8 @@ Objective: product-event infrastructure from ADR-011 §2 plus the SOP-03 questio
 
 | ID | Specs | Route | Status | Commit |
 |----|-------|-------|--------|--------|
-| T1 — API persistence: Prisma model, migration (RLS, CHECK on `nombre`), repository, delete with account, reassign on merge | S1 | inline | pending | |
-| T2 — API domain + use case + `POST /api/eventos` + OpenAPI | S2, S3 | inline | pending | |
+| T1 — API persistence: Prisma model, migration (RLS, CHECK on `nombre`), repository, delete with account, reassign on merge | S1 | inline | done; verifier PASS | a9a714cd |
+| T2 — API domain + use case + `POST /api/eventos` + OpenAPI | S2, S3 | inline | done | (this commit) |
 | T3 — iOS: regenerate client, carry `ingestaId`, card on Resumen, answered-store, tests | S2, S4 | inline | pending | |
 | T4 — Android: same as T3 | S2, S4 | inline | pending | |
 | T5 — Catalog + follow-up issue for the other ADR-011 §2 events | S3, S5 | inline | pending | |
@@ -28,3 +28,5 @@ Risk: T1 is item 1 (deletion of stored user data in the account-deletion transac
 - **L2** (2026-12-14, user, scope): "Infra + te_sirvio (Recomendado)"
 - **L3** (2026-12-14, user, placement): "Tarjeta en el resumen (Recomendado)"
 - Map (explorer): template is POST /api/consentimientos; deletion transaction in `prisma-cuenta.repository.ts:23-41`; merge in `prisma-fusion-cuentas.repository.ts`; headers parsed in `middleware/app-client-headers.ts`; iOS must not use UserDefaults (file store like `OnboardingSeenStore`); apps drop `ingestaId` today.
+- T1 RED→GREEN: 3 new unit tests failed, then passed; independent verifier PASS (only `prisma-cuenta` and `prisma-fusion-cuentas` delete users in production code). Its minor note (merge test should show the destination's own events survive) is applied in T2. Integration specs not run locally (need a local DB; CI runs them).
+- T2 RED→GREEN: 4 new spec files failed to load, then 19 tests passed; OpenAPI test RED→GREEN. Request body: `{ eventos: [...] }`, 1–50 events, 204. The event schema is the object itself, not a single-member `oneOf`: it would be the contract's only `oneOf`, which the Kotlin generator handles poorly; a second event turns it into a discriminated union without changing the wire format of this one. `ingestaId` is not sent: ADR-011 lists only closed-list properties. Checks: `pnpm api test` 4252 passed; lint 0 errors (3 pre-existing warnings); tsc, `openapi:check`, `env:example:check`, build OK. Generated clients are regenerated in T3/T4, so CI is red on this commit alone.

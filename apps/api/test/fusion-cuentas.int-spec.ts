@@ -622,7 +622,7 @@ describe.skipIf(!ALLOW)('Account merge (int, ADR-014)', () => {
     });
   });
 
-  it('the origin’s product events move to the destination (ADR-011)', async () => {
+  it('the origin’s product events move to the destination, which keeps its own (ADR-011)', async () => {
     const origen = await altaAnonima();
     const destino = await cuentaOrdinaria();
     await prisma.eventoProducto.create({
@@ -630,7 +630,15 @@ describe.skipIf(!ALLOW)('Account merge (int, ADR-014)', () => {
         userId: origen.userId,
         nombre: 'respuesta_te_sirvio',
         ocurridoEn: new Date('2026-12-01T00:00:00.000Z'),
-        propiedades: { respuesta: 'no', ingestaId: 'ingesta-1' },
+        propiedades: { respuesta: 'no' },
+      },
+    });
+    await prisma.eventoProducto.create({
+      data: {
+        userId: destino.userId,
+        nombre: 'respuesta_te_sirvio',
+        ocurridoEn: new Date('2026-12-02T00:00:00.000Z'),
+        propiedades: { respuesta: 'si' },
       },
     });
 
@@ -642,7 +650,7 @@ describe.skipIf(!ALLOW)('Account merge (int, ADR-014)', () => {
     ).toBe(0);
     expect(
       await prisma.eventoProducto.count({ where: { userId: destino.userId } }),
-    ).toBe(1);
+    ).toBe(2);
   });
 
   it('a movement of a united account that is not a duplicate moves; duplicates count copies', async () => {
