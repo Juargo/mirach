@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.22.0](https://github.com/Juargo/mirach/compare/api-v0.21.0...api-v0.22.0) (2026-12-15)
+
+
+### Features
+
+* **api:** emit account, consent, profile and deletion events ([6103a5a](https://github.com/Juargo/mirach/commit/6103a5af26226c3838967cb279be75432acf9c2c))
+* **api:** emit import preview, commit and failure events ([212c69f](https://github.com/Juargo/mirach/commit/212c69fbbde3b30ffe7ac4d283e988c9330424e6))
+* **api:** server product event emitter and widened event list ([174f347](https://github.com/Juargo/mirach/commit/174f347e175f8f1ab06c4158443f443b101b8e34))
+* **api:** server product events (ADR-011 §2, [#389](https://github.com/Juargo/mirach/issues/389) stage 1) ([6a96d8b](https://github.com/Juargo/mirach/commit/6a96d8b56714da545fba6983663d25b95a5131f5))
+
+
+### Bug Fixes
+
+* **api:** keep the event user FK restrictive in the Prisma schema ([44feff3](https://github.com/Juargo/mirach/commit/44feff370b1463f2ce9fd609ae33af062ff801cc))
+
+
+### Documentation
+
+* **adr:** record how server product events are emitted ([13bb6d5](https://github.com/Juargo/mirach/commit/13bb6d593faf69ed09a349515179c3009fd502b9))
+
 ## [0.21.0](https://github.com/Juargo/mirach/compare/api-v0.20.0...api-v0.21.0) (2026-12-15)
 
 
