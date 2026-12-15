@@ -82,6 +82,9 @@ final class SubirCartolaViewModel {
     private(set) var state: State = .preparando
     /// Grows by one with every finished import: lets the signed-in shell reload the Resumen.
     private(set) var importsCompleted = 0
+    /// The id the API gave the last confirmed import (the «¿Te sirvió este resumen?» card is once
+    /// per import). Survives `clear()`; `nil` until the first import of this launch.
+    private(set) var lastImportedIngestaId: String?
     /// The banks of a free account, from `GET /api/plan`; `nil` while unknown and with Plus. It
     /// belongs to the account, so only the end of the session drops it.
     private(set) var freePlanBanks: PlanCuenta.Bancos?
@@ -517,6 +520,7 @@ final class SubirCartolaViewModel {
                 duplicadosOmitidos: result.duplicadosOmitidos
             )
             clear()
+            lastImportedIngestaId = result.ingestaId
             importsCompleted += 1
             state = .exito(summary)
             // The import may have used one more bank; the result never waits on or fails with this.

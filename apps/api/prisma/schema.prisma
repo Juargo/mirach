@@ -70,6 +70,7 @@ model User {
   suscripcion   Suscripcion?
   permisosPlan  PermisoPlan[]
   cuentasAbsorbidas CuentaAbsorbida[]
+  eventosProducto   EventoProducto[]
 }
 
 model Session {
@@ -97,6 +98,25 @@ model Consentimiento {
   revocadoEn DateTime?
 
   @@index([userId])
+}
+
+// ADR-011 §2, SOP-03 (#388): product events sent by the apps. `nombre` and
+// `plataforma` are limited by a CHECK in the migration because Prisma does not
+// model them; `propiedades` holds only values from closed lists (validated by
+// the Zod schema of each event), never amounts, descriptions, emails or free
+// text. Deleted with the account and reassigned on an account merge.
+model EventoProducto {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  nombre      String
+  ocurridoEn  DateTime
+  plataforma  String?
+  versionApp  String?
+  propiedades Json     @default("{}")
+
+  @@index([userId])
+  @@index([nombre, ocurridoEn])
 }
 
 // ADR-012 §1, ADR-015: the store subscription of a user, kept up to date by the

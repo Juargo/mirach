@@ -78,6 +78,7 @@ fun ResumenRoute(
     val periodos by viewModel.periodos.collectAsStateWithLifecycle()
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
     val avisoFinDePrueba by viewModel.avisoFinDePrueba.collectAsStateWithLifecycle()
+    val teSirvioIngestaId by viewModel.teSirvioIngestaId.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     // Leaving the screen cancels the load; coming back finishes it, and a month on screen is kept.
     LaunchedEffect(viewModel) { viewModel.start() }
@@ -177,6 +178,16 @@ fun ResumenRoute(
                     onUploadStatement = onUploadStatement,
                     onOpenBucket = openBucket,
                     onOpenIngresos = openIngresos,
+                    teSirvioCard = teSirvioIngestaId?.let {
+                        {
+                            TeSirvioCard(
+                                onYes = { scope.launch { viewModel.answerTeSirvio(true) } },
+                                onNo = { scope.launch { viewModel.answerTeSirvio(false) } },
+                                onDismiss = viewModel::dismissTeSirvio,
+                                modifier = Modifier.testTag("resumen.teSirvio"),
+                            )
+                        }
+                    },
                 )
                 version?.let { VersionFootnote(it) }
             }
@@ -194,6 +205,8 @@ fun ResumenScreen(
     onUploadStatement: () -> Unit,
     onOpenBucket: ((Bucket, Periodo) -> Unit)? = null,
     onOpenIngresos: ((Periodo) -> Unit)? = null,
+    /** «¿Te sirvió este resumen?»: shown right after the buckets when set. */
+    teSirvioCard: (@Composable () -> Unit)? = null,
 ) {
     when (state) {
         ResumenViewModel.State.Loading -> LoadingBlock()
@@ -208,6 +221,7 @@ fun ResumenScreen(
                 onOpenBucket = onOpenBucket?.let { open -> { bucket -> open(bucket, state.mes.periodo) } },
                 onOpenIngresos = onOpenIngresos?.let { open -> { open(state.mes.periodo) } },
             )
+            if (!state.mes.sinIngreso) teSirvioCard?.invoke()
         }
     }
 }

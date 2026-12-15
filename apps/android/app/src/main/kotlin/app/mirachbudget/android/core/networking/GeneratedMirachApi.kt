@@ -19,6 +19,9 @@ import app.mirachbudget.android.core.api.generated.models.ApiCategoriasPostReque
 import app.mirachbudget.android.core.api.generated.models.ApiConsentimientosGet200ResponseConsentimientosInner
 import app.mirachbudget.android.core.api.generated.models.ApiConsentimientosPostRequest
 import app.mirachbudget.android.core.api.generated.models.ApiCuentaDeleteRequest
+import app.mirachbudget.android.core.api.generated.models.ApiEventosPostRequest
+import app.mirachbudget.android.core.api.generated.models.ApiEventosPostRequestEventosInner
+import app.mirachbudget.android.core.api.generated.models.ApiEventosPostRequestEventosInnerPropiedades
 import app.mirachbudget.android.core.api.generated.models.ApiCuentaFusionarPostRequest
 import app.mirachbudget.android.core.api.generated.models.ApiCuentaVincularGooglePostRequest
 import app.mirachbudget.android.core.api.generated.models.ApiPerfilPatchRequest
@@ -32,6 +35,7 @@ import app.mirachbudget.android.core.api.generated.models.TransaccionesIgnoradoR
 import app.mirachbudget.android.core.session.Session
 import java.io.IOException
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -346,6 +350,19 @@ class GeneratedMirachApi(
         val response = api.apiConsentimientosPost(
             ApiConsentimientosPostRequest(tipo = ApiConsentimientosPostRequest.Tipo.cartolas, version = LegalDocuments.VERSION),
         )
+        if (response.code() == 401) throw rejection(response, sentToken)
+        if (!response.isSuccessful) throw ApiException(response.code())
+    }
+
+    override suspend fun enviarRespuestaTeSirvio(sirvio: Boolean) {
+        val sentToken = tokenProvider.token()
+        val respuesta = if (sirvio) ApiEventosPostRequestEventosInnerPropiedades.Respuesta.si else ApiEventosPostRequestEventosInnerPropiedades.Respuesta.no
+        val event = ApiEventosPostRequestEventosInner(
+            nombre = ApiEventosPostRequestEventosInner.Nombre.respuesta_te_sirvio,
+            ocurridoEn = OffsetDateTime.now(),
+            propiedades = ApiEventosPostRequestEventosInnerPropiedades(respuesta),
+        )
+        val response = api.apiEventosPost(ApiEventosPostRequest(listOf(event)))
         if (response.code() == 401) throw rejection(response, sentToken)
         if (!response.isSuccessful) throw ApiException(response.code())
     }

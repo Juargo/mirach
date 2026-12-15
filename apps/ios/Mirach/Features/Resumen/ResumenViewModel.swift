@@ -31,14 +31,48 @@ final class ResumenViewModel {
     /// plan is unknown: the summary does not depend on it.
     private(set) var avisoFinDePrueba: String?
 
+    /// The import whose «¿Te sirvió este resumen?» card is waiting for an answer; `nil` when
+    /// there is none (S4: once per confirmed import).
+    private(set) var teSirvioIngestaId: String?
+
     private let api: any MirachAPI
+    private let handledStore: any TeSirvioHandledStore
     /// The month asked for; `nil` lets the API choose the latest one (first load).
     private var requested: Periodo?
     /// Bumped on every request so a late answer for an older choice is dropped.
     private var generation = 0
 
-    init(api: any MirachAPI) {
+    init(api: any MirachAPI, handledStore: any TeSirvioHandledStore = InMemoryTeSirvioHandledStore()) {
         self.api = api
+        self.handledStore = handledStore
+    }
+
+    /// A statement was just confirmed: the card asks once for that import, unless it was
+    /// already answered or dismissed.
+    func importConfirmed(ingestaId: String?) {
+        guard let ingestaId, !handledStore.isHandled(ingestaId: ingestaId) else { return }
+        teSirvioIngestaId = ingestaId
+    }
+
+    /// «Sí» or «No»: the card goes away at once and never returns for this import; a lost
+    /// answer is not retried and shows no error.
+    func answerTeSirvio(_ respuesta: RespuestaTeSirvio, at date: Date = .now) async {
+        guard settleTeSirvio() else { return }
+        try? await api.enviarRespuestaTeSirvio(respuesta, ocurridoEn: date)
+    }
+
+    /// The close button: nothing is sent, the card never returns for this import.
+    func dismissTeSirvio() {
+        settleTeSirvio()
+    }
+
+    /// Records the import as handled and hides the card; `false` when no card was showing.
+    @discardableResult
+    private func settleTeSirvio() -> Bool {
+        guard let ingestaId = teSirvioIngestaId else { return false }
+        handledStore.markHandled(ingestaId: ingestaId)
+        teSirvioIngestaId = nil
+        return true
     }
 
     /// The next older month that has data (the list is most recent first), if any.

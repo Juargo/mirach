@@ -1006,6 +1006,23 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
         try result.get()
     }
 
+    /// Every `respuesta_te_sirvio` sent, in order.
+    var teSirvioSent: [RespuestaTeSirvio] { lock.withLock { _teSirvioSent } }
+    private var _teSirvioSent: [RespuestaTeSirvio] = []
+    private var teSirvioResult: Result<Void, any Error> = .success(())
+
+    func setTeSirvioResult(_ result: Result<Void, any Error>) {
+        lock.withLock { teSirvioResult = result }
+    }
+
+    func enviarRespuestaTeSirvio(_ respuesta: RespuestaTeSirvio, ocurridoEn: Date) async throws {
+        let result = lock.withLock {
+            _teSirvioSent.append(respuesta)
+            return teSirvioResult
+        }
+        try result.get()
+    }
+
     func commitIngesta(file: CartolaFile, password: String?, edits: [CartolaEdit]) async throws -> CartolaCommitResult {
         let result = lock.withLock {
             _commitCalls.append(UploadCall(file: file, password: password, edits: edits))

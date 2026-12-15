@@ -74,7 +74,7 @@ extension OpenAPIMirachAPI {
             case .created(let created):
                 let result = try created.body.json
                 return CartolaCommitResult(
-                    totalTransacciones: result.totalTransacciones, duplicadosOmitidos: result.duplicadosOmitidos
+                    ingestaId: result.ingestaId, totalTransacciones: result.totalTransacciones, duplicadosOmitidos: result.duplicadosOmitidos
                 )
             case .badRequest(let bad):
                 throw Self.rejection(of: bad.body)

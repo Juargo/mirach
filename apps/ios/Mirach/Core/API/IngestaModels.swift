@@ -168,6 +168,7 @@ struct CartolaEdit: Equatable, Sendable {
 
 /// Result of `POST /api/ingestas/commit`.
 struct CartolaCommitResult: Equatable, Sendable {
+    let ingestaId: String
     let totalTransacciones: Int
     let duplicadosOmitidos: Int
 }

@@ -70,6 +70,7 @@ describe.skipIf(!ALLOW)('Account merge (int, ADR-014)', () => {
     await prisma.account.deleteMany({ where: { userId } });
     await prisma.session.deleteMany({ where: { userId } });
     await prisma.consentimiento.deleteMany({ where: { userId } });
+    await prisma.eventoProducto.deleteMany({ where: { userId } });
     await prisma.user.deleteMany({ where: { id: userId } });
     await prisma.$disconnect();
   });
@@ -619,6 +620,37 @@ describe.skipIf(!ALLOW)('Account merge (int, ADR-014)', () => {
       expect(res.status).toBe(200);
       expect(await ingresoDe(destino.userId)).toBeNull();
     });
+  });
+
+  it('the origin’s product events move to the destination, which keeps its own (ADR-011)', async () => {
+    const origen = await altaAnonima();
+    const destino = await cuentaOrdinaria();
+    await prisma.eventoProducto.create({
+      data: {
+        userId: origen.userId,
+        nombre: 'respuesta_te_sirvio',
+        ocurridoEn: new Date('2026-12-01T00:00:00.000Z'),
+        propiedades: { respuesta: 'no' },
+      },
+    });
+    await prisma.eventoProducto.create({
+      data: {
+        userId: destino.userId,
+        nombre: 'respuesta_te_sirvio',
+        ocurridoEn: new Date('2026-12-02T00:00:00.000Z'),
+        propiedades: { respuesta: 'si' },
+      },
+    });
+
+    const res = await fusionar(destino.token, origen.token);
+
+    expect(res.status).toBe(200);
+    expect(
+      await prisma.eventoProducto.count({ where: { userId: origen.userId } }),
+    ).toBe(0);
+    expect(
+      await prisma.eventoProducto.count({ where: { userId: destino.userId } }),
+    ).toBe(2);
   });
 
   it('a movement of a united account that is not a duplicate moves; duplicates count copies', async () => {

@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import app.mirachbudget.android.core.design.BucketBar
 import app.mirachbudget.android.core.design.EstadoMark
 import app.mirachbudget.android.core.design.HalfDonut
+import app.mirachbudget.android.core.design.InfoPanel
+import app.mirachbudget.android.core.design.MirachSecondaryButton
 import app.mirachbudget.android.core.design.MirachSpacing
 import app.mirachbudget.android.core.design.MirachTextStyles
 import app.mirachbudget.android.core.design.barFractions
@@ -298,4 +300,26 @@ private fun BucketBarFor(item: BucketResumen, onOpen: (() -> Unit)? = null) {
         onOpen = onOpen,
         openHint = BUCKET_ROW_HINT,
     )
+}
+
+/** Inline card after the buckets: a yes/no question about the summary and a way to dismiss it. */
+@Composable
+fun TeSirvioCard(onYes: () -> Unit, onNo: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    InfoPanel(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                ResumenMessages.TE_SIRVIO_QUESTION,
+                style = MaterialTheme.typography.titleMedium,
+                color = MirachTheme.colors.base.foreground,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = onDismiss, modifier = Modifier.semantics { contentDescription = ResumenMessages.TE_SIRVIO_DISMISS }) {
+                Text("✕", style = MaterialTheme.typography.titleMedium, color = MirachTheme.colors.base.mutedForeground)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(MirachSpacing.s)) {
+            MirachSecondaryButton(ResumenMessages.TE_SIRVIO_YES, onYes, Modifier.weight(1f))
+            MirachSecondaryButton(ResumenMessages.TE_SIRVIO_NO, onNo, Modifier.weight(1f))
+        }
+    }
 }

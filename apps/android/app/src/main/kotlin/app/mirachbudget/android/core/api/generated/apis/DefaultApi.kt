@@ -20,6 +20,7 @@ import app.mirachbudget.android.core.api.generated.models.ApiCuentaDeleteRequest
 import app.mirachbudget.android.core.api.generated.models.ApiCuentaFusionarPostRequest
 import app.mirachbudget.android.core.api.generated.models.ApiCuentaVincularApplePostRequest
 import app.mirachbudget.android.core.api.generated.models.ApiCuentaVincularGooglePostRequest
+import app.mirachbudget.android.core.api.generated.models.ApiEventosPostRequest
 import app.mirachbudget.android.core.api.generated.models.ApiKeyUnauthorizedResponse
 import app.mirachbudget.android.core.api.generated.models.ApiMovimientosPostRequest
 import app.mirachbudget.android.core.api.generated.models.ApiPatronesIdPatchRequest
@@ -466,6 +467,21 @@ interface DefaultApi {
      */
     @POST("api/cuenta/vincular/google")
     suspend fun apiCuentaVincularGooglePost(@Body apiCuentaVincularGooglePostRequest: ApiCuentaVincularGooglePostRequest? = null): Response<AuthLoginResponse>
+
+    /**
+     * POST api/eventos
+     * Record product events
+     * Authenticated endpoint that stores a batch of product events (ADR-011 §2). The names come from a closed list and each event is validated against its own schema: properties only take values from closed lists, never amounts, descriptions, emails or free text. The platform and version come from the x-app-platform and x-app-version headers. The batch is stored whole or not at all. Requires x-api-key + a valid session.
+     * Responses:
+     *  - 204: The batch was stored.
+     *  - 400: Malformed body, an unknown event, a property outside its closed list or more than 50 events (BODY_INVALIDO).
+     *  - 401: No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+     *
+     * @param apiEventosPostRequest  (optional)
+     * @return [Unit]
+     */
+    @POST("api/eventos")
+    suspend fun apiEventosPost(@Body apiEventosPostRequest: ApiEventosPostRequest? = null): Response<Unit>
 
     /**
      * POST api/ingestas/commit

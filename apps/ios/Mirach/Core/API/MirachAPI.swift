@@ -130,6 +130,9 @@ protocol MirachAPI: Sendable {
     /// `POST /api/ingestas/commit`: the API reads the file again (it keeps no preview), so the
     /// same file and password go with it. `edits` holds only the rows the person reclassified.
     func commitIngesta(file: CartolaFile, password: String?, edits: [CartolaEdit]) async throws -> CartolaCommitResult
+    /// `POST /api/eventos` with one `respuesta_te_sirvio` event (SOP-03). Throws on any failure:
+    /// the caller decides that a lost answer is not worth an error.
+    func enviarRespuestaTeSirvio(_ respuesta: RespuestaTeSirvio, ocurridoEn: Date) async throws
     /// `GET /api/perfil/presupuesto`: the budget profile in force.
     func perfilPresupuesto() async throws -> PerfilPresupuesto
     /// `PUT /api/perfil/presupuesto` with only `{"perfil": id}`; answers the stored profile.

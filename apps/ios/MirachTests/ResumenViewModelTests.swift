@@ -18,6 +18,17 @@ struct ResumenViewModelTests {
         #expect(api.resumenCalls == [nil])
     }
 
+    @Test func loadingAfterAConfirmedImportStillLoadsTheMonthAndKeepsTheCardPending() async {
+        let api = FakeMirachAPI(resumenResult: .success(SampleData.mes("2026-09")))
+        let viewModel = ResumenViewModel(api: api)
+        viewModel.importConfirmed(ingestaId: "i-1")
+
+        await viewModel.load()
+
+        #expect(viewModel.state == .loaded(SampleData.mes("2026-09")))
+        #expect(viewModel.teSirvioIngestaId == "i-1")
+    }
+
     @Test func aMonthWithoutIncomeIsStillLoadedSoTheScreenCanShowItsEmptyState() async {
         let empty = SampleData.mes("2026-07", ingreso: 0, sinIngreso: true)
         let viewModel = ResumenViewModel(api: FakeMirachAPI(resumenResult: .success(empty)))
@@ -248,6 +259,8 @@ final class SlowAPI: MirachAPI, @unchecked Sendable {
         throw APIError.badStatus(0)
     }
     func eliminarPatron(id: String) async throws { throw APIError.badStatus(0) }
+    func enviarRespuestaTeSirvio(_ respuesta: RespuestaTeSirvio, ocurridoEn: Date) async throws { throw URLError(.badURL) }
+
     func commitIngesta(file: CartolaFile, password: String?, edits: [CartolaEdit]) async throws -> CartolaCommitResult {
         SampleData.commit
     }

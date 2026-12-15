@@ -369,6 +369,7 @@ struct SubirCartolaViewModelTests {
         #expect(api.commitCalls.first?.file.filename == "cartola.xlsx")
         #expect(viewModel.state == .exito(.init(banco: "Banco de Chile", totalTransacciones: 37, duplicadosOmitidos: 5)))
         #expect(viewModel.importsCompleted == 1)
+        #expect(viewModel.lastImportedIngestaId == "i-1")
     }
 
     @Test func successCopyHandlesSingularAndNoDuplicates() {

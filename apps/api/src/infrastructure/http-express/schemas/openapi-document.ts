@@ -89,6 +89,7 @@ import {
   consentimientoResponseSchema,
   consentimientosResponseSchema,
 } from './consentimientos.schema';
+import { eventosRequestSchema } from './eventos.schema';
 import {
   transaccionesCategoriaPathParamsSchema,
   transaccionesCategoriaRequestSchema,
@@ -2450,6 +2451,31 @@ const consentimientosPostOperation: ZodOpenApiOperationObject = {
 };
 
 /**
+ * `POST /api/eventos` (ADR-011 §2, SOP-03) — stores a batch of product events.
+ */
+const eventosPostOperation: ZodOpenApiOperationObject = {
+  summary: 'Record product events',
+  description:
+    'Authenticated endpoint that stores a batch of product events (ADR-011 §2). The names come from a ' +
+    'closed list and each event is validated against its own schema: properties only take values from ' +
+    'closed lists, never amounts, descriptions, emails or free text. The platform and version come from ' +
+    'the x-app-platform and x-app-version headers. The batch is stored whole or not at all. Requires ' +
+    'x-api-key + a valid session.',
+  requestBody: {
+    content: { 'application/json': { schema: eventosRequestSchema } },
+  },
+  responses: {
+    '401': respuesta401Protegida,
+    '204': { description: 'The batch was stored.' },
+    '400': {
+      description:
+        'Malformed body, an unknown event, a property outside its closed list or more than 50 events (BODY_INVALIDO).',
+      content: { 'application/json': { schema: perfilErrorResponseSchema } },
+    },
+  },
+};
+
+/**
  * `DELETE /api/consentimientos/{tipo}` (#112, PRI-06) — revokes a consent.
  */
 const consentimientosDeleteOperation: ZodOpenApiOperationObject = {
@@ -2585,6 +2611,7 @@ const paths: ZodOpenApiPathsObject = {
     post: consentimientosPostOperation,
   },
   '/api/consentimientos/{tipo}': { delete: consentimientosDeleteOperation },
+  '/api/eventos': { post: eventosPostOperation },
 };
 
 /**

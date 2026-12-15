@@ -205,6 +205,11 @@ export class PrismaFusionCuentasRepository implements IFusionCuentasRepository {
 
     await tx.session.deleteMany({ where: { userId: origenId } });
     await tx.consentimiento.deleteMany({ where: { userId: origenId } });
+    // ADR-011 §2: the origin's product events keep counting for the survivor.
+    await tx.eventoProducto.updateMany({
+      where: { userId: origenId },
+      data: { userId: destinoId },
+    });
     await this.moverDerechosPlus(tx, origenId, destinoId);
     await this.completarIngresoDeclarado(tx, origenId, destinoId);
     await this.recordarAbsorbida(tx, origenId, destinoId);

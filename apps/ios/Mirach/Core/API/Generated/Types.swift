@@ -172,6 +172,13 @@ internal protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /api/cuenta/vincular/google`.
     /// - Remark: Generated from `#/paths//api/cuenta/vincular/google/post`.
     func post_sol_api_sol_cuenta_sol_vincular_sol_google(_ input: Operations.post_sol_api_sol_cuenta_sol_vincular_sol_google.Input) async throws -> Operations.post_sol_api_sol_cuenta_sol_vincular_sol_google.Output
+    /// Record product events
+    ///
+    /// Authenticated endpoint that stores a batch of product events (ADR-011 §2). The names come from a closed list and each event is validated against its own schema: properties only take values from closed lists, never amounts, descriptions, emails or free text. The platform and version come from the x-app-platform and x-app-version headers. The batch is stored whole or not at all. Requires x-api-key + a valid session.
+    ///
+    /// - Remark: HTTP `POST /api/eventos`.
+    /// - Remark: Generated from `#/paths//api/eventos/post`.
+    func post_sol_api_sol_eventos(_ input: Operations.post_sol_api_sol_eventos.Input) async throws -> Operations.post_sol_api_sol_eventos.Output
     /// List ingestas
     ///
     /// Authenticated endpoint returning the per-user ingesta history (US-004/US-018). Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation). Ordering: newest first — `fecha` (when the ingesta was created) descending, ties by `id` descending.
@@ -727,6 +734,21 @@ extension APIProtocol {
         body: Operations.post_sol_api_sol_cuenta_sol_vincular_sol_google.Input.Body? = nil
     ) async throws -> Operations.post_sol_api_sol_cuenta_sol_vincular_sol_google.Output {
         try await post_sol_api_sol_cuenta_sol_vincular_sol_google(Operations.post_sol_api_sol_cuenta_sol_vincular_sol_google.Input(
+            headers: headers,
+            body: body
+        ))
+    }
+    /// Record product events
+    ///
+    /// Authenticated endpoint that stores a batch of product events (ADR-011 §2). The names come from a closed list and each event is validated against its own schema: properties only take values from closed lists, never amounts, descriptions, emails or free text. The platform and version come from the x-app-platform and x-app-version headers. The batch is stored whole or not at all. Requires x-api-key + a valid session.
+    ///
+    /// - Remark: HTTP `POST /api/eventos`.
+    /// - Remark: Generated from `#/paths//api/eventos/post`.
+    internal func post_sol_api_sol_eventos(
+        headers: Operations.post_sol_api_sol_eventos.Input.Headers = .init(),
+        body: Operations.post_sol_api_sol_eventos.Input.Body? = nil
+    ) async throws -> Operations.post_sol_api_sol_eventos.Output {
+        try await post_sol_api_sol_eventos(Operations.post_sol_api_sol_eventos.Input(
             headers: headers,
             body: body
         ))

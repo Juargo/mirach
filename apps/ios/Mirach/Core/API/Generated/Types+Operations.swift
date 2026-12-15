@@ -6665,6 +6665,337 @@ internal enum Operations {
             }
         }
     }
+    /// Record product events
+    ///
+    /// Authenticated endpoint that stores a batch of product events (ADR-011 §2). The names come from a closed list and each event is validated against its own schema: properties only take values from closed lists, never amounts, descriptions, emails or free text. The platform and version come from the x-app-platform and x-app-version headers. The batch is stored whole or not at all. Requires x-api-key + a valid session.
+    ///
+    /// - Remark: HTTP `POST /api/eventos`.
+    /// - Remark: Generated from `#/paths//api/eventos/post`.
+    internal enum post_sol_api_sol_eventos {
+        internal static let id: Swift.String = "post/api/eventos"
+        internal struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/api/eventos/POST/header`.
+            internal struct Headers: Sendable, Hashable {
+                internal var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.post_sol_api_sol_eventos.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                internal init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.post_sol_api_sol_eventos.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            internal var headers: Operations.post_sol_api_sol_eventos.Input.Headers
+            /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody`.
+            internal enum Body: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json`.
+                internal struct jsonPayload: Codable, Hashable, Sendable {
+                    /// SOP-03: the answer to «¿te sirvió?» on the summary after confirming a statement.
+                    ///
+                    /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json/eventosPayload`.
+                    internal struct eventosPayloadPayload: Codable, Hashable, Sendable {
+                        /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json/eventosPayload/nombre`.
+                        internal enum nombrePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                            case respuesta_te_sirvio = "respuesta_te_sirvio"
+                        }
+                        /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json/eventosPayload/nombre`.
+                        internal var nombre: Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayloadPayload.nombrePayload
+                        /// When it happened on the device, ISO-8601.
+                        ///
+                        /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json/eventosPayload/ocurridoEn`.
+                        internal var ocurridoEn: Foundation.Date
+                        /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json/eventosPayload/propiedades`.
+                        internal struct propiedadesPayload: Codable, Hashable, Sendable {
+                            /// The answer to «¿te sirvió?» (SOP-03).
+                            ///
+                            /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json/eventosPayload/propiedades/respuesta`.
+                            internal enum respuestaPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                                case si = "si"
+                                case no = "no"
+                            }
+                            /// The answer to «¿te sirvió?» (SOP-03).
+                            ///
+                            /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json/eventosPayload/propiedades/respuesta`.
+                            internal var respuesta: Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayloadPayload.propiedadesPayload.respuestaPayload
+                            /// Creates a new `propiedadesPayload`.
+                            ///
+                            /// - Parameters:
+                            ///   - respuesta: The answer to «¿te sirvió?» (SOP-03).
+                            internal init(respuesta: Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayloadPayload.propiedadesPayload.respuestaPayload) {
+                                self.respuesta = respuesta
+                            }
+                            internal enum CodingKeys: String, CodingKey {
+                                case respuesta
+                            }
+                            internal init(from decoder: any Swift.Decoder) throws {
+                                let container = try decoder.container(keyedBy: CodingKeys.self)
+                                self.respuesta = try container.decode(
+                                    Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayloadPayload.propiedadesPayload.respuestaPayload.self,
+                                    forKey: .respuesta
+                                )
+                                try decoder.ensureNoAdditionalProperties(knownKeys: [
+                                    "respuesta"
+                                ])
+                            }
+                        }
+                        /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json/eventosPayload/propiedades`.
+                        internal var propiedades: Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayloadPayload.propiedadesPayload
+                        /// Creates a new `eventosPayloadPayload`.
+                        ///
+                        /// - Parameters:
+                        ///   - nombre:
+                        ///   - ocurridoEn: When it happened on the device, ISO-8601.
+                        ///   - propiedades:
+                        internal init(
+                            nombre: Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayloadPayload.nombrePayload,
+                            ocurridoEn: Foundation.Date,
+                            propiedades: Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayloadPayload.propiedadesPayload
+                        ) {
+                            self.nombre = nombre
+                            self.ocurridoEn = ocurridoEn
+                            self.propiedades = propiedades
+                        }
+                        internal enum CodingKeys: String, CodingKey {
+                            case nombre
+                            case ocurridoEn
+                            case propiedades
+                        }
+                        internal init(from decoder: any Swift.Decoder) throws {
+                            let container = try decoder.container(keyedBy: CodingKeys.self)
+                            self.nombre = try container.decode(
+                                Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayloadPayload.nombrePayload.self,
+                                forKey: .nombre
+                            )
+                            self.ocurridoEn = try container.decode(
+                                Foundation.Date.self,
+                                forKey: .ocurridoEn
+                            )
+                            self.propiedades = try container.decode(
+                                Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayloadPayload.propiedadesPayload.self,
+                                forKey: .propiedades
+                            )
+                            try decoder.ensureNoAdditionalProperties(knownKeys: [
+                                "nombre",
+                                "ocurridoEn",
+                                "propiedades"
+                            ])
+                        }
+                    }
+                    /// 1 to 50 events.
+                    ///
+                    /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json/eventos`.
+                    internal typealias eventosPayload = [Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayloadPayload]
+                    /// 1 to 50 events.
+                    ///
+                    /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/json/eventos`.
+                    internal var eventos: Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayload
+                    /// Creates a new `jsonPayload`.
+                    ///
+                    /// - Parameters:
+                    ///   - eventos: 1 to 50 events.
+                    internal init(eventos: Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayload) {
+                        self.eventos = eventos
+                    }
+                    internal enum CodingKeys: String, CodingKey {
+                        case eventos
+                    }
+                    internal init(from decoder: any Swift.Decoder) throws {
+                        let container = try decoder.container(keyedBy: CodingKeys.self)
+                        self.eventos = try container.decode(
+                            Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload.eventosPayload.self,
+                            forKey: .eventos
+                        )
+                        try decoder.ensureNoAdditionalProperties(knownKeys: [
+                            "eventos"
+                        ])
+                    }
+                }
+                /// - Remark: Generated from `#/paths/api/eventos/POST/requestBody/content/application\/json`.
+                case json(Operations.post_sol_api_sol_eventos.Input.Body.jsonPayload)
+            }
+            internal var body: Operations.post_sol_api_sol_eventos.Input.Body?
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - headers:
+            ///   - body:
+            internal init(
+                headers: Operations.post_sol_api_sol_eventos.Input.Headers = .init(),
+                body: Operations.post_sol_api_sol_eventos.Input.Body? = nil
+            ) {
+                self.headers = headers
+                self.body = body
+            }
+        }
+        internal enum Output: Sendable, Hashable {
+            internal struct NoContent: Sendable, Hashable {
+                /// Creates a new `NoContent`.
+                internal init() {}
+            }
+            /// The batch was stored.
+            ///
+            /// - Remark: Generated from `#/paths//api/eventos/post/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            case noContent(Operations.post_sol_api_sol_eventos.Output.NoContent)
+            /// The batch was stored.
+            ///
+            /// - Remark: Generated from `#/paths//api/eventos/post/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            internal static var noContent: Self {
+                .noContent(.init())
+            }
+            /// The associated value of the enum case if `self` is `.noContent`.
+            ///
+            /// - Throws: An error if `self` is not `.noContent`.
+            /// - SeeAlso: `.noContent`.
+            internal var noContent: Operations.post_sol_api_sol_eventos.Output.NoContent {
+                get throws {
+                    switch self {
+                    case let .noContent(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "noContent",
+                            response: self
+                        )
+                    }
+                }
+            }
+            internal struct BadRequest: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/eventos/POST/responses/400/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/eventos/POST/responses/400/content/application\/json`.
+                    case json(Components.Schemas.PerfilErrorResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.PerfilErrorResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.post_sol_api_sol_eventos.Output.BadRequest.Body
+                /// Creates a new `BadRequest`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.post_sol_api_sol_eventos.Output.BadRequest.Body) {
+                    self.body = body
+                }
+            }
+            /// Malformed body, an unknown event, a property outside its closed list or more than 50 events (BODY_INVALIDO).
+            ///
+            /// - Remark: Generated from `#/paths//api/eventos/post/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Operations.post_sol_api_sol_eventos.Output.BadRequest)
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            internal var badRequest: Operations.post_sol_api_sol_eventos.Output.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            internal struct Unauthorized: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/api/eventos/POST/responses/401/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/api/eventos/POST/responses/401/content/application\/json`.
+                    case json(Components.Schemas.UnauthorizedResponse)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Components.Schemas.UnauthorizedResponse {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.post_sol_api_sol_eventos.Output.Unauthorized.Body
+                /// Creates a new `Unauthorized`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.post_sol_api_sol_eventos.Output.Unauthorized.Body) {
+                    self.body = body
+                }
+            }
+            /// No valid API key (`code` API_KEY_INVALIDA) or no valid session — missing, unknown or expired token (`code` SESION_INVALIDA).
+            ///
+            /// - Remark: Generated from `#/paths//api/eventos/post/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.post_sol_api_sol_eventos.Output.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            internal var unauthorized: Operations.post_sol_api_sol_eventos.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        internal enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            internal init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            internal var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            internal static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
     /// List ingestas
     ///
     /// Authenticated endpoint returning the per-user ingesta history (US-004/US-018). Requires x-api-key + a valid session (RNF-SEC-006, per-user isolation). Ordering: newest first — `fecha` (when the ingesta was created) descending, ties by `id` descending.

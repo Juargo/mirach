@@ -6,7 +6,8 @@ import { ICuentaRepository } from '../../application/ports/cuenta-repository.por
  * (forma array). Ninguna relación de `User` hace cascade, así que el orden
  * respeta las FKs (el mismo que usó la limpieza demo ya retirada):
  *
- * Session → Consentimiento → Transaccion (vía `Account.userId`) → Ingesta
+ * Session → Consentimiento → Suscripcion → PermisoPlan → EventoProducto →
+ * Transaccion (vía `Account.userId`) → Ingesta
  * (`Transaccion.ingesta` y `Ingesta.account` son Restrict) →
  * PatronClasificacion (FK compuesta a Categoria) → Categoria → Account → User.
  *
@@ -31,6 +32,8 @@ export class PrismaCuentaRepository implements ICuentaRepository {
       this.prisma.consentimiento.deleteMany({ where: { userId } }),
       this.prisma.suscripcion.deleteMany({ where: { userId } }),
       this.prisma.permisoPlan.deleteMany({ where: { userId } }),
+      // ADR-011 §2: product events go with the account, in this transaction.
+      this.prisma.eventoProducto.deleteMany({ where: { userId } }),
       this.prisma.transaccion.deleteMany({
         where: { account: { userId } },
       }),

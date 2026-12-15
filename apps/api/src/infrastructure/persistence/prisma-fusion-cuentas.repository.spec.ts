@@ -47,6 +47,7 @@ const ESCRITURAS = [
   'categoria.deleteMany',
   'session.deleteMany',
   'consentimiento.deleteMany',
+  'eventoProducto.updateMany',
   'suscripcion.updateMany',
   'suscripcion.deleteMany',
   'permisoPlan.updateMany',
@@ -127,6 +128,9 @@ function montar(e: Escenario = {}) {
     session: { deleteMany: registrar('session.deleteMany', { count: 1 }) },
     consentimiento: {
       deleteMany: registrar('consentimiento.deleteMany', { count: 2 }),
+    },
+    eventoProducto: {
+      updateMany: registrar('eventoProducto.updateMany', { count: 3 }),
     },
     suscripcion: {
       count: vi.fn(() => Promise.resolve(e.suscripcionesDestino ?? 0)),
@@ -343,6 +347,20 @@ describe('PrismaFusionCuentasRepository.fusionar', () => {
     });
     expect(tx.user.delete).toHaveBeenCalledWith({ where: { id: ORIGEN } });
     expect(orden[orden.length - 1]).toBe('user.delete');
+  });
+
+  it('reasigna los eventos de producto del origen al destino, antes de borrar el origen (ADR-011)', async () => {
+    const { repo, tx, orden } = montar();
+
+    await repo.fusionar(ORIGEN, DESTINO);
+
+    expect(tx.eventoProducto.updateMany).toHaveBeenCalledExactlyOnceWith({
+      where: { userId: ORIGEN },
+      data: { userId: DESTINO },
+    });
+    expect(orden.indexOf('eventoProducto.updateMany')).toBeLessThan(
+      orden.indexOf('user.delete'),
+    );
   });
 
   it('recuerda el id absorbido y reapunta los que el origen había absorbido, antes de borrarlo (ADR-016)', async () => {

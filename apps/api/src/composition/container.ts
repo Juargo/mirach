@@ -53,6 +53,9 @@ import {
 } from './crear-cuenta-anonima';
 import type { ConsentimientosGraph } from '../infrastructure/http-express/routes/consentimientos.routes';
 import { PrismaConsentimientoRepository } from '../infrastructure/persistence/prisma-consentimiento.repository';
+import { PrismaEventoProductoRepository } from '../infrastructure/persistence/prisma-evento-producto.repository';
+import { RegistrarEventosProductoUseCase } from '../application/use-cases/registrar-eventos-producto.use-case';
+import type { EventosGraph } from '../infrastructure/http-express/routes/eventos.routes';
 import {
   AceptarConsentimientoUseCase,
   ListarConsentimientosUseCase,
@@ -201,6 +204,8 @@ export interface Container {
   /** Perfil de presupuesto (#110) — `GET/PUT /api/perfil/presupuesto`. */
   readonly perfilPresupuesto: PerfilPresupuestoGraph;
   readonly consentimientos: ConsentimientosGraph;
+  /** Product events (ADR-011 §2) — `POST /api/eventos`. */
+  readonly eventos: EventosGraph;
   readonly verificarConsentimientoCartolas: VerificarConsentimientoCartolasUseCase;
   /** Login por credenciales — POST /api/auth/login. */
   readonly login: LoginUseCase;
@@ -582,6 +587,11 @@ export function createContainer(
     perfil,
     perfilPresupuesto: perfilPresupuestoGraph,
     consentimientos: consentimientosGraph,
+    eventos: {
+      registrar: new RegistrarEventosProductoUseCase(
+        new PrismaEventoProductoRepository(prisma),
+      ),
+    },
     verificarConsentimientoCartolas: new VerificarConsentimientoCartolasUseCase(
       consentimientos,
       env.CONSENTS_REQUIRED,
