@@ -36,3 +36,5 @@ Risk: T1 is item 1 (deletion of stored user data in the account-deletion transac
 - Seam: `openapi:check` OK; both generators re-run with no diff.
 - T5: catalog updated (Inicio row 05 cites SOP-03; endpoint, two actions, state, contract rule; ayuda-y-soporte sentence fixed). Follow-up issue: repo has no YAML Issue Form, so the issue-creation skill stops; draft prepared, waiting for the user.
 - **L4** (2026-12-14, user): "dale, créalo en Markdown". Follow-up issue #389 created and read back (title and body match).
+- PR #390 opened (single PR, user choice "Un solo PR (Recomendado)", 2026-12-14). Migration must be applied to production before merge.
+- **L5** (2026-12-14, user): "aplica la migración en producción". Applied `20261214000000_add_evento_producto` to Supabase `mirach` via execute_sql in one transaction plus its `_prisma_migrations` row (checksum = sha256 of migration.sql). Verified: RLS on, 0 rows, 4 constraints, 3 indexes, checksum and 1 step recorded.
