@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.21.0](https://github.com/Juargo/mirach/compare/api-v0.20.0...api-v0.21.0) (2026-12-15)
+
+
+### Features
+
+* **api:** product event table deleted with the account ([#388](https://github.com/Juargo/mirach/issues/388)) ([a9a714c](https://github.com/Juargo/mirach/commit/a9a714cd2c97f18faf131aaf41c03e3a55df4524))
+* **api:** product events endpoint ([#388](https://github.com/Juargo/mirach/issues/388)) ([7e7d8ef](https://github.com/Juargo/mirach/commit/7e7d8ef1acc746378383b4a6674ca56389cd538c))
+* product events and «¿te sirvió?» on the summary ([#388](https://github.com/Juargo/mirach/issues/388)) ([6cc4518](https://github.com/Juargo/mirach/commit/6cc45188d5479c6aecda77308608737f73821d6e))
+
 ## [0.20.0](https://github.com/Juargo/mirach/compare/api-v0.19.0...api-v0.20.0) (2026-12-15)
 
 
