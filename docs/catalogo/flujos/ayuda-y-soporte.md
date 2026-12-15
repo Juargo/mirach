@@ -13,7 +13,7 @@ Resolver dudas frecuentes sin salir de la app, incluida la descarga de la cartol
 
 ## Endpoints
 
-Ninguno. La pantalla es estática y el contacto usa la app de correo del dispositivo.
+Solo `POST /api/eventos` (204, 400, 401): al abrir los pasos de un banco en la guía (17) se envía `guia_banco_abierta` con `banco` y `origen: "ayuda"` (ADR-011 §2, #389); si falla, el evento se pierde sin aviso. Por lo demás la pantalla es estática y el contacto usa la app de correo del dispositivo.
 
 ## Acciones
 
