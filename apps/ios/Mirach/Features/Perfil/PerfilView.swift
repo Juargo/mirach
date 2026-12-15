@@ -45,6 +45,7 @@ struct PerfilView: View {
             .navigationDestination(for: InicioMesRoute.self) { _ in
                 AjustePresupuestoView(ajuste: .diaCorte, api: api, onSaved: onBudgetProfileSaved)
             }
+            .navigationDestination(for: AyudaRoute.self) { _ in AyudaView() }
             .navigationDestination(for: PlanesRoute.self) { _ in
                 if let planes {
                     PlanesView(api: api, purchases: planes.purchases, userId: planes.userId) {
@@ -164,6 +165,7 @@ struct PerfilView: View {
             }
             // Hidden while the consent is unknown (loading, or its check failed).
             if let text = viewModel.consentText { consentSection(text) }
+            ayudaRow
             sessionSection
         }
     }
@@ -227,6 +229,11 @@ struct PerfilView: View {
     /// Opens "Inicio del mes" (screen 51).
     private var monthStartRow: some View {
         budgetRow(AjustePresupuestoCopy.dayRowTitle, value: InicioMesRoute(), id: "perfil.inicioMes")
+    }
+
+    /// SOP-01, SOP-02: opens "Ayuda y soporte".
+    private var ayudaRow: some View {
+        budgetRow(AyudaContenido.perfilRowTitle, value: AyudaRoute(), id: "perfil.ayuda")
     }
 
     private func budgetRow(_ title: String, value: some Hashable, id: String) -> some View {
@@ -534,7 +541,7 @@ struct PerfilView: View {
             Button(role: .destructive) {
                 confirmingDeletion = true
             } label: {
-                Text("Eliminar cuenta").frame(maxWidth: .infinity)
+                Text(PerfilViewModel.deleteAccountRowTitle).frame(maxWidth: .infinity)
             }
             .buttonStyle(SecondaryButtonStyle(ink: Color.Mirach.Feedback.errorText))
             .disabled(viewModel.isBusyWithSession)

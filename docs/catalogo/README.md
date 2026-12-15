@@ -22,6 +22,7 @@ Especificación de comportamiento de las apps nativas de Mirach (iPhone y Androi
 | Categorías y patrones | [`flujos/categorias-y-patrones.md`](flujos/categorias-y-patrones.md) | v1.0 |
 | Ingreso, perfil y mes financiero | [`flujos/ingreso-perfil-y-mes.md`](flujos/ingreso-perfil-y-mes.md) | v1.0 |
 | Importaciones, privacidad y cuenta | [`flujos/importaciones-y-cuenta.md`](flujos/importaciones-y-cuenta.md) | v1.0 |
+| Ayuda y soporte | [`flujos/ayuda-y-soporte.md`](flujos/ayuda-y-soporte.md) | v1.0 |
 | Plan y suscripción | [`flujos/planes.md`](flujos/planes.md) | v1.1 (decisión D1) |
 
 ## Mapa de navegación (v1.0)
