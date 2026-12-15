@@ -319,7 +319,9 @@ class ResumenViewModelTest {
         assertEquals(State.Loading, vm.state.value)
     }
 
-    @Test
+    // The timeout turns a request without a queued answer into a fast failure: without it, that
+    // request waits for the OkHttp read timeout and the test passes or fails by timing.
+    @Test(timeout = 10_000)
     fun aRejectedSessionSignsOutThroughTheSingle401PathAndShowsNoError() = runBlocking<Unit> {
         val server = MockWebServer().apply { start() }
         try {
@@ -327,8 +329,8 @@ class ResumenViewModelTest {
                 MockResponse.Builder().code(401).addHeader("Content-Type", "application/json")
                     .body("""{"message":"x","code":"SESION_INVALIDA"}""").build(),
             )
-            // One answer per request of the first load: the month, the month list and the plan.
-            repeat(2) {
+            // One answer per request of the first load: the month, its reading, the month list and the plan.
+            repeat(3) {
                 server.enqueue(
                     MockResponse.Builder().code(401).addHeader("Content-Type", "application/json")
                         .body("""{"message":"x","code":"SESION_INVALIDA"}""").build(),
