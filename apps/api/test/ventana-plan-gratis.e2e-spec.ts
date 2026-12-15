@@ -179,6 +179,9 @@ describe('free plan window of visible months (e2e)', () => {
       where: { userId: { in: ids } },
     });
     await prisma.categoria.deleteMany({ where: { userId: { in: ids } } });
+    await prisma.eventoProducto.deleteMany({
+      where: { user: { id: { in: ids } } },
+    });
     await prisma.user.deleteMany({ where: { id: { in: ids } } });
     await Promise.all(prismas.map((p) => p.$disconnect()));
   });

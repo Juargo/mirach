@@ -109,6 +109,7 @@ describe('free plan limits (e2e)', () => {
     await prisma.account.deleteMany(cuenta);
     await prisma.patronClasificacion.deleteMany(cuenta);
     await prisma.categoria.deleteMany(cuenta);
+    await prisma.eventoProducto.deleteMany({ where: { user: { id: user } } });
     await prisma.user.deleteMany({ where: { id: user } });
     await Promise.all(prismas.map((p) => p.$disconnect()));
   });

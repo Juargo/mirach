@@ -301,6 +301,9 @@ describe('Cross-user isolation (integration) — auth-rewired data endpoints (IS
     // patrón que categorizacion.int-spec.ts / ingesta-duplicados.int-spec.ts.
     await prisma.patronClasificacion.deleteMany({ where: { userId: userIdA } });
     await prisma.categoria.deleteMany({ where: { userId: userIdA } });
+    await prisma.eventoProducto.deleteMany({
+      where: { user: { id: { in: [userIdA, userIdB] } } },
+    });
     await prisma.user.deleteMany({
       where: { id: { in: [userIdA, userIdB] } },
     });

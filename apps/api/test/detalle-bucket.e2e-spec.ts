@@ -58,6 +58,9 @@ describe('DetalleBucketController (e2e) — GET /api/buckets/:bucket', () => {
         where: { id: { in: createdAccountIds } },
       });
     }
+    await prisma.eventoProducto.deleteMany({
+      where: { user: { id: { startsWith: RUN_ID } } },
+    });
     await prisma.user.deleteMany({
       where: { id: { startsWith: RUN_ID } },
     });

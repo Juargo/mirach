@@ -120,6 +120,9 @@ describe('free plan bank limit (e2e, IMP-24)', () => {
     await prisma.session.deleteMany(cuenta);
     await prisma.patronClasificacion.deleteMany(cuenta);
     await prisma.categoria.deleteMany(cuenta);
+    await prisma.eventoProducto.deleteMany({
+      where: { user: { id: { in: usuarios } } },
+    });
     await prisma.user.deleteMany({ where: { id: { in: usuarios } } });
     await Promise.all(prismas.map((p) => p.$disconnect()));
   });

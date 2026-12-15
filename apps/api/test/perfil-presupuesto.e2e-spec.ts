@@ -119,6 +119,9 @@ describe('GET/PUT /api/perfil/presupuesto (e2e, #110)', () => {
     await prisma.ingesta.deleteMany({ where: { userId: { in: users } } });
     await prisma.account.deleteMany({ where: { userId: { in: users } } });
     await prisma.session.deleteMany({ where: { userId: { in: users } } });
+    await prisma.eventoProducto.deleteMany({
+      where: { user: { id: { in: users } } },
+    });
     await prisma.user.deleteMany({ where: { id: { in: users } } });
     await prisma.$disconnect();
   });

@@ -92,6 +92,9 @@ describe('BucketDetalleMes (e2e) — GET /api/buckets/:bucket/detalle', () => {
     await prisma.session.deleteMany({
       where: { userId: { startsWith: RUN_ID } },
     });
+    await prisma.eventoProducto.deleteMany({
+      where: { user: { id: { startsWith: RUN_ID } } },
+    });
     await prisma.user.deleteMany({
       where: { id: { startsWith: RUN_ID } },
     });

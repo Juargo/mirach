@@ -64,6 +64,7 @@ describe('THE BINDING E2E — email change proves the ciphertext/blind-index inv
     if (!ALLOW) return;
 
     await prisma.session.deleteMany({ where: { userId } });
+    await prisma.eventoProducto.deleteMany({ where: { user: { id: userId } } });
     await prisma.user.deleteMany({ where: { id: userId } });
     await prisma.$disconnect();
   });

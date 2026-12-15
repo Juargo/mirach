@@ -94,6 +94,9 @@ describe('/api/consentimientos and the import gate (e2e, #112)', () => {
     await prisma.session.deleteMany(cuenta);
     await prisma.patronClasificacion.deleteMany(cuenta);
     await prisma.categoria.deleteMany(cuenta);
+    await prisma.eventoProducto.deleteMany({
+      where: { user: { id: { in: usuarios } } },
+    });
     await prisma.user.deleteMany({ where: { id: { in: usuarios } } });
     await Promise.all(prismas.map((p) => p.$disconnect()));
   });

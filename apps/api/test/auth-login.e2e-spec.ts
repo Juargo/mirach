@@ -86,6 +86,7 @@ describe('AuthController (e2e) — /api/auth/login, /logout, /me', () => {
     if (!ALLOW) return;
 
     await prisma.session.deleteMany({ where: { userId } });
+    await prisma.eventoProducto.deleteMany({ where: { user: { id: userId } } });
     await prisma.user.delete({ where: { id: userId } });
     await prisma.$disconnect();
   });
