@@ -57,6 +57,18 @@ Las metas son hipótesis iniciales; se ajustan con los primeros datos.
 - Los KPIs se calculan con vistas SQL. Esas vistas son también la base del panel de
   métricas agregadas (ADM-01) y del reporte de errores por banco y formato (ADM-03).
 - Retención: 13 meses. Al borrar la cuenta, sus eventos se borran en la misma transacción.
+- Emisión de los eventos del servidor (#389, 2026-12-15): los casos de uso llaman al puerto
+  `IEmisorEventos` después de terminar bien. Es *best-effort*: el evento se valida contra su
+  esquema Zod y se guarda en segundo plano; si falla, queda un `warn` con el nombre del evento
+  y el resultado del caso de uso no cambia. Se puede perder un evento suelto, y nunca falla
+  un alta ni una importación por la analítica.
+- `cuenta_eliminada` se guarda **sin `userId`**, después del borrado, porque la cuenta y sus
+  eventos ya no existen; un CHECK permite `userId` nulo solo para ese evento.
+- `perfil_cambiado` mide el perfil de presupuesto (qué cambió: perfil, día de corte o
+  ingreso), nunca montos ni metas. `ingesta_fallida` lleva la etapa (`preview` o `commit`) y
+  un código cerrado por cada error de dominio.
+- `plan_cambiado` queda **pospuesto** hasta que el cobro esté activo: el writer de derechos
+  Plus no informa qué cuenta cambió ni si cambió algo, y hoy no hay cambios de plan que medir.
 - Sin SDK de analítica de terceros en las apps: no hay identificador publicitario, no se
   necesita el aviso de rastreo de iOS y la declaración de datos de las tiendas queda simple.
 
