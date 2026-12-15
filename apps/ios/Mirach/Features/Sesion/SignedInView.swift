@@ -57,7 +57,9 @@ struct SignedInView: View {
                 onCatalogChange: catalogChanged,
                 readyNotice: environment.subir.readyNotice,
                 onUploadStatement: openUpload,
-                planes: planes
+                planes: planes,
+                confirmedIngestaId: environment.subir.lastImportedIngestaId,
+                handledStore: environment.teSirvioStore
             )
             .tabItem { Label("Resumen", systemImage: "chart.pie") }
             .tag(Tab.resumen)

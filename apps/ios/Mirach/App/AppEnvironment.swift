@@ -43,6 +43,8 @@ enum AppEnvironment {
         var googleSignIn: (any GoogleSignInLauncher)? = nil
         /// The store; `nil` hides every link to the plans (no RevenueCat key in this build).
         var purchases: (any PlusPurchases)? = nil
+        /// Which imports already had their «¿Te sirvió este resumen?» card handled.
+        var teSirvioStore: any TeSirvioHandledStore = InMemoryTeSirvioHandledStore()
     }
 
     /// `transport`, `store` and `purchases` exist so tests can wire the real middleware and
@@ -119,7 +121,8 @@ enum AppEnvironment {
             onboarding: OnboardingGate(api: api, store: onboardingStore ?? FileOnboardingSeenStore()),
             configurationProblem: problem,
             googleSignIn: GoogleSDKSignIn.fromBundle(),
-            purchases: purchases
+            purchases: purchases,
+            teSirvioStore: FileTeSirvioHandledStore()
         )
     }
 
@@ -161,6 +164,8 @@ struct StubMirachAPI: MirachAPI {
     static let savedSession = Session(
         token: "stub-token", userId: "stub-user", expiresAt: Date(timeIntervalSince1970: 4_000_000_000)
     )
+
+    func enviarRespuestaTeSirvio(_ respuesta: RespuestaTeSirvio, ocurridoEn: Date) async throws {}
 
     func version() async throws -> VersionInfo {
         VersionInfo(version: "0.0.0-stub", commit: "stub123")
@@ -385,14 +390,14 @@ struct StubMirachAPI: MirachAPI {
     /// outside the catalog is refused like the real server does (400, nothing saved).
     func commitIngesta(file: CartolaFile, password: String?, edits: [CartolaEdit]) async throws -> CartolaCommitResult {
         try checkPassword(file: file, password: password)
-        if edits.isEmpty { return CartolaCommitResult(totalTransacciones: 37, duplicadosOmitidos: 5) }
+        if edits.isEmpty { return CartolaCommitResult(ingestaId: "stub-ingesta", totalTransacciones: 37, duplicadosOmitidos: 5) }
         for edit in edits {
             let row = Self.rows.first { $0.rowIndex == edit.rowIndex }
             guard let row, !row.esDuplicado, catalogStore.category(id: edit.categoriaId) != nil else {
                 throw IngestaError.rejected(message: "Ediciones inválidas")
             }
         }
-        return CartolaCommitResult(totalTransacciones: edits.count, duplicadosOmitidos: 2)
+        return CartolaCommitResult(ingestaId: "stub-ingesta", totalTransacciones: edits.count, duplicadosOmitidos: 2)
     }
 
     private func checkPassword(file: CartolaFile, password: String?) throws {

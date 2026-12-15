@@ -508,7 +508,7 @@ struct IngestaAPITests {
             file: stagedFile(named: "c.pdf"), password: "s3creta", edits: []
         )
 
-        #expect(result == CartolaCommitResult(totalTransacciones: 37, duplicadosOmitidos: 5))
+        #expect(result == CartolaCommitResult(ingestaId: "i-1", totalTransacciones: 37, duplicadosOmitidos: 5))
         #expect(transport.requests.first?.path == "/api/ingestas/commit")
         let body = try #require(transport.bodies.first)
         #expect(body.contains(#"name="edits""#))

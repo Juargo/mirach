@@ -16,6 +16,8 @@ struct ResumenView: View {
     let onUploadStatement: () -> Void
     /// `nil` leaves the PLA-09 notice without its link.
     let planes: PlanesAccess?
+    /// The id of the last confirmed import: the «¿Te sirvió este resumen?» card asks once for it.
+    let confirmedIngestaId: String?
     @State private var showingPlanes = false
     @State private var viewModel: ResumenViewModel
     @State private var loadedToken: Int?
@@ -26,7 +28,9 @@ struct ResumenView: View {
         reloadToken: Int = 0, catalogRevision: Int = 0,
         onCatalogChange: @escaping @MainActor () -> Void = {}, readyNotice: String? = nil,
         onUploadStatement: @escaping () -> Void = {},
-        planes: PlanesAccess? = nil
+        planes: PlanesAccess? = nil,
+        confirmedIngestaId: String? = nil,
+        handledStore: any TeSirvioHandledStore = InMemoryTeSirvioHandledStore()
     ) {
         self.api = api
         self.versionViewModel = versionViewModel
@@ -36,7 +40,8 @@ struct ResumenView: View {
         self.readyNotice = readyNotice
         self.onUploadStatement = onUploadStatement
         self.planes = planes
-        _viewModel = State(initialValue: ResumenViewModel(api: api))
+        self.confirmedIngestaId = confirmedIngestaId
+        _viewModel = State(initialValue: ResumenViewModel(api: api, handledStore: handledStore))
     }
 
     var body: some View {
@@ -92,6 +97,7 @@ struct ResumenView: View {
                 if !Task.isCancelled { loadedToken = reloadToken }
             }
             .onChange(of: catalogRevision) { Task { await viewModel.refresh() } }
+            .onChange(of: confirmedIngestaId, initial: true) { viewModel.importConfirmed(ingestaId: confirmedIngestaId) }
             .navigationDestination(for: BucketRoute.self) { route in
                 DetalleBucketView(
                     api: api, bucket: route.bucket, periodo: route.periodo, catalogRevision: catalogRevision,
@@ -149,6 +155,12 @@ struct ResumenView: View {
                 EmptyMonth(onUpload: onUploadStatement)
             } else {
                 ResumenContent(mes: mes, reading: reading)
+                if viewModel.teSirvioIngestaId != nil {
+                    TeSirvioCard(
+                        onAnswer: { respuesta in Task { await viewModel.answerTeSirvio(respuesta) } },
+                        onDismiss: viewModel.dismissTeSirvio
+                    )
+                }
             }
         }
     }

@@ -103,7 +103,7 @@ extension SampleData {
         banco: "Banco de Chile", tipoCuenta: "Cuenta Corriente", numeroCuenta: "00-123-45678-09",
         totalFilas: 6, duplicados: 1, nuevas: 5, filas: rows, clasificacion: clasificacion
     )
-    static let commit = CartolaCommitResult(totalTransacciones: 37, duplicadosOmitidos: 5)
+    static let commit = CartolaCommitResult(ingestaId: "i-1", totalTransacciones: 37, duplicadosOmitidos: 5)
 }
 
 extension SampleData {
