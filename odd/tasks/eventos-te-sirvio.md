@@ -15,10 +15,10 @@ Objective: product-event infrastructure from ADR-011 §2 plus the SOP-03 questio
 | ID | Specs | Route | Status | Commit |
 |----|-------|-------|--------|--------|
 | T1 — API persistence: Prisma model, migration (RLS, CHECK on `nombre`), repository, delete with account, reassign on merge | S1 | inline | done; verifier PASS | a9a714cd |
-| T2 — API domain + use case + `POST /api/eventos` + OpenAPI | S2, S3 | inline | done | (this commit) |
-| T3 — iOS: regenerate client, carry `ingestaId`, card on Resumen, answered-store, tests | S2, S4 | inline | pending | |
-| T4 — Android: same as T3 | S2, S4 | inline | pending | |
-| T5 — Catalog + follow-up issue for the other ADR-011 §2 events | S3, S5 | inline | pending | |
+| T2 — API domain + use case + `POST /api/eventos` + OpenAPI | S2, S3 | inline | done | 7e7d8ef1 |
+| T3 — iOS: regenerate client, carry `ingestaId`, card on Resumen, answered-store, tests | S2, S4 | delegated (parallel writer) | done | 0775378c |
+| T4 — Android: same as T3 | S2, S4 | delegated (parallel writer) | done | 4a814b0e |
+| T5 — Catalog + follow-up issue for the other ADR-011 §2 events | S3, S5 | inline | catalog done (this commit); follow-up issue pending user decision | |
 
 Risk: T1 is item 1 (deletion of stored user data in the account-deletion transaction and merge); own commit. Deploy: Render does not run migrations; the additive migration is applied to production before merging.
 
@@ -30,3 +30,8 @@ Risk: T1 is item 1 (deletion of stored user data in the account-deletion transac
 - Map (explorer): template is POST /api/consentimientos; deletion transaction in `prisma-cuenta.repository.ts:23-41`; merge in `prisma-fusion-cuentas.repository.ts`; headers parsed in `middleware/app-client-headers.ts`; iOS must not use UserDefaults (file store like `OnboardingSeenStore`); apps drop `ingestaId` today.
 - T1 RED→GREEN: 3 new unit tests failed, then passed; independent verifier PASS (only `prisma-cuenta` and `prisma-fusion-cuentas` delete users in production code). Its minor note (merge test should show the destination's own events survive) is applied in T2. Integration specs not run locally (need a local DB; CI runs them).
 - T2 RED→GREEN: 4 new spec files failed to load, then 19 tests passed; OpenAPI test RED→GREEN. Request body: `{ eventos: [...] }`, 1–50 events, 204. The event schema is the object itself, not a single-member `oneOf`: it would be the contract's only `oneOf`, which the Kotlin generator handles poorly; a second event turns it into a discriminated union without changing the wire format of this one. `ingestaId` is not sent: ADR-011 lists only closed-list properties. Checks: `pnpm api test` 4252 passed; lint 0 errors (3 pre-existing warnings); tsc, `openapi:check`, `env:example:check`, build OK. Generated clients are regenerated in T3/T4, so CI is red on this commit alone.
+- T3/T4 route: Writer trigger (a), two independent units with disjoint surfaces (`apps/ios/**`, `apps/android/**`), launched together; parent owns git and checked each diff against its surface.
+- T3 iOS: 1249 MirachTests passed (writer); parent spot check `-only-testing:MirachTests/TeSirvioTests` TEST SUCCEEDED. RED by mutation (4 of 8 card tests failed with recording disabled). UI tests not run. Pending card lives in memory: an app restart before answering drops it.
+- T4 Android: 1119 unit tests passed (writer), RED by compile failure first; `assembleDebug lint` OK, lint report 0 errors. Parent rerun of ResumenViewModelTest + SubirCartolaViewModelTest: 39/39 each. One parent run failed in 1m31s while the writer's gradle run was still active; `ResumenViewModelTest.aRejectedSessionSignsOutThroughTheSingle401Path…` (MockWebServer, ~90s) was seen flaky under load by the writer too.
+- Seam: `openapi:check` OK; both generators re-run with no diff.
+- T5: catalog updated (Inicio row 05 cites SOP-03; endpoint, two actions, state, contract rule; ayuda-y-soporte sentence fixed). Follow-up issue: repo has no YAML Issue Form, so the issue-creation skill stops; draft prepared, waiting for the user.

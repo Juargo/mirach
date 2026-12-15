@@ -9,7 +9,7 @@ Resolver dudas frecuentes sin salir de la app, incluida la descarga de la cartol
 | 52 | Ayuda y soporte | Sin nodo (Figma ya no se usa) | SOP-01, SOP-02 | v1.0 |
 | 17 | Guía de descarga por banco | Ver [Subir una cartola](subir-cartola.md) | IMP-08, SOP-02 | v1.0 |
 
-«¿Te sirvió?» (SOP-03) no forma parte de esta pantalla: necesita los eventos de producto de ADR-011 (`EventoProducto` y `POST /api/eventos`), que todavía no existen.
+«¿Te sirvió?» (SOP-03) no forma parte de esta pantalla: es una tarjeta del [Inicio](inicio-y-movimientos.md#estados) que aparece después de confirmar una cartola y envía `POST /api/eventos`.
 
 ## Endpoints
 
