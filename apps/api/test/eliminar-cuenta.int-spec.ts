@@ -40,6 +40,7 @@ interface Huella {
   categoria: number;
   patron: number;
   transaccion: number;
+  evento: number;
 }
 
 describe('DELETE /api/cuenta (integration — real DB)', () => {
@@ -60,6 +61,7 @@ describe('DELETE /api/cuenta (integration — real DB)', () => {
     transaccion: await prisma.transaccion.count({
       where: { account: { userId } },
     }),
+    evento: await prisma.eventoProducto.count({ where: { userId } }),
   });
 
   const sembrar = async (userId: string, nombre: string) => {
@@ -93,6 +95,16 @@ describe('DELETE /api/cuenta (integration — real DB)', () => {
         motivoFallo: 'Extensión de archivo no soportada',
       },
     });
+    await prisma.eventoProducto.create({
+      data: {
+        userId,
+        nombre: 'respuesta_te_sirvio',
+        ocurridoEn: new Date('2026-07-16T00:00:00.000Z'),
+        plataforma: 'ios',
+        versionApp: '1.0.0',
+        propiedades: { respuesta: 'si', ingestaId: ingesta.id },
+      },
+    });
     const categoria = await prisma.categoria.findFirstOrThrow({
       where: { userId },
     });
@@ -114,6 +126,7 @@ describe('DELETE /api/cuenta (integration — real DB)', () => {
 
   const borrarTodo = async (userId: string) => {
     await prisma.session.deleteMany({ where: { userId } });
+    await prisma.eventoProducto.deleteMany({ where: { userId } });
     await prisma.transaccion.deleteMany({ where: { account: { userId } } });
     await prisma.ingesta.deleteMany({ where: { userId } });
     await prisma.patronClasificacion.deleteMany({ where: { userId } });
@@ -162,6 +175,7 @@ describe('DELETE /api/cuenta (integration — real DB)', () => {
       expect(h.categoria).toBeGreaterThan(0);
       expect(h.patron).toBeGreaterThan(0);
       expect(h.transaccion).toBe(2);
+      expect(h.evento).toBe(1);
     }
   });
 
@@ -202,6 +216,7 @@ describe('DELETE /api/cuenta (integration — real DB)', () => {
       categoria: 0,
       patron: 0,
       transaccion: 0,
+      evento: 0,
     });
     // Aislamiento (RNF-SEC-006): B no pierde ni una fila.
     expect(await huella(USER_B)).toEqual(huellaBInicial);

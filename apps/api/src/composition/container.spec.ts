@@ -145,6 +145,7 @@ describe('createContainer — revocación de Sign in with Apple al eliminar la c
       consentimiento: modelo,
       suscripcion: modelo,
       permisoPlan: modelo,
+      eventoProducto: modelo,
       transaccion: modelo,
       ingesta: modelo,
       patronClasificacion: modelo,
