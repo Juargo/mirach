@@ -19,7 +19,7 @@ Objective: the server events of ADR-011 §2 (issue #389, stage 1 of 3: server, t
 | T2 — Container wiring; `cuenta_creada` (3 paths), `consentimiento_aceptado`, `perfil_cambiado`, `cuenta_eliminada` | S1, S4, S5, S6 | inline | done | 6103a5af |
 | T3 — `plan_cambiado` | S1, S6 | — | deferred (L6) | |
 | T4 — `ingesta_preview`, `ingesta_confirmada`, `ingesta_fallida` (pipeline keeps banco and formato on failure; code mapping) | S1, S6 | inline | done | 212c69fb |
-| T5 — Docs: ADR-011 note with the decisions, apps/api/CLAUDE.md | S1–S6 | inline | done | (T5 commit) |
+| T5 — Docs: ADR-011 note with the decisions, apps/api/CLAUDE.md | S1–S6 | inline | done | 13bb6d59 |
 
 Risk: T1 is item 1 (migration changes the stored format: nullable `userId`, widened CHECK); own commit. Deploy: Render does not run migrations; the migration is additive-compatible (widening) and is applied to production before merging.
 
