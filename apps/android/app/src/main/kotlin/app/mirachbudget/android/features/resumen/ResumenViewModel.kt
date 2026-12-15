@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** State of "Resumen del mes": one month at a time, plus the list of months for the arrows. */
-class ResumenViewModel(private val api: MirachApi) : ViewModel() {
+class ResumenViewModel(private val api: MirachApi, private val teSirvioStore: TeSirvioHandledStore) : ViewModel() {
     enum class Failure {
         /** No answer from the server (offline, timeout). */
         Connection,
@@ -51,6 +51,40 @@ class ResumenViewModel(private val api: MirachApi) : ViewModel() {
      * plan is unknown: the summary does not depend on it.
      */
     val avisoFinDePrueba: StateFlow<String?> = _avisoFinDePrueba
+
+    private val _teSirvioIngestaId = MutableStateFlow<String?>(null)
+
+    /** The import the «¿Te sirvió este resumen?» card is about; `null` hides the card. */
+    val teSirvioIngestaId: StateFlow<String?> = _teSirvioIngestaId
+
+    /** An import was confirmed: the card asks about it unless it was already answered or dismissed. */
+    fun importConfirmed(ingestaId: String) {
+        if (!teSirvioStore.isHandled(ingestaId)) _teSirvioIngestaId.value = ingestaId
+    }
+
+    /** «Sí» or «No»: the card hides and the import is recorded first, so a second tap sends nothing. A failed send is ignored. */
+    suspend fun answerTeSirvio(sirvio: Boolean) {
+        if (!closeTeSirvio()) return
+        try {
+            api.enviarRespuestaTeSirvio(sirvio)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // No retry queue and no error: the answer is optional.
+        }
+    }
+
+    /** Dismissed: nothing is sent and the card never returns for this import. */
+    fun dismissTeSirvio() {
+        closeTeSirvio()
+    }
+
+    private fun closeTeSirvio(): Boolean {
+        val id = _teSirvioIngestaId.value ?: return false
+        _teSirvioIngestaId.value = null
+        teSirvioStore.markHandled(id)
+        return true
+    }
 
     /** The month asked for; null lets the API choose the latest one (first load). */
     private var requested: Periodo? = null

@@ -164,6 +164,12 @@ interface MirachApi {
     suspend fun aceptarConsentimientoCartolas()
 
     /**
+     * `POST /api/eventos` with one `respuesta_te_sirvio` event (`si` or `no`) stamped now. Throws
+     * [SessionExpiredException] on 401 and [ApiException] otherwise.
+     */
+    suspend fun enviarRespuestaTeSirvio(sirvio: Boolean)
+
+    /**
      * `DELETE /api/consentimientos/cartolas` (PRI-06): new imports are blocked until accepted again.
      * Idempotent on the server. Throws [SessionExpiredException] on 401 and [ApiException] otherwise.
      */

@@ -166,6 +166,8 @@ class SubirCartolaViewModel(
         val createdCategoryCount: Int = 0,
         /** Grows by one with every finished import: the shell reloads the Resumen when it changes. */
         val importsCompleted: Int = 0,
+        /** The id of the import confirmed last: the Resumen asks about it once. `null` until one finishes. */
+        val lastIngestaId: String? = null,
         /** The staged copy, for the "file chosen" line. `null` when nothing is staged. */
         val stagedFile: CartolaFile? = null,
         /**
@@ -600,7 +602,7 @@ class SubirCartolaViewModel(
         val summary = ImportSummary(preview.banco, result.totalTransacciones, result.duplicadosOmitidos)
         // Done: the copy and the password are not needed any more.
         clear()
-        _state.update { it.copy(step = Step.Exito(summary), importsCompleted = it.importsCompleted + 1) }
+        _state.update { it.copy(step = Step.Exito(summary), importsCompleted = it.importsCompleted + 1, lastIngestaId = result.ingestaId) }
     }
 
     private suspend fun failImport(error: Exception, sentEdits: Boolean, fromReview: Boolean) {

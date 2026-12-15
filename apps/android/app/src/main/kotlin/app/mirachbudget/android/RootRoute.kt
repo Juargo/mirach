@@ -116,7 +116,7 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
             // Keyed by person, so signing in as someone else never shows the previous Resumen.
             val resumenViewModel = viewModel<ResumenViewModel>(
                 key = "resumen-${(phase as Phase.SignedIn).userId}",
-                factory = viewModelFactory { initializer { ResumenViewModel(dependencies.api) } },
+                factory = viewModelFactory { initializer { ResumenViewModel(dependencies.api, dependencies.teSirvioStore) } },
             )
             val perfilViewModel = viewModel<PerfilViewModel>(
                 key = "perfil-${(phase as Phase.SignedIn).userId}-$sessionsEnded",
@@ -154,6 +154,10 @@ fun RootRoute(dependencies: AppEnvironment.Dependencies) {
                     resumenViewModel.load()
                     movimientosViewModel.reload()
                 }
+            }
+            // The summary asks «¿Te sirvió?» once about each confirmed import.
+            LaunchedEffect(subirState.lastIngestaId) {
+                subirState.lastIngestaId?.let(resumenViewModel::importConfirmed)
             }
             // Confirming, undoing or leaving screen 25 changes what every total shows: read them again.
             LaunchedEffect(traspasosRevision) {

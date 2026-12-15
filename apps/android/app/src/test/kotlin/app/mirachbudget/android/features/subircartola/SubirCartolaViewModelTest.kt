@@ -492,6 +492,7 @@ class SubirCartolaViewModelTest : SubirCartolaTestBase() {
         assertEquals(Step.Exito(summary), vm.state.value.step)
         assertEquals(Triple(staged, null, emptyList<CartolaEdit>()), api.commitCalls.single())
         assertEquals(1, vm.state.value.importsCompleted)
+        assertEquals(commitResult.ingestaId, vm.state.value.lastIngestaId)
         assertEquals(emptyList<Any>(), stagedCopies())
         assertNull(vm.state.value.stagedFile)
         assertEquals("4 movimientos importados de Banco de Chile", SubirCartolaMessages.headline(summary))

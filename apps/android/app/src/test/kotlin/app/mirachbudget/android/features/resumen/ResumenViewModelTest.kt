@@ -41,7 +41,9 @@ class ResumenViewModelTest {
 
     private fun periodos(vararg texts: String): List<Periodo> = texts.map(::periodo)
 
-    private fun viewModel() = ResumenViewModel(api)
+    private val handled = InMemoryTeSirvioHandledStore()
+
+    private fun viewModel() = ResumenViewModel(api, handled)
 
     private fun answers(vararg months: ResumenMes) {
         api.onResumen = { p -> months.firstOrNull { p == null || it.periodo == p } ?: error("no month for $p") }
@@ -341,7 +343,7 @@ class ResumenViewModelTest {
                 onSessionExpired = { controller?.sessionExpired(it) },
             )
             controller = SessionController(real, store).also { it.signIn(checkNotNull(store.load())) }
-            val vm = ResumenViewModel(real)
+            val vm = ResumenViewModel(real, handled)
 
             vm.load()
 
@@ -351,6 +353,80 @@ class ResumenViewModelTest {
         } finally {
             server.close()
         }
+    }
+
+    // --- «¿Te sirvió este resumen?» (S4)
+
+    @Test
+    fun theCardShowsAfterAConfirmedImportThatWasNotAnsweredYet() {
+        val vm = viewModel()
+
+        vm.importConfirmed("ing-1")
+
+        assertEquals("ing-1", vm.teSirvioIngestaId.value)
+    }
+
+    @Test
+    fun theCardIsHiddenWhenNoImportWasConfirmed() {
+        assertNull(viewModel().teSirvioIngestaId.value)
+    }
+
+    @Test
+    fun yesSendsOneEventWithSiThenHidesAndRecordsTheImport() = runTest {
+        val vm = viewModel()
+        vm.importConfirmed("ing-1")
+
+        vm.answerTeSirvio(true)
+
+        assertEquals(listOf(true), api.respuestasTeSirvio)
+        assertNull(vm.teSirvioIngestaId.value)
+        assertTrue(handled.isHandled("ing-1"))
+    }
+
+    @Test
+    fun noSendsOneEventWithNoThenHidesAndRecordsTheImport() = runTest {
+        val vm = viewModel()
+        vm.importConfirmed("ing-1")
+
+        vm.answerTeSirvio(false)
+
+        assertEquals(listOf(false), api.respuestasTeSirvio)
+        assertNull(vm.teSirvioIngestaId.value)
+        assertTrue(handled.isHandled("ing-1"))
+    }
+
+    @Test
+    fun dismissingSendsNothingHidesAndRecordsTheImport() {
+        val vm = viewModel()
+        vm.importConfirmed("ing-1")
+
+        vm.dismissTeSirvio()
+
+        assertTrue(api.respuestasTeSirvio.isEmpty())
+        assertNull(vm.teSirvioIngestaId.value)
+        assertTrue(handled.isHandled("ing-1"))
+    }
+
+    @Test
+    fun anImportAlreadyHandledNeverShowsTheCardAgain() {
+        handled.markHandled("ing-1")
+        val vm = viewModel()
+
+        vm.importConfirmed("ing-1")
+
+        assertNull(vm.teSirvioIngestaId.value)
+    }
+
+    @Test
+    fun aFailedSendIsIgnoredAndTheCardStillHidesAndRecords() = runTest {
+        api.onEnviarRespuestaTeSirvio = { throw IOException("offline") }
+        val vm = viewModel()
+        vm.importConfirmed("ing-1")
+
+        vm.answerTeSirvio(true)
+
+        assertNull(vm.teSirvioIngestaId.value)
+        assertTrue(handled.isHandled("ing-1"))
     }
 
     // --- end of trial notice (PLA-09)

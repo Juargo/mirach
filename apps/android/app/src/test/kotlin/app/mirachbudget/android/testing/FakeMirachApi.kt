@@ -71,6 +71,9 @@ class FakeMirachApi : MirachApi {
     var onConsentimientos: suspend () -> Consentimientos = { error("consentimientos() not scripted") }
     var onAceptarConsentimientoCartolas: suspend () -> Unit = {}
     var onRevocarConsentimientoCartolas: suspend () -> Unit = {}
+    var onEnviarRespuestaTeSirvio: suspend (Boolean) -> Unit = {}
+    /** Every «¿Te sirvió este resumen?» answer sent, in order: `true` for «Sí». */
+    val respuestasTeSirvio = mutableListOf<Boolean>()
     var onCartolasSubidas: suspend () -> List<CartolaSubida> = { error("cartolasSubidas() not scripted") }
     var onExportarMovimientos: suspend () -> ByteArray = { error("exportarMovimientos() not scripted") }
     var exportCalls = 0
@@ -297,6 +300,11 @@ class FakeMirachApi : MirachApi {
     override suspend fun aceptarConsentimientoCartolas() {
         aceptarConsentimientoCalls++
         onAceptarConsentimientoCartolas()
+    }
+
+    override suspend fun enviarRespuestaTeSirvio(sirvio: Boolean) {
+        respuestasTeSirvio += sirvio
+        onEnviarRespuestaTeSirvio(sirvio)
     }
 
     override suspend fun revocarConsentimientoCartolas() {
