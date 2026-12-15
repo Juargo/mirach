@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.20.0](https://github.com/Juargo/mirach/compare/api-v0.19.0...api-v0.20.0) (2026-12-15)
+
+
+### Features
+
+* **api:** align the category icon allowlist with CLA-11 ([35e8988](https://github.com/Juargo/mirach/commit/35e8988bae6157b3533f9e30cb2ec736f00d823c))
+* **api:** align the category icon allowlist with CLA-11 ([782b5c8](https://github.com/Juargo/mirach/commit/782b5c877bc2ccfbfe4abd23cdcf41b72922a2fe)), closes [#159](https://github.com/Juargo/mirach/issues/159)
+* **api:** cap PDF ingestion at 50 pages and 10 seconds of reading ([f05f858](https://github.com/Juargo/mirach/commit/f05f8581e5944bfd2c2f1cc2b8b152451dd618cc)), closes [#148](https://github.com/Juargo/mirach/issues/148)
+* **api:** cap PDF ingestion at 50 pages and 10 seconds of reading ([#148](https://github.com/Juargo/mirach/issues/148)) ([9c03fd6](https://github.com/Juargo/mirach/commit/9c03fd648c46dbc464b040632c7d2ec480f40c56))
+* **api:** import detail with GET /api/ingestas/{id} (IMP-09, IMP-22) ([0deb993](https://github.com/Juargo/mirach/commit/0deb993fc72063e62e40f116469ffd59ab19a8eb))
+* **api:** import detail with GET /api/ingestas/{id} (IMP-09, IMP-22) ([12143bf](https://github.com/Juargo/mirach/commit/12143bf5eb085c8dcf903501875ebcd8f295a5a8)), closes [#143](https://github.com/Juargo/mirach/issues/143)
+* **api:** own-account transfers and refunds (rules 4 and 5) ([3b4041a](https://github.com/Juargo/mirach/commit/3b4041af306da8026ad35ad16276bd488acc06fc))
+* **api:** reject credit card statements without storing anything (IMP-02) ([a779ab9](https://github.com/Juargo/mirach/commit/a779ab96ce4cb3b363cc8760a35487153923501a))
+* **api:** reject credit card statements without storing anything (IMP-02) ([82763be](https://github.com/Juargo/mirach/commit/82763bea7af9439d2f4ce69c8105a6c5e9424119))
+* **api:** sign out on every device with DELETE /api/sesiones (AUTH-06) ([36677d2](https://github.com/Juargo/mirach/commit/36677d2068bede7a01e296b6d3cc3135927c1e41))
+* **api:** sign out on every device with DELETE /api/sesiones (AUTH-06) ([7858780](https://github.com/Juargo/mirach/commit/78587808b6d7d8bad49ff7ff03f7a7b1d6fb7e4b)), closes [#146](https://github.com/Juargo/mirach/issues/146)
+* **api:** sliding 30-day session with a 180-day cap (ADR-006) ([09d3407](https://github.com/Juargo/mirach/commit/09d3407e44086ea303fdca9e587b0df679f04e73))
+* **api:** sliding 30-day session with a 180-day cap (ADR-006) ([323b3d2](https://github.com/Juargo/mirach/commit/323b3d2d02c5d797f05424c79b1163654f6e48a7)), closes [#147](https://github.com/Juargo/mirach/issues/147)
+* **api:** subtract refunds from their spending category (rule 5) ([add826b](https://github.com/Juargo/mirach/commit/add826bdb6fc7ce7a08935c402326b14de41eb50))
+* **api:** suggest, confirm and discard own-account transfers (rule 4) ([4258d68](https://github.com/Juargo/mirach/commit/4258d68fa0ccb75e29f4ff9eb4ce47c3fe295c85))
+
+
+### Bug Fixes
+
+* **api:** leave own transfers out of the month reading count ([2b157b9](https://github.com/Juargo/mirach/commit/2b157b9607046a793e58c9357e30131fa362996e))
+
 ## [0.19.0](https://github.com/Juargo/mirach/compare/api-v0.18.0...api-v0.19.0) (2026-12-11)
 
 
