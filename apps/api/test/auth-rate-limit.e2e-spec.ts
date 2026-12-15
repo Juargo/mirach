@@ -50,6 +50,9 @@ describe('AuthController (e2e) — rate limiting on POST /api/auth/login', () =>
     await prisma.session.deleteMany({
       where: { userId: { in: createdUserIds } },
     });
+    await prisma.eventoProducto.deleteMany({
+      where: { user: { id: { in: createdUserIds } } },
+    });
     await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
     await prisma.$disconnect();
   });

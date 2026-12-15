@@ -7,6 +7,7 @@ import type { IdentidadExterna } from '../application/ports/verificador-identida
 import { NoOpLogger } from '../../test/support/logger.double';
 import { IniciarVinculacionGoogleUseCase } from '../application/use-cases/iniciar-vinculacion-google.use-case';
 import { VincularGoogleUseCase } from '../application/use-cases/vincular-google.use-case';
+import { EmisorEventosEnMemoria } from '../../test/support/emisor-eventos.double';
 
 const LINK_INTENT_KEY = Buffer.alloc(32, 3);
 
@@ -32,7 +33,7 @@ function fakeCrypto(): ICryptoService {
 }
 
 /**
- * crearAuthGoogle(prisma, env, crypto, blindIndex, linkIntentKey, logger) —
+ * crearAuthGoogle(prisma, env, crypto, blindIndex, linkIntentKey, logger, emisor) —
  * design §4.3/§3.4, D-04.
  *
  * Cubre la activación por presencia (C1.3): `undefined` cuando falta
@@ -58,6 +59,7 @@ describe('crearAuthGoogle (design §4.3)', () => {
       blindIndex,
       LINK_INTENT_KEY,
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     expect(graph).toBeUndefined();
@@ -76,6 +78,7 @@ describe('crearAuthGoogle (design §4.3)', () => {
       { compute: vi.fn().mockReturnValue('blind') },
       LINK_INTENT_KEY,
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     const result = await graph!.loginConGoogle.execute({
@@ -102,6 +105,7 @@ describe('crearAuthGoogle (design §4.3)', () => {
       blindIndex,
       LINK_INTENT_KEY,
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     expect(graph).toBeUndefined();
@@ -122,6 +126,7 @@ describe('crearAuthGoogle (design §4.3)', () => {
       blindIndex,
       LINK_INTENT_KEY,
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     expect(graph).toBeUndefined();
@@ -142,6 +147,7 @@ describe('crearAuthGoogle (design §4.3)', () => {
       blindIndex,
       LINK_INTENT_KEY,
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     expect(graph).toBeDefined();
@@ -171,13 +177,14 @@ describe('crearAuthGoogle (design §4.3)', () => {
       blindIndex,
       LINK_INTENT_KEY,
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     expect(graph!.verificador).toBe(graph!.iniciador);
   });
 
-  it('construye sus colaboradores (reloj/tokens/sessions) INTERNAMENTE — la firma solo acepta prisma/env/crypto/blindIndex/linkIntentKey/logger, nunca los recibe como parámetro (design §4.3/§3.4, ADR-033 slice A)', () => {
-    expect(crearAuthGoogle.length).toBe(6);
+  it('construye sus colaboradores (reloj/tokens/sessions) INTERNAMENTE — la firma solo acepta prisma/env/crypto/blindIndex/linkIntentKey/logger y el emisor de eventos compartido (#389), nunca los recibe como parámetro (design §4.3/§3.4, ADR-033 slice A)', () => {
+    expect(crearAuthGoogle.length).toBe(7);
   });
 
   it('usa la MISMA instancia de blindIndex recibida — nunca una re-derivación (4R carry-forward, design §5.5)', async () => {
@@ -196,6 +203,7 @@ describe('crearAuthGoogle (design §4.3)', () => {
       blindIndex,
       LINK_INTENT_KEY,
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     // No hay match por googleSub ni por email → intento de signup (ADR-041),
@@ -233,6 +241,7 @@ describe('crearAuthGoogle (design §4.3)', () => {
       blindIndex,
       LINK_INTENT_KEY,
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     // El hasher real (argon2) rechaza este hash — el flujo se detiene en la
@@ -267,6 +276,7 @@ describe('crearAuthGoogle (design §4.3)', () => {
       blindIndex,
       LINK_INTENT_KEY,
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     await graph!.vincularGoogle.execute({ userId: 'user-1', sub: 'sub-1' });

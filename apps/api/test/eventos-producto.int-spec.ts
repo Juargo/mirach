@@ -91,7 +91,8 @@ describe('PrismaEventoProductoRepository (integración, ADR-011 §2)', () => {
   });
 
   it.each([
-    ['a name outside the closed list', { nombre: 'resumen_visto' }],
+    ['a name outside the closed list', { nombre: 'evento_inventado' }],
+    ['a user event without a user', { userId: null }],
     ['a platform outside the closed list', { plataforma: 'web' }],
   ])('the database rejects %s (CHECK)', async (_caso, over) => {
     await expect(
@@ -105,5 +106,30 @@ describe('PrismaEventoProductoRepository (integración, ADR-011 §2)', () => {
         },
       }),
     ).rejects.toThrow();
+  });
+
+  it('stores cuenta_eliminada without a user (#389)', async () => {
+    const antes = await prisma.eventoProducto.count({
+      where: { userId: null, nombre: 'cuenta_eliminada' },
+    });
+
+    await repo.registrarDelServidor(
+      null,
+      { nombre: NombreEventoProducto.CuentaEliminada, propiedades: {} },
+      ocurridoEn,
+    );
+
+    const fila = await prisma.eventoProducto.findFirstOrThrow({
+      where: { userId: null, nombre: 'cuenta_eliminada', ocurridoEn },
+      orderBy: { id: 'desc' },
+    });
+    expect(fila.plataforma).toBeNull();
+    expect(fila.propiedades).toEqual({});
+    expect(
+      await prisma.eventoProducto.count({
+        where: { userId: null, nombre: 'cuenta_eliminada' },
+      }),
+    ).toBe(antes + 1);
+    await prisma.eventoProducto.delete({ where: { id: fila.id } });
   });
 });

@@ -8,6 +8,7 @@ import { IngresoDeclaradoInvalidoError } from '../../domain/errors/ingreso-decla
 import { PlanPlusRequeridoError } from '../../domain/errors/plan-plus-requerido.error';
 import { IPerfilPresupuestoRepository } from '../ports/perfil-presupuesto.port';
 import { NoOpLogger } from '../../../test/support/logger.double';
+import { EmisorEventosEnMemoria } from '../../../test/support/emisor-eventos.double';
 import {
   ActualizarPerfilPresupuestoUseCase,
   ObtenerPerfilPresupuestoUseCase,
@@ -43,6 +44,7 @@ describe('ActualizarPerfilPresupuestoUseCase (#110)', () => {
       repo,
       new NoOpLogger(),
       CON_PLUS,
+      new EmisorEventosEnMemoria(),
     );
 
     const r = await uc.execute({ userId: 'user-a', perfil: '80_10_10' });
@@ -60,6 +62,7 @@ describe('ActualizarPerfilPresupuestoUseCase (#110)', () => {
       repo,
       new NoOpLogger(),
       CON_PLUS,
+      new EmisorEventosEnMemoria(),
     );
     const metas = {
       [Bucket.Necesidades]: 5500n,
@@ -84,6 +87,7 @@ describe('ActualizarPerfilPresupuestoUseCase (#110)', () => {
       repo,
       new NoOpLogger(),
       CON_PLUS,
+      new EmisorEventosEnMemoria(),
     );
 
     const r = await uc.execute({
@@ -106,6 +110,7 @@ describe('ActualizarPerfilPresupuestoUseCase (#110)', () => {
       repo,
       new NoOpLogger(),
       CON_PLUS,
+      new EmisorEventosEnMemoria(),
     );
 
     const r = await uc.execute({
@@ -135,6 +140,7 @@ describe('ActualizarPerfilPresupuestoUseCase — financial month (#111)', () => 
       repo,
       new NoOpLogger(),
       CON_PLUS,
+      new EmisorEventosEnMemoria(),
     );
 
     const r = await uc.execute({
@@ -158,6 +164,7 @@ describe('ActualizarPerfilPresupuestoUseCase — financial month (#111)', () => 
       repo,
       new NoOpLogger(),
       CON_PLUS,
+      new EmisorEventosEnMemoria(),
     );
 
     const r = await uc.execute({ userId: 'user-a', perfil: '80_10_10' });
@@ -174,6 +181,7 @@ describe('ActualizarPerfilPresupuestoUseCase — financial month (#111)', () => 
       repo,
       new NoOpLogger(),
       CON_PLUS,
+      new EmisorEventosEnMemoria(),
     );
 
     const r = await uc.execute({
@@ -192,6 +200,7 @@ describe('ActualizarPerfilPresupuestoUseCase — financial month (#111)', () => 
       repo,
       new NoOpLogger(),
       CON_PLUS,
+      new EmisorEventosEnMemoria(),
     );
 
     const r = await uc.execute({
@@ -210,6 +219,7 @@ describe('ActualizarPerfilPresupuestoUseCase — financial month (#111)', () => 
       repo,
       new NoOpLogger(),
       CON_PLUS,
+      new EmisorEventosEnMemoria(),
     );
 
     const r = await uc.execute({
@@ -230,7 +240,12 @@ describe('ActualizarPerfilPresupuestoUseCase — perfil propio es Plus (PLA-01)'
     [Bucket.Ahorro]: 1500n,
   };
   const sinPlus = (repo: IPerfilPresupuestoRepository) =>
-    new ActualizarPerfilPresupuestoUseCase(repo, new NoOpLogger(), SIN_PLUS);
+    new ActualizarPerfilPresupuestoUseCase(
+      repo,
+      new NoOpLogger(),
+      SIN_PLUS,
+      new EmisorEventosEnMemoria(),
+    );
 
   it('sin Plus no se puede pasar a un perfil propio, y no se guarda nada', async () => {
     const repo = makeRepo();
@@ -295,5 +310,100 @@ describe('ActualizarPerfilPresupuestoUseCase — perfil propio es Plus (PLA-01)'
     });
 
     expect(r.getError()).toBeInstanceOf(PerfilNoSuma100Error);
+  });
+});
+
+describe('ActualizarPerfilPresupuestoUseCase — perfil_cambiado (ADR-011 §2, #389)', () => {
+  function armar(inicial = PerfilPresupuesto.porDefecto()) {
+    const repo = makeRepo(inicial);
+    const emisor = new EmisorEventosEnMemoria();
+    const uc = new ActualizarPerfilPresupuestoUseCase(
+      repo,
+      new NoOpLogger(),
+      CON_PLUS,
+      emisor,
+    );
+    return { uc, emisor };
+  }
+
+  it('emits the new profile id and every field that changed, never an amount', async () => {
+    const { uc, emisor } = armar();
+
+    await uc.execute({
+      userId: 'user-a',
+      perfil: '80_10_10',
+      diaCorte: 25,
+      ingresoDeclarado: 1_500_000n,
+    });
+
+    expect(emisor.emitidos).toEqual([
+      {
+        userId: 'user-a',
+        evento: {
+          nombre: 'perfil_cambiado',
+          propiedades: {
+            perfil: '80_10_10',
+            cambios: ['perfil', 'dia_corte', 'ingreso'],
+          },
+        },
+      },
+    ]);
+    expect(JSON.stringify(emisor.emitidos)).not.toContain('1500000');
+  });
+
+  it('a custom profile with new goals counts as a profile change, without the goals', async () => {
+    const { uc, emisor } = armar(
+      PerfilPresupuesto.personalizado({
+        [Bucket.Necesidades]: 6000n,
+        [Bucket.Deseos]: 2500n,
+        [Bucket.Ahorro]: 1500n,
+      }).getValue(),
+    );
+
+    await uc.execute({
+      userId: 'user-a',
+      perfil: 'personalizado',
+      metas: {
+        [Bucket.Necesidades]: 7000n,
+        [Bucket.Deseos]: 1500n,
+        [Bucket.Ahorro]: 1500n,
+      },
+    });
+
+    expect(emisor.emitidos).toEqual([
+      {
+        userId: 'user-a',
+        evento: {
+          nombre: 'perfil_cambiado',
+          propiedades: { perfil: 'personalizado', cambios: ['perfil'] },
+        },
+      },
+    ]);
+  });
+
+  it('only the cut-off day changed', async () => {
+    const { uc, emisor } = armar();
+
+    await uc.execute({ userId: 'user-a', perfil: '50_30_20', diaCorte: 10 });
+
+    expect(emisor.emitidos.map((e) => e.evento.propiedades)).toEqual([
+      { perfil: '50_30_20', cambios: ['dia_corte'] },
+    ]);
+  });
+
+  it('emits nothing when the save changes nothing', async () => {
+    const { uc, emisor } = armar();
+
+    await uc.execute({ userId: 'user-a', perfil: '50_30_20' });
+
+    expect(emisor.emitidos).toEqual([]);
+  });
+
+  it('emits nothing when the update is rejected', async () => {
+    const { uc, emisor } = armar();
+
+    await uc.execute({ userId: 'user-a', perfil: '50_30_20', diaCorte: 29 });
+
+    expect(emisor.emitidos).toEqual([]);
   });
 });

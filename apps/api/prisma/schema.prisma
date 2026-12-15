@@ -100,15 +100,17 @@ model Consentimiento {
   @@index([userId])
 }
 
-// ADR-011 §2, SOP-03 (#388): product events sent by the apps. `nombre` and
-// `plataforma` are limited by a CHECK in the migration because Prisma does not
-// model them; `propiedades` holds only values from closed lists (validated by
-// the Zod schema of each event), never amounts, descriptions, emails or free
-// text. Deleted with the account and reassigned on an account merge.
+// ADR-011 §2, SOP-03 (#388, #389): product events sent by the apps and emitted
+// by the API. `nombre` and `plataforma` are limited by a CHECK in the migration
+// because Prisma does not model them; `propiedades` holds only values from
+// closed lists (validated by the Zod schema of each event), never amounts,
+// descriptions, emails or free text. Deleted with the account and reassigned
+// on an account merge. `userId` is null only for `cuenta_eliminada` (a CHECK),
+// written after the account is gone.
 model EventoProducto {
   id          String   @id @default(cuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id])
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Restrict)
   nombre      String
   ocurridoEn  DateTime
   plataforma  String?

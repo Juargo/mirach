@@ -57,6 +57,7 @@ import { PrismaAccountReader } from '../src/infrastructure/persistence/prisma-ac
 import { PrismaTransaccionBucketRepository } from '../src/infrastructure/persistence/prisma-transaccion-bucket.repository';
 import { PrismaTransaccionClasificacionRepository } from '../src/infrastructure/persistence/prisma-transaccion-clasificacion.repository';
 import { crearCatalogoParaUsuario } from './support/catalogo.fixture';
+import { EmisorEventosEnMemoria } from './support/emisor-eventos.double';
 
 /**
  * Integration tests for US-057 — Import Preview + Commit (PR6, T-33).
@@ -150,6 +151,7 @@ function crearCommitIngestaConCatalogo(
     ),
     new PrismaRegistrarIngestaFallidaRepository(prisma),
     logger,
+    new EmisorEventosEnMemoria(),
   );
 }
 
@@ -248,6 +250,7 @@ function crearPreviewIngestaConCatalogo(
     catalogo,
     new CategorizarTransaccionUseCase(logger),
     logger,
+    new EmisorEventosEnMemoria(),
   );
 }
 
@@ -389,6 +392,7 @@ describe('US-057 CA-06.P — user isolation in preview dedup (PREV-EXT-01, RNF-S
       cryptoService,
       blindIndex,
       logger,
+      new EmisorEventosEnMemoria(),
     );
 
     await prisma.user.create({ data: { id: USER_A, nombre: `A ${RUN_ID}` } });
@@ -564,7 +568,13 @@ describe('US-057 CA-06 — commit isolation: cross-tenant categoriaId rejected (
       deriveBlindIndexKey(Buffer.from(buildTestEnv().ENCRYPTION_KEY, 'base64')),
     );
     const logger = createPinoLogger({ pretty: false });
-    const commitB = crearCommitIngesta(prisma, cryptoService, blindIdx, logger);
+    const commitB = crearCommitIngesta(
+      prisma,
+      cryptoService,
+      blindIdx,
+      logger,
+      new EmisorEventosEnMemoria(),
+    );
 
     const result = await commitB.execute({
       fileReader: new BufferFileReader(
@@ -628,7 +638,13 @@ describe('US-057 CA-03 — dedup-at-commit: second commit omits duplicates witho
       deriveBlindIndexKey(Buffer.from(buildTestEnv().ENCRYPTION_KEY, 'base64')),
     );
     const logger = createPinoLogger({ pretty: false });
-    commitUseCase = crearCommitIngesta(prisma, cryptoService, blindIdx, logger);
+    commitUseCase = crearCommitIngesta(
+      prisma,
+      cryptoService,
+      blindIdx,
+      logger,
+      new EmisorEventosEnMemoria(),
+    );
 
     await prisma.user.create({
       data: { id: USER_ID, nombre: `CA03 ${RUN_ID}` },
@@ -745,6 +761,7 @@ describe('US-057 CA-02 — overlay persistence: committed rows carry categoriaId
       cryptoService,
       blindIdx,
       logger,
+      new EmisorEventosEnMemoria(),
     );
 
     app = createApp(createTestContainer(env, prisma), env);
@@ -761,7 +778,13 @@ describe('US-057 CA-02 — overlay persistence: committed rows carry categoriaId
     expect(catId).toBeTruthy();
 
     // Use the SEEDED user's ID for commitUseCase (matches sesion.userId)
-    commitUseCase = crearCommitIngesta(prisma, cryptoService, blindIdx, logger);
+    commitUseCase = crearCommitIngesta(
+      prisma,
+      cryptoService,
+      blindIdx,
+      logger,
+      new EmisorEventosEnMemoria(),
+    );
 
     await prisma.user.create({
       data: { id: USER_ID, nombre: `CA02 ${RUN_ID}` },
@@ -1374,7 +1397,13 @@ describe('US-057 CA-06 historial — commit registers PROCESADA; pipeline failur
       deriveBlindIndexKey(Buffer.from(buildTestEnv().ENCRYPTION_KEY, 'base64')),
     );
     const logger = createPinoLogger({ pretty: false });
-    commitUseCase = crearCommitIngesta(prisma, cryptoService, blindIdx, logger);
+    commitUseCase = crearCommitIngesta(
+      prisma,
+      cryptoService,
+      blindIdx,
+      logger,
+      new EmisorEventosEnMemoria(),
+    );
 
     await prisma.user.create({
       data: { id: USER_ID, nombre: `Hist ${RUN_ID}` },

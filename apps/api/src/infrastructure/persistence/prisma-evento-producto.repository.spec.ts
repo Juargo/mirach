@@ -52,3 +52,30 @@ describe('PrismaEventoProductoRepository.registrar', () => {
     });
   });
 });
+
+describe('PrismaEventoProductoRepository.registrarDelServidor', () => {
+  it('inserts one row without app context, with a null userId when the account is gone', async () => {
+    const create = vi.fn().mockResolvedValue({});
+    const prisma = {
+      eventoProducto: { create },
+    } as unknown as PrismaClient;
+    const ocurridoEn = new Date('2026-12-15T12:00:00.000Z');
+
+    await new PrismaEventoProductoRepository(prisma).registrarDelServidor(
+      null,
+      { nombre: NombreEventoProducto.CuentaEliminada, propiedades: {} },
+      ocurridoEn,
+    );
+
+    expect(create).toHaveBeenCalledExactlyOnceWith({
+      data: {
+        userId: null,
+        nombre: 'cuenta_eliminada',
+        ocurridoEn,
+        plataforma: null,
+        versionApp: null,
+        propiedades: {},
+      },
+    });
+  });
+});

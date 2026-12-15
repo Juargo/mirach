@@ -32,7 +32,10 @@ import type {
 } from '../ports/categoria-repository.port';
 import type { IRegistrarIngestaFallidaWriter } from '../ports/registrar-ingesta-fallida.port';
 import type { ILogger } from '../ports/logger.port';
-import { EjecutarPipelineIngestaUseCase } from './ejecutar-pipeline-ingesta.use-case';
+import {
+  ContextoPipelineIngesta,
+  EjecutarPipelineIngestaUseCase,
+} from './ejecutar-pipeline-ingesta.use-case';
 import { DetectarDuplicadosUseCase } from './detectar-duplicados.use-case';
 import { CategorizarTransaccionUseCase } from './categorizar-transaccion.use-case';
 import { PersistTransactionsUseCase } from './persist-transactions.use-case';
@@ -42,6 +45,12 @@ import {
   seleccionarCategoriaPorDefecto,
   type CategoriaPorDefecto,
 } from '../services/categoria-por-defecto';
+import type { IEmisorEventos } from '../ports/emisor-eventos.port';
+import {
+  emitirResultadoIngesta,
+  formatoDeLector,
+} from '../services/eventos-ingesta';
+import { EtapaIngesta } from '../../domain/value-objects/evento-producto';
 
 // ---------------------------------------------------------------------------
 // Public contracts
@@ -180,12 +189,30 @@ export class CommitIngestaUseCase {
     /** Single writer of FALLIDA entries (US-004). */
     private readonly ingestaFallidaWriter: IRegistrarIngestaFallidaWriter,
     private readonly logger: ILogger,
+    /** Product events (#389): the outcome of every commit. */
+    private readonly emisor: IEmisorEventos,
     /** IMP-24: bank limit of the free plan; the default applies none. */
     private readonly limiteBancos: ILimiteBancos = SIN_LIMITE_BANCOS,
   ) {}
 
   async execute(
     input: CommitIngestaInput,
+  ): Promise<Result<CommitIngestaResult, CommitIngestaError>> {
+    const contexto: ContextoPipelineIngesta = {};
+    const resultado = await this.ejecutar(input, contexto);
+    emitirResultadoIngesta(this.emisor, {
+      userId: input.userId,
+      etapa: EtapaIngesta.Commit,
+      resultado,
+      banco: contexto.banco,
+      formato: formatoDeLector(input.fileReader),
+    });
+    return resultado;
+  }
+
+  private async ejecutar(
+    input: CommitIngestaInput,
+    contexto: ContextoPipelineIngesta,
   ): Promise<Result<CommitIngestaResult, CommitIngestaError>> {
     // OUTER backstop — catches unexpected mid-flight explosions AFTER pipeline succeeds.
     // If we reach here before the pipeline completes, we still try to register FALLIDA
@@ -201,9 +228,13 @@ export class CommitIngestaUseCase {
     }
 
     try {
-      return await this.runCommit(input, (pipelineSuccess: boolean) => {
-        pipelineSucceeded = pipelineSuccess;
-      });
+      return await this.runCommit(
+        input,
+        (pipelineSuccess: boolean) => {
+          pipelineSucceeded = pipelineSuccess;
+        },
+        contexto,
+      );
     } catch (error) {
       // Mid-flight explosion after pipeline succeeded → register FALLIDA
       if (pipelineSucceeded) {
@@ -224,12 +255,16 @@ export class CommitIngestaUseCase {
   private async runCommit(
     input: CommitIngestaInput,
     markPipelineSucceeded: (v: boolean) => void,
+    contexto: ContextoPipelineIngesta,
   ): Promise<Result<CommitIngestaResult, CommitIngestaError>> {
     // ── 1. Shared front pipeline ──────────────────────────────────────────────
-    const pipelineResult = await this.ejecutarPipelineUseCase.execute({
-      fileReader: input.fileReader,
-      password: input.password,
-    });
+    const pipelineResult = await this.ejecutarPipelineUseCase.execute(
+      {
+        fileReader: input.fileReader,
+        password: input.password,
+      },
+      contexto,
+    );
     if (pipelineResult.isFail()) {
       const error = pipelineResult.getError();
       // D-09 carve-out: a locked/wrong-password PDF is a validation error,

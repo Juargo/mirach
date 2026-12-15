@@ -33,6 +33,7 @@ import { PrismaRegistrarIngestaFallidaRepository } from '../infrastructure/persi
 import { PrismaCatalogoClasificacionRepository } from '../infrastructure/persistence/prisma-catalogo-clasificacion.repository';
 import { PrismaCategoriaRepository } from '../infrastructure/persistence/prisma-categoria.repository';
 import { PrismaTransaccionExistenteReader } from '../infrastructure/persistence/prisma-transaccion-existente.reader';
+import type { IEmisorEventos } from '../application/ports/emisor-eventos.port';
 
 /**
  * crearCommitIngesta — ensambla el grafo del CommitIngestaUseCase (US-057 PR4).
@@ -61,6 +62,7 @@ export function crearCommitIngesta(
   crypto: ICryptoService,
   blindIndex: IBlindIndexService,
   logger: ILogger,
+  emisor: IEmisorEventos,
   limiteBancos: ILimiteBancos = SIN_LIMITE_BANCOS,
 ): CommitIngestaUseCase {
   const ejecutarPipelineUseCase = new EjecutarPipelineIngestaUseCase(
@@ -106,6 +108,7 @@ export function crearCommitIngesta(
     // FALLIDA registration (US-004)
     new PrismaRegistrarIngestaFallidaRepository(prisma),
     logger,
+    emisor,
     limiteBancos,
   );
 }

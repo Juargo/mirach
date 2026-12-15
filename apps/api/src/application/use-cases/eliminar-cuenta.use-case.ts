@@ -3,6 +3,8 @@ import { ConfirmacionEliminacionInvalidaError } from '../../domain/errors/confir
 import { ICuentaRepository } from '../ports/cuenta-repository.port';
 import { IRevocadorIdentidadExterna } from '../ports/revocador-identidad-externa.port';
 import { ILogger } from '../ports/logger.port';
+import type { IEmisorEventos } from '../ports/emisor-eventos.port';
+import { NombreEventoProducto } from '../../domain/value-objects/evento-producto';
 
 export type EliminarCuentaError = ConfirmacionEliminacionInvalidaError;
 
@@ -35,12 +37,15 @@ export const CONFIRMACION_ELIMINAR_CUENTA = 'ELIMINAR';
  *   el session middleware responde 401 antes de llegar acá.
  * - Auditoría: una línea info solo con el userId (nunca email, nombre ni
  *   tokens), emitida después de confirmar el borrado.
+ * - Evento `cuenta_eliminada` (#389): sin userId, porque la cuenta y sus
+ *   eventos ya no existen; nada lo enlaza con la persona borrada.
  */
 export class EliminarCuentaUseCase {
   constructor(
     private readonly cuentas: ICuentaRepository,
     private readonly revocador: IRevocadorIdentidadExterna,
     private readonly logger: ILogger,
+    private readonly emisor: IEmisorEventos,
   ) {}
 
   async execute(input: {
@@ -63,6 +68,10 @@ export class EliminarCuentaUseCase {
     await this.cuentas.eliminar(input.userId);
     this.logger.info('eliminar-cuenta: cuenta eliminada', {
       userId: input.userId,
+    });
+    this.emisor.emitir({
+      userId: null,
+      evento: { nombre: NombreEventoProducto.CuentaEliminada, propiedades: {} },
     });
     return Result.ok(undefined);
   }

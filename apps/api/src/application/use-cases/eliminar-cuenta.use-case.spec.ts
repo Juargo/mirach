@@ -3,6 +3,7 @@ import { ConfirmacionEliminacionInvalidaError } from '../../domain/errors/confir
 import type { ICuentaRepository } from '../ports/cuenta-repository.port';
 import type { IRevocadorIdentidadExterna } from '../ports/revocador-identidad-externa.port';
 import { FakeLogger } from '../../../test/support/logger.double';
+import { EmisorEventosEnMemoria } from '../../../test/support/emisor-eventos.double';
 
 function build(opts: { revocarFalla?: boolean } = {}) {
   const orden: string[] = [];
@@ -18,11 +19,33 @@ function build(opts: { revocarFalla?: boolean } = {}) {
     }),
   };
   const logger = new FakeLogger();
-  const useCase = new EliminarCuentaUseCase(cuentas, revocador, logger);
-  return { useCase, cuentas, revocador, logger, orden };
+  const emisor = new EmisorEventosEnMemoria();
+  const useCase = new EliminarCuentaUseCase(cuentas, revocador, logger, emisor);
+  return { useCase, cuentas, revocador, logger, orden, emisor };
 }
 
 describe('EliminarCuentaUseCase', () => {
+  it('emits cuenta_eliminada without a user after the deletion (#389)', async () => {
+    const { useCase, emisor } = build();
+
+    await useCase.execute({ userId: 'user-1', confirmacion: 'ELIMINAR' });
+
+    expect(emisor.emitidos).toEqual([
+      {
+        userId: null,
+        evento: { nombre: 'cuenta_eliminada', propiedades: {} },
+      },
+    ]);
+  });
+
+  it('emits nothing when the confirmation is wrong', async () => {
+    const { useCase, emisor } = build();
+
+    await useCase.execute({ userId: 'user-1', confirmacion: 'eliminar' });
+
+    expect(emisor.emitidos).toEqual([]);
+  });
+
   it.each([[undefined], [''], ['eliminar'], ['ELIMINAR '], ['SI']])(
     'confirmación %p → error y NO toca el repositorio ni el revocador',
     async (confirmacion) => {

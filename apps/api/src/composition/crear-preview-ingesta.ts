@@ -27,6 +27,7 @@ import { PdfjsTransactionNormalizerService } from '../infrastructure/pdf/pdfjs-t
 import { PrismaAccountReader } from '../infrastructure/persistence/prisma-account-reader.repository';
 import { PrismaTransaccionExistenteReader } from '../infrastructure/persistence/prisma-transaccion-existente.reader';
 import { PrismaCatalogoClasificacionRepository } from '../infrastructure/persistence/prisma-catalogo-clasificacion.repository';
+import type { IEmisorEventos } from '../application/ports/emisor-eventos.port';
 
 /**
  * crearPreviewIngesta — ensambla el grafo del seam de solo-lectura (US-057 PR2):
@@ -51,6 +52,7 @@ export function crearPreviewIngesta(
   crypto: ICryptoService,
   blindIndex: IBlindIndexService,
   logger: ILogger,
+  emisor: IEmisorEventos,
   limiteBancos: ILimiteBancos = SIN_LIMITE_BANCOS,
 ): PreviewIngestaUseCase {
   const ejecutarPipelineUseCase = new EjecutarPipelineIngestaUseCase(
@@ -80,6 +82,7 @@ export function crearPreviewIngesta(
     new PrismaCatalogoClasificacionRepository(prisma),
     new CategorizarTransaccionUseCase(logger),
     logger,
+    emisor,
     limiteBancos,
   );
 }

@@ -67,6 +67,9 @@ describe('ResumenController (e2e) — GET /api/resumen', () => {
       });
     }
     // Delete seeded users by run prefix
+    await prisma.eventoProducto.deleteMany({
+      where: { user: { id: { startsWith: RUN_ID } } },
+    });
     await prisma.user.deleteMany({
       where: { id: { startsWith: RUN_ID } },
     });

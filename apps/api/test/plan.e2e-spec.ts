@@ -99,6 +99,9 @@ describe('GET /api/plan (e2e)', () => {
     await prisma.suscripcion.deleteMany(cuenta);
     await prisma.permisoPlan.deleteMany(cuenta);
     await prisma.session.deleteMany(cuenta);
+    await prisma.eventoProducto.deleteMany({
+      where: { user: { id: { in: usuarios } } },
+    });
     await prisma.user.deleteMany({ where: { id: { in: usuarios } } });
     await Promise.all(prismas.map((p) => p.$disconnect()));
   });
@@ -277,6 +280,9 @@ describe('GET /api/plan (e2e)', () => {
       const despues = (await leer(authMarcela, enVenta)).fundador;
       await prisma.permisoPlan.deleteMany({
         where: { userId: { in: extras } },
+      });
+      await prisma.eventoProducto.deleteMany({
+        where: { user: { id: { in: extras } } },
       });
       await prisma.user.deleteMany({ where: { id: { in: extras } } });
 

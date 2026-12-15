@@ -14,6 +14,7 @@ import { LoginConGoogleFallidoError } from '../../domain/errors/login-con-google
 import { ILogger } from '../ports/logger.port';
 import { makeMockIdentidadGoogleRepository as makeMockIdentidades } from '../../../test/support/identidad-google-repository.double';
 import { NoOpLogger, FakeLogger } from '../../../test/support/logger.double';
+import { EmisorEventosEnMemoria } from '../../../test/support/emisor-eventos.double';
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Unit tests — LoginConGoogleUseCase (mocked ports, fake clock). No infra, no DB.
@@ -59,18 +60,75 @@ function makeUseCase(
   const sessions = makeMockSessions();
   const tokens = makeMockTokens(TOKEN_GENERADO);
   const reloj = makeFakeReloj(AHORA);
+  const emisor = new EmisorEventosEnMemoria();
   const uc = new LoginConGoogleUseCase(
     identidades,
     sessions,
     tokens,
     reloj,
     logger,
+    emisor,
     exigirTerminos,
   );
-  return { uc, sessions, tokens, reloj, logger };
+  return { uc, sessions, tokens, reloj, logger, emisor };
 }
 
 describe('LoginConGoogleUseCase', () => {
+  describe('cuenta_creada (ADR-011 §2, #389)', () => {
+    it('emits cuenta_creada with metodo google when this request created the user', async () => {
+      const identidades = makeMockIdentidades({
+        porGoogleSub: null,
+        porEmail: null,
+        crear: 'user-nuevo-1',
+      });
+      const { uc, emisor } = makeUseCase(identidades);
+
+      await uc.execute(IDENTIDAD_BASE);
+
+      expect(emisor.emitidos).toEqual([
+        {
+          userId: 'user-nuevo-1',
+          evento: {
+            nombre: 'cuenta_creada',
+            propiedades: { metodo: 'google' },
+          },
+        },
+      ]);
+    });
+
+    it('emits nothing when the creation race was lost', async () => {
+      const identidades = makeMockIdentidades({
+        porGoogleSub: null,
+        porEmail: null,
+        crear: null,
+      });
+      (identidades.buscarPorGoogleSub as ReturnType<typeof vi.fn>)
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({
+          userId: 'user-ganador',
+          googleSub: 'google-sub-abc',
+        });
+      const { uc, emisor } = makeUseCase(identidades);
+
+      await uc.execute(IDENTIDAD_BASE);
+
+      expect(emisor.emitidos).toEqual([]);
+    });
+
+    it('emits nothing when an existing account is linked', async () => {
+      const identidades = makeMockIdentidades({
+        porGoogleSub: null,
+        porEmail: { userId: 'user-2', googleSub: null },
+        vincular: true,
+      });
+      const { uc, emisor } = makeUseCase(identidades);
+
+      await uc.execute(IDENTIDAD_BASE);
+
+      expect(emisor.emitidos).toEqual([]);
+    });
+  });
+
   describe('términos aceptados (AUTH-03, #112)', () => {
     const VERSIONES = { terminos: '2026-10', privacidad: '2026-09' };
     const logger = new NoOpLogger();

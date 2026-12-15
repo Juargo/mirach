@@ -37,6 +37,7 @@ import type {
   IIniciadorLoginExterno,
   IVerificadorIdentidadExterna,
 } from '../src/application/ports/verificador-identidad-externa.port';
+import { EmisorEventosEnMemoria } from './support/emisor-eventos.double';
 
 const ALLOW = process.env.ALLOW_DESTRUCTIVE_DB === '1';
 const API_KEY = process.env.API_KEY ?? '';
@@ -140,6 +141,7 @@ describe('GET /api/auth/google/callback (int) — LoginConGoogleUseCase against 
       tokens,
       reloj,
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     fakeVerificador = {

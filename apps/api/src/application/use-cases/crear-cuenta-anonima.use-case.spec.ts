@@ -3,6 +3,7 @@ import { ICuentaAnonimaRepository } from '../ports/cuenta-anonima-repository.por
 import { ISessionRepository } from '../ports/session-repository.port';
 import { AltaAnonimaFallidaError } from '../../domain/errors/alta-anonima-fallida.error';
 import { NoOpLogger } from '../../../test/support/logger.double';
+import { EmisorEventosEnMemoria } from '../../../test/support/emisor-eventos.double';
 
 const AHORA = new Date('2026-11-12T00:00:00.000Z');
 
@@ -20,6 +21,7 @@ function armar(exigirTerminos = false) {
     revocarPorTokenHash: vi.fn(),
     revocarOtrasPorUserId: vi.fn(),
   };
+  const emisor = new EmisorEventosEnMemoria();
   const uc = new CrearCuentaAnonimaUseCase(
     cuentas,
     sessions,
@@ -29,12 +31,34 @@ function armar(exigirTerminos = false) {
     },
     { ahora: () => AHORA },
     new NoOpLogger(),
+    emisor,
     exigirTerminos,
   );
-  return { uc, cuentas, sessions };
+  return { uc, cuentas, sessions, emisor };
 }
 
 describe('CrearCuentaAnonimaUseCase', () => {
+  it('emits cuenta_creada with metodo anonima (ADR-011 §2, #389)', async () => {
+    const { uc, emisor } = armar();
+
+    await uc.execute({ terminos: '1.0', privacidad: '1.1' });
+
+    expect(emisor.emitidos).toEqual([
+      {
+        userId: 'anon-1',
+        evento: { nombre: 'cuenta_creada', propiedades: { metodo: 'anonima' } },
+      },
+    ]);
+  });
+
+  it('emits nothing when the terms are required and missing', async () => {
+    const { uc, emisor } = armar(true);
+
+    await uc.execute({});
+
+    expect(emisor.emitidos).toEqual([]);
+  });
+
   it('creates the account with the accepted terms and issues a 365-day session', async () => {
     const { uc, cuentas, sessions } = armar();
 

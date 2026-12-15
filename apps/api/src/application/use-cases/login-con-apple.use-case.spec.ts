@@ -16,6 +16,7 @@ import { Result } from '../../shared/result';
 import { TareasSincronas } from '../../../test/support/tareas-en-segundo-plano.double';
 import { makeMockIdentidadAppleRepository as makeMockIdentidades } from '../../../test/support/identidad-apple-repository.double';
 import { NoOpLogger, FakeLogger } from '../../../test/support/logger.double';
+import { EmisorEventosEnMemoria } from '../../../test/support/emisor-eventos.double';
 
 // Unit tests — LoginConAppleUseCase (puertos mockeados, reloj fijo). Sin infra.
 
@@ -45,22 +46,69 @@ function makeUseCase(
       .mockReturnValue({ token: 'raw-token-apple', tokenHash: 'hash-apple' }),
     hashToken: vi.fn(),
   };
+  const emisor = new EmisorEventosEnMemoria();
   const uc = new LoginConAppleUseCase(
     identidades,
     sessions,
     tokens,
     { ahora: () => AHORA },
     logger,
+    emisor,
     undefined,
     undefined,
     undefined,
     undefined,
     exigirTerminos,
   );
-  return { uc, sessions };
+  return { uc, sessions, emisor };
 }
 
 describe('LoginConAppleUseCase', () => {
+  describe('cuenta_creada (ADR-011 §2, #389)', () => {
+    it('emits cuenta_creada with metodo apple when this request created the user', async () => {
+      const identidades = makeMockIdentidades({ crear: 'user-nuevo' });
+      const { uc, emisor } = makeUseCase(identidades);
+
+      await uc.execute(IDENTIDAD_BASE);
+
+      expect(emisor.emitidos).toEqual([
+        {
+          userId: 'user-nuevo',
+          evento: {
+            nombre: 'cuenta_creada',
+            propiedades: { metodo: 'apple' },
+          },
+        },
+      ]);
+    });
+
+    it('emits nothing when the creation race was lost to the same sub', async () => {
+      const identidades = makeMockIdentidades({
+        porAppleSubSecuencia: [
+          null,
+          { userId: 'user-ganador', appleSub: 'apple-sub-abc' },
+        ],
+        crear: null,
+      });
+      const { uc, emisor } = makeUseCase(identidades);
+
+      await uc.execute(IDENTIDAD_BASE);
+
+      expect(emisor.emitidos).toEqual([]);
+    });
+
+    it('emits nothing when the account already existed', async () => {
+      const identidades = makeMockIdentidades({
+        porAppleSub: { userId: 'user-1', appleSub: 'apple-sub-abc' },
+      });
+      const { uc, emisor } = makeUseCase(identidades);
+
+      await uc.execute(IDENTIDAD_BASE);
+
+      expect(emisor.emitidos).toEqual([]);
+    });
+  });
+
   describe('appleSub ya conocido', () => {
     it('emite sesión, esNuevoUsuario false, y no mira el email ni el nombre', async () => {
       const identidades = makeMockIdentidades({
@@ -558,6 +606,7 @@ describe('LoginConAppleUseCase — authorizationCode (refresh token de Apple, T4
       tokens,
       { ahora: () => AHORA },
       logger,
+      new EmisorEventosEnMemoria(),
       opts?.sinCliente ? undefined : cliente,
       opts?.sinCliente ? undefined : refreshTokens,
       opts?.sinCliente ? undefined : verificador,

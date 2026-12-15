@@ -64,6 +64,9 @@ describe.skipIf(!ALLOW)('Anonymous account (int, ADR-013)', () => {
     await prisma.consentimiento.deleteMany({ where });
     await prisma.patronClasificacion.deleteMany({ where });
     await prisma.categoria.deleteMany({ where });
+    await prisma.eventoProducto.deleteMany({
+      where: { user: { id: { in: createdUserIds } } },
+    });
     await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
     await prisma.$disconnect();
   });

@@ -10,6 +10,7 @@ import { NoOpLogger } from '../../test/support/logger.double';
 import { AppleIdTokenVerifier } from '../infrastructure/oidc/apple-id-token.adapter';
 import { LoginConAppleUseCase } from '../application/use-cases/login-con-apple.use-case';
 import { IpRateLimiter } from '../infrastructure/http/auth/ip-rate-limiter';
+import { EmisorEventosEnMemoria } from '../../test/support/emisor-eventos.double';
 
 const blindIndex: IBlindIndexService = { compute: vi.fn() };
 const crypto: ICryptoService = { encrypt: (v) => v, decrypt: (v) => v };
@@ -28,6 +29,7 @@ describe('crearAuthApple', () => {
         new NoOpLogger(),
         undefined,
         new TareasSincronas(),
+        new EmisorEventosEnMemoria(),
       ),
     ).toBeUndefined();
   });
@@ -43,6 +45,7 @@ describe('crearAuthApple', () => {
       new NoOpLogger(),
       undefined,
       new TareasSincronas(),
+      new EmisorEventosEnMemoria(),
     );
 
     expect(graph?.verificadorIdToken).toBeInstanceOf(AppleIdTokenVerifier);
@@ -68,6 +71,7 @@ describe('crearAuthApple', () => {
       new NoOpLogger(),
       undefined,
       new TareasSincronas(),
+      new EmisorEventosEnMemoria(),
     );
 
     const result = await graph!.loginConApple.execute({
@@ -105,6 +109,7 @@ describe('crearAuthApple', () => {
       new NoOpLogger(),
       { intercambiarCodigo, revocarRefreshToken },
       new TareasEnSegundoPlano(new NoOpLogger()),
+      new EmisorEventosEnMemoria(),
     );
     await graph?.loginConApple.execute(
       { sub: 's', email: null, emailVerificado: false, emailPrivado: false },

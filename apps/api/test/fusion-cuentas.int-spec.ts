@@ -648,8 +648,11 @@ describe.skipIf(!ALLOW)('Account merge (int, ADR-014)', () => {
     expect(
       await prisma.eventoProducto.count({ where: { userId: origen.userId } }),
     ).toBe(0);
+    // Sign-up now emits cuenta_creada too (#389): count only the events this test wrote.
     expect(
-      await prisma.eventoProducto.count({ where: { userId: destino.userId } }),
+      await prisma.eventoProducto.count({
+        where: { userId: destino.userId, nombre: 'respuesta_te_sirvio' },
+      }),
     ).toBe(2);
   });
 

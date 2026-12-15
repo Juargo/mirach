@@ -114,6 +114,7 @@ describe('POST /api/webhooks/revenuecat (e2e)', () => {
   afterAll(async () => {
     await limpiar();
     await prisma.session.deleteMany(cuenta);
+    await prisma.eventoProducto.deleteMany({ where: { user: { id: user } } });
     await prisma.user.deleteMany({ where: { id: user } });
     await Promise.all(prismas.map((p) => p.$disconnect()));
   });

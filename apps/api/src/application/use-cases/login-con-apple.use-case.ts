@@ -20,6 +20,11 @@ import { ITareasEnSegundoPlano } from '../ports/tareas-en-segundo-plano.port';
 import { IVerificadorSubCanjeApple } from '../ports/verificador-identidad-apple.port';
 import { IRefreshTokenAppleRepository } from '../ports/refresh-token-apple-repository.port';
 import { LoginUseCaseResult } from './login.use-case';
+import type { IEmisorEventos } from '../ports/emisor-eventos.port';
+import {
+  MetodoAlta,
+  NombreEventoProducto,
+} from '../../domain/value-objects/evento-producto';
 
 /**
  * LoginConAppleResult — `LoginUseCaseResult` + `esNuevoUsuario`, SOLO
@@ -89,6 +94,7 @@ export class LoginConAppleUseCase {
     private readonly tokens: ISessionTokenService,
     private readonly reloj: IReloj,
     private readonly logger: ILogger,
+    private readonly emisor: IEmisorEventos,
     private readonly clienteApple?: IClienteAppleAuth,
     private readonly refreshTokens?: IRefreshTokenAppleRepository,
     private readonly verificadorCanje?: IVerificadorSubCanjeApple,
@@ -362,6 +368,13 @@ export class LoginConAppleUseCase {
     if (nuevoUserId !== null) {
       this.logger.info('login-con-apple: usuario creado', {
         userId: nuevoUserId,
+      });
+      this.emisor.emitir({
+        userId: nuevoUserId,
+        evento: {
+          nombre: NombreEventoProducto.CuentaCreada,
+          propiedades: { metodo: MetodoAlta.Apple },
+        },
       });
       return this.emitirSesion(nuevoUserId, true);
     }

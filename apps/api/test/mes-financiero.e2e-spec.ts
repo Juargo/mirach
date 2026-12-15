@@ -202,6 +202,9 @@ describe('Mes financiero (e2e, #111)', () => {
     await prisma.ingesta.deleteMany({ where: { userId: { in: usuarios } } });
     await prisma.account.deleteMany({ where: { userId: { in: usuarios } } });
     await prisma.session.deleteMany({ where: { userId: { in: usuarios } } });
+    await prisma.eventoProducto.deleteMany({
+      where: { user: { id: { in: usuarios } } },
+    });
     await prisma.user.deleteMany({ where: { id: { in: usuarios } } });
     await prisma.$disconnect();
   });

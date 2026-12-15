@@ -7,7 +7,10 @@ import {
 
 describe('RegistrarEventosProductoUseCase (ADR-011 §2)', () => {
   it('stores the whole batch for the user, with the app context', async () => {
-    const repositorio = { registrar: vi.fn().mockResolvedValue(undefined) };
+    const repositorio = {
+      registrar: vi.fn().mockResolvedValue(undefined),
+      registrarDelServidor: vi.fn(),
+    };
     const eventos: EventoProducto[] = [
       {
         nombre: NombreEventoProducto.RespuestaTeSirvio,

@@ -6,6 +6,7 @@ import type { ICryptoService } from '../application/ports/crypto-service.port';
 import type { IBlindIndexService } from '../application/ports/blind-index-service.port';
 import { NoOpLogger } from '../../test/support/logger.double';
 import { IFileReader } from '../application/ports/file-reader.port';
+import { EmisorEventosEnMemoria } from '../../test/support/emisor-eventos.double';
 
 // ---------------------------------------------------------------------------
 // T-25 MANDATORY-BLOCKING — no-write composition test (D-12, §6 item 14a)
@@ -188,6 +189,7 @@ describe('crearPreviewIngesta — no-write composition test (T-25 MANDATORY-BLOC
       fakeCrypto(),
       fakeBlindIndex(),
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     const fileReader = new FakeFileReaderWithValidCartola();
@@ -228,6 +230,7 @@ describe('crearPreviewIngesta — no-write composition test (T-25 MANDATORY-BLOC
       fakeCrypto(),
       fakeBlindIndex(),
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     await previewIngesta.execute({
@@ -251,6 +254,7 @@ describe('crearPreviewIngesta — no-write composition test (T-25 MANDATORY-BLOC
       fakeCrypto(),
       fakeBlindIndex(),
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     const r1 = await previewIngesta.execute({

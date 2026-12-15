@@ -48,6 +48,7 @@ import {
 } from '../ports/transaccion-existente-reader.port';
 import { ICatalogoClasificacion } from '../ports/catalogo-clasificacion.port';
 import { NoOpLogger, FakeLogger } from '../../../test/support/logger.double';
+import { EmisorEventosEnMemoria } from '../../../test/support/emisor-eventos.double';
 
 // ---------------------------------------------------------------------------
 // File reader fake
@@ -307,6 +308,7 @@ function buildUseCase(opts?: BuildOptions) {
   const txExistenteReader =
     opts?.txExistenteReader ?? new FakeTransaccionExistenteReader();
   const catalogo = opts?.catalogo ?? new FakeCatalogo();
+  const emisor = new EmisorEventosEnMemoria();
 
   // US-057 D-01: PreviewIngestaUseCase is the THIRD caller of EjecutarPipelineIngestaUseCase.
   const ejecutarPipelineUseCase = new EjecutarPipelineIngestaUseCase(
@@ -327,10 +329,12 @@ function buildUseCase(opts?: BuildOptions) {
     catalogo,
     new CategorizarTransaccionUseCase(new NoOpLogger()),
     new NoOpLogger(),
+    emisor,
   );
 
   return {
     useCase,
+    emisor,
     bankDetector,
     structureValidator,
     normalizer,
@@ -949,6 +953,7 @@ describe('PreviewIngestaUseCase', () => {
       new FakeCatalogo(),
       new CategorizarTransaccionUseCase(new NoOpLogger()),
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     const result = await useCase.execute({
@@ -1116,6 +1121,7 @@ describe('PreviewIngestaUseCase', () => {
       new FakeCatalogo(),
       new CategorizarTransaccionUseCase(new NoOpLogger()),
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     const result = await useCaseConThrow.execute({
@@ -1199,6 +1205,7 @@ describe('PreviewIngestaUseCase', () => {
         new FakeCatalogo(),
         new CategorizarTransaccionUseCase(new NoOpLogger()),
         logger,
+        new EmisorEventosEnMemoria(),
       );
 
       const result = await useCase.execute({
@@ -1255,5 +1262,74 @@ describe('PreviewIngestaUseCase', () => {
       expect(result.isOk()).toBe(true);
       expect(pdfBankDetector.receivedPassword).toBeUndefined();
     });
+  });
+});
+
+describe('PreviewIngestaUseCase — product events (ADR-011 §2, #389)', () => {
+  it('emits ingesta_preview with the bank and the format of a successful preview', async () => {
+    const { useCase, emisor } = buildUseCase();
+
+    const result = await useCase.execute({
+      fileReader: new FakeFileReader(),
+      userId: USER_ID,
+    });
+
+    expect(result.isOk()).toBe(true);
+    expect(emisor.emitidos).toEqual([
+      {
+        userId: USER_ID,
+        evento: {
+          nombre: 'ingesta_preview',
+          propiedades: { banco: 'BancoEstado', formato: 'xlsx' },
+        },
+      },
+    ]);
+  });
+
+  it('emits ingesta_fallida with the code and the bank when a step after detection fails', async () => {
+    const structureValidator = new FakeStructureValidator();
+    structureValidator.failWith = new EstructuraInvalidaError('BancoEstado', [
+      { tipo: 'SinEncabezados', fila: 1 },
+    ]);
+    const { useCase, emisor } = buildUseCase({ structureValidator });
+
+    await useCase.execute({
+      fileReader: new FakeFileReader(),
+      userId: USER_ID,
+    });
+
+    expect(emisor.emitidos).toEqual([
+      {
+        userId: USER_ID,
+        evento: {
+          nombre: 'ingesta_fallida',
+          propiedades: {
+            etapa: 'preview',
+            codigo: 'estructura_invalida',
+            banco: 'BancoEstado',
+            formato: 'xlsx',
+          },
+        },
+      },
+    ]);
+  });
+
+  it('emits ingesta_fallida without bank or format for a file with another extension', async () => {
+    const { useCase, emisor } = buildUseCase();
+
+    await useCase.execute({
+      fileReader: new FakeFileReader(Buffer.from('x'), 'cartola.csv'),
+      userId: USER_ID,
+    });
+
+    expect(emisor.emitidos).toEqual([
+      {
+        userId: USER_ID,
+        evento: {
+          nombre: 'ingesta_fallida',
+          propiedades: { etapa: 'preview', codigo: 'extension_no_permitida' },
+        },
+      },
+    ]);
   });
 });

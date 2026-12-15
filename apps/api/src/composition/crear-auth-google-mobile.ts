@@ -14,6 +14,7 @@ import { PrismaSessionRepository } from '../infrastructure/persistence/prisma-se
 import { Sha256SessionTokenService } from '../infrastructure/http/auth/sha256-session-token.service';
 import { SystemReloj } from '../infrastructure/http/auth/system-reloj';
 import { IpRateLimiter } from '../infrastructure/http/auth/ip-rate-limiter';
+import type { IEmisorEventos } from '../application/ports/emisor-eventos.port';
 
 /** Prefijo de claves + presupuesto del limitador del endpoint mobile (design §6.4/tasks canonical literal). */
 const GOOGLE_TOKEN_RATE_LIMIT_KEY_PREFIX = 'google-token:ip:';
@@ -78,6 +79,7 @@ export function crearAuthGoogleMobile(
   blindIndex: IBlindIndexService,
   crypto: ICryptoService,
   logger: ILogger,
+  emisor: IEmisorEventos,
 ): GoogleAuthMobileGraph | undefined {
   const audiencias = audienciasGoogleMobile(env);
 
@@ -102,6 +104,7 @@ export function crearAuthGoogleMobile(
       tokens,
       reloj,
       logger,
+      emisor,
       env.CONSENTS_REQUIRED,
     ),
     googleTokenRateLimiter: new IpRateLimiter(

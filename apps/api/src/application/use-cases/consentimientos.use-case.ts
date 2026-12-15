@@ -10,6 +10,8 @@ import {
   IConsentimientoReader,
   IConsentimientoRepository,
 } from '../ports/consentimiento-repository.port';
+import type { IEmisorEventos } from '../ports/emisor-eventos.port';
+import { NombreEventoProducto } from '../../domain/value-objects/evento-producto';
 
 /** ListarConsentimientosUseCase — `GET /api/consentimientos` (#112). */
 export class ListarConsentimientosUseCase {
@@ -22,9 +24,16 @@ export class ListarConsentimientosUseCase {
   }
 }
 
-/** AceptarConsentimientoUseCase — `POST /api/consentimientos` (#112, PRI-02). */
+/**
+ * AceptarConsentimientoUseCase — `POST /api/consentimientos` (#112, PRI-02).
+ * Emits `consentimiento_aceptado` (#389) only when the version was not
+ * already in force: accepting it again changes nothing.
+ */
 export class AceptarConsentimientoUseCase {
-  constructor(private readonly repositorio: IConsentimientoRepository) {}
+  constructor(
+    private readonly repositorio: IConsentimientoRepository,
+    private readonly emisor: IEmisorEventos,
+  ) {}
 
   async execute(input: {
     userId: string;
@@ -36,13 +45,27 @@ export class AceptarConsentimientoUseCase {
       return Result.fail(version.getError());
     }
 
-    return Result.ok(
-      await this.repositorio.aceptar(
-        input.userId,
-        input.tipo,
-        version.getValue(),
-      ),
+    const yaVigente = (await this.repositorio.listar(input.userId)).some(
+      (c) =>
+        c.tipo === input.tipo &&
+        c.revocadoEn === null &&
+        c.version === version.getValue().valor,
     );
+    const aceptado = await this.repositorio.aceptar(
+      input.userId,
+      input.tipo,
+      version.getValue(),
+    );
+    if (!yaVigente) {
+      this.emisor.emitir({
+        userId: input.userId,
+        evento: {
+          nombre: NombreEventoProducto.ConsentimientoAceptado,
+          propiedades: { tipo: input.tipo },
+        },
+      });
+    }
+    return Result.ok(aceptado);
   }
 }
 
