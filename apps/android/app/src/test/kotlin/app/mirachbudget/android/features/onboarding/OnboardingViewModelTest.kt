@@ -3,6 +3,7 @@ package app.mirachbudget.android.features.onboarding
 import androidx.compose.ui.text.AnnotatedString
 import app.mirachbudget.android.core.networking.ApiException
 import app.mirachbudget.android.core.networking.PerfilPredefinido
+import app.mirachbudget.android.core.networking.ProductEvent
 import app.mirachbudget.android.core.networking.SessionExpiredException
 import app.mirachbudget.android.features.onboarding.OnboardingViewModel.Failure
 import app.mirachbudget.android.features.onboarding.OnboardingViewModel.SaveState
@@ -65,6 +66,56 @@ class OnboardingViewModelTest {
         viewModel.setIncome("950000")
         viewModel.continueWithIncome()
         assertEquals(Step.Perfil, state.step)
+    }
+
+    // --- onboarding_paso (S3, S5)
+
+    private fun stepsSent() = api.events.filterIsInstance<ProductEvent.OnboardingStepShown>().map { it.step }
+
+    @Test
+    fun everyStepShownSendsItsEventIncludingTheFirstAndAfterBack() = runTest {
+        viewModel.stepShown()
+        viewModel.setIncome("900000")
+        viewModel.continueWithIncome()
+        viewModel.stepShown()
+        viewModel.back()
+        viewModel.stepShown()
+        viewModel.continueWithIncome()
+        viewModel.stepShown()
+        viewModel.loadProfile()
+        viewModel.saveAndContinue()
+        viewModel.stepShown()
+
+        assertEquals(
+            listOf(
+                ProductEvent.OnboardingStepShown.Step.Ingreso,
+                ProductEvent.OnboardingStepShown.Step.Perfil,
+                ProductEvent.OnboardingStepShown.Step.Ingreso,
+                ProductEvent.OnboardingStepShown.Step.Perfil,
+                ProductEvent.OnboardingStepShown.Step.Cartola,
+            ),
+            stepsSent(),
+        )
+    }
+
+    @Test
+    fun theSameStepShownAgainSendsNothingMore() = runTest {
+        viewModel.stepShown()
+        viewModel.stepShown()
+
+        assertEquals(listOf(ProductEvent.OnboardingStepShown.Step.Ingreso), stepsSent())
+    }
+
+    @Test
+    fun aFailedSendNeverChangesTheStep() = runTest {
+        api.onSendEvent = { throw IOException("offline") }
+        viewModel.setIncome("900000")
+        viewModel.continueWithIncome()
+
+        viewModel.stepShown()
+
+        assertEquals(Step.Perfil, state.step)
+        assertEquals(SaveState.Idle, state.save)
     }
 
     // --- profile (S2)

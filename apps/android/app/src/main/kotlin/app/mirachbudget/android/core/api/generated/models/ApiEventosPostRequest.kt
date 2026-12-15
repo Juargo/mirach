@@ -23,7 +23,6 @@
 
 package app.mirachbudget.android.core.api.generated.models
 
-import app.mirachbudget.android.core.api.generated.models.ApiEventosPostRequestEventosInner
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
@@ -40,7 +39,7 @@ data class ApiEventosPostRequest (
 
     /* 1 to 50 events. */
     @SerialName(value = "eventos")
-    val eventos: kotlin.collections.List<ApiEventosPostRequestEventosInner>
+    val eventos: kotlin.collections.List<kotlinx.serialization.json.JsonObject>
 
 ) {
 

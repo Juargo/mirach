@@ -9,6 +9,7 @@ import app.mirachbudget.android.core.networking.CategoriaCambios
 import app.mirachbudget.android.core.networking.Parecidos
 import app.mirachbudget.android.core.networking.CambioPresupuesto
 import app.mirachbudget.android.core.networking.PerfilPredefinido
+import app.mirachbudget.android.core.networking.ProductEvent
 import app.mirachbudget.android.core.networking.PresupuestoGuardado
 import app.mirachbudget.android.core.networking.PatronCambios
 import app.mirachbudget.android.core.networking.PlanCuenta
@@ -71,9 +72,11 @@ class FakeMirachApi : MirachApi {
     var onConsentimientos: suspend () -> Consentimientos = { error("consentimientos() not scripted") }
     var onAceptarConsentimientoCartolas: suspend () -> Unit = {}
     var onRevocarConsentimientoCartolas: suspend () -> Unit = {}
-    var onEnviarRespuestaTeSirvio: suspend (Boolean) -> Unit = {}
+    var onSendEvent: suspend (ProductEvent) -> Unit = {}
+    /** Every product event sent, in order. */
+    val events = mutableListOf<ProductEvent>()
     /** Every «¿Te sirvió este resumen?» answer sent, in order: `true` for «Sí». */
-    val respuestasTeSirvio = mutableListOf<Boolean>()
+    val respuestasTeSirvio get() = events.filterIsInstance<ProductEvent.SummaryHelpful>().map { it.helpful }
     var onCartolasSubidas: suspend () -> List<CartolaSubida> = { error("cartolasSubidas() not scripted") }
     var onExportarMovimientos: suspend () -> ByteArray = { error("exportarMovimientos() not scripted") }
     var exportCalls = 0
@@ -302,9 +305,9 @@ class FakeMirachApi : MirachApi {
         onAceptarConsentimientoCartolas()
     }
 
-    override suspend fun enviarRespuestaTeSirvio(sirvio: Boolean) {
-        respuestasTeSirvio += sirvio
-        onEnviarRespuestaTeSirvio(sirvio)
+    override suspend fun sendEvent(event: ProductEvent) {
+        events += event
+        onSendEvent(event)
     }
 
     override suspend fun revocarConsentimientoCartolas() {

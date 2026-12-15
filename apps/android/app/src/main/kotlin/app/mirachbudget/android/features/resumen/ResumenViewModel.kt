@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import app.mirachbudget.android.core.networking.LecturaMes
 import app.mirachbudget.android.core.networking.MirachApi
 import app.mirachbudget.android.core.networking.Periodo
+import app.mirachbudget.android.core.networking.ProductEvent
 import app.mirachbudget.android.core.networking.ResumenMes
 import app.mirachbudget.android.core.networking.SessionExpiredException
+import app.mirachbudget.android.core.networking.sendEventQuietly
 import app.mirachbudget.android.features.plan.PlanEstado
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -65,13 +67,8 @@ class ResumenViewModel(private val api: MirachApi, private val teSirvioStore: Te
     /** «Sí» or «No»: the card hides and the import is recorded first, so a second tap sends nothing. A failed send is ignored. */
     suspend fun answerTeSirvio(sirvio: Boolean) {
         if (!closeTeSirvio()) return
-        try {
-            api.enviarRespuestaTeSirvio(sirvio)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            // No retry queue and no error: the answer is optional.
-        }
+        // No retry queue and no error: the answer is optional.
+        api.sendEventQuietly(ProductEvent.SummaryHelpful(sirvio))
     }
 
     /** Dismissed: nothing is sent and the card never returns for this import. */
@@ -132,7 +129,7 @@ class ResumenViewModel(private val api: MirachApi, private val teSirvioStore: Te
         val current = (_state.value as? State.Loaded)?.mes ?: return retry()
         _refreshing.value = true
         try {
-            fetch(current.periodo, keepContentOnFailure = true)
+            fetch(current.periodo, isRefresh = true)
             fetchPeriodos()?.let { _periodos.value = it }
             fetchPlan()
         } finally {
@@ -153,7 +150,7 @@ class ResumenViewModel(private val api: MirachApi, private val teSirvioStore: Te
         return list.getOrNull(index + offset)
     }
 
-    private suspend fun fetch(periodo: Periodo?, keepContentOnFailure: Boolean = false) {
+    private suspend fun fetch(periodo: Periodo?, isRefresh: Boolean = false) {
         requested = periodo
         generation += 1
         val mine = generation
@@ -164,11 +161,15 @@ class ResumenViewModel(private val api: MirachApi, private val teSirvioStore: Te
                 api.resumen(periodo) to reading.await()
             }
             // Without a periodo each call lets the API pick the latest month, so the two may differ.
-            if (mine == generation) _state.value = State.Loaded(mes, lectura?.takeIf { it.periodo == mes.periodo })
+            if (mine == generation) {
+                _state.value = State.Loaded(mes, lectura?.takeIf { it.periodo == mes.periodo })
+                // Every month shown counts, a refresh of the same one does not. Sent once the month is on screen.
+                if (!isRefresh) api.sendEventQuietly(ProductEvent.SummaryViewed(withData = !mes.sinIngreso))
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            if (mine != generation || keepContentOnFailure) return
+            if (mine != generation || isRefresh) return
             failure(error)?.let { _state.value = State.Failed(it) }
         }
     }

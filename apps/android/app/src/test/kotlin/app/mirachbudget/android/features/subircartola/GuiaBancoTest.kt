@@ -1,13 +1,24 @@
 package app.mirachbudget.android.features.subircartola
 
+import app.mirachbudget.android.core.networking.ApiException
+import app.mirachbudget.android.core.networking.ProductEvent
+import app.mirachbudget.android.core.staging.CartolaStaging
 import app.mirachbudget.android.features.subircartola.SubirCartolaViewModel.Step
+import app.mirachbudget.android.testing.FakeMirachApi
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 /** S4: the per-bank download guide, its copy mirrored with iOS, and its entry on the empty upload screen. */
 class GuiaBancoTest {
+    @get:Rule val temp = TemporaryFolder()
+
     @Test
     fun listsTheFiveBanksInOrder() {
         assertEquals(
@@ -67,6 +78,31 @@ class GuiaBancoTest {
         assertFalse(SubirCartolaDisplay.offersBankGuide(Step.Preparando))
         assertFalse(SubirCartolaDisplay.offersBankGuide(Step.Previsualizando))
         assertFalse(SubirCartolaDisplay.offersBankGuide(Step.Subiendo))
+    }
+
+    // --- guia_banco_abierta (S4, S5)
+
+    @Test
+    fun openingAGuideFromTheUploadSendsTheBankAndTheOrigin() = runTest {
+        val api = FakeMirachApi()
+        val vm = SubirCartolaViewModel(api, CartolaStaging(File(temp.root, "cartolas")), Dispatchers.Unconfined)
+
+        vm.guideOpened("BancoEstado")
+
+        assertEquals(
+            listOf<ProductEvent>(ProductEvent.BankGuideOpened("BancoEstado", ProductEvent.BankGuideOpened.Origin.SubirCartola)),
+            api.events,
+        )
+    }
+
+    @Test
+    fun aFailedSendIsSwallowed() = runTest {
+        val api = FakeMirachApi().apply { onSendEvent = { throw ApiException(503) } }
+        val vm = SubirCartolaViewModel(api, CartolaStaging(File(temp.root, "cartolas")), Dispatchers.Unconfined)
+
+        vm.guideOpened("BCI")
+
+        assertEquals(1, api.events.size)
     }
 
     private fun assertSteps(bank: String, vararg steps: String) {

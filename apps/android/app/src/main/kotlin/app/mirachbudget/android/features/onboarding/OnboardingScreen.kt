@@ -71,6 +71,8 @@ fun OnboardingRoute(api: MirachApi, userId: String, onFinish: (uploadStatement: 
     val scope = rememberCoroutineScope()
     // Read once, early: the profile step opens with the stored profile already selected.
     LaunchedEffect(viewModel) { viewModel.loadProfile() }
+    // Each step shown is reported (also after going back); a rotation does not repeat it.
+    LaunchedEffect(viewModel, state.step) { viewModel.stepShown() }
     BackHandler(enabled = state.canGoBack, onBack = viewModel::back)
 
     Scaffold(

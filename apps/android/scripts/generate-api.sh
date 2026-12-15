@@ -44,6 +44,9 @@ trap 'rm -rf "$work"' EXIT
 
 # --skip-validate-spec: the validator rejects `contentEncoding` (a 3.1 keyword) on the multipart
 # `file` parts of /api/ingestas*; the generator still handles them (see README, "Cliente generado").
+# --schema-mappings EventoApp: it is a `oneOf` (one schema per app event, discriminated by `nombre`)
+# and this generator cannot build one: it emits a sealed base class with no subclasses. Mapped to a
+# plain JsonObject; the app builds each typed Evento* class and encodes it (core/networking/EventWire.kt).
 java -jar "$jar" generate \
   --generator-name kotlin \
   --library jvm-retrofit2 \
@@ -51,6 +54,7 @@ java -jar "$jar" generate \
   --output "$work" \
   --skip-validate-spec \
   --global-property apiTests=false,modelTests=false,apiDocs=false,modelDocs=false \
+  --schema-mappings EventoApp=kotlinx.serialization.json.JsonObject \
   --additional-properties "packageName=${PACKAGE},serializationLibrary=kotlinx_serialization,useCoroutines=true,omitGradleWrapper=true" \
   > "$work/generator.log" 2>&1 || { cat "$work/generator.log" >&2; exit 1; }
 

@@ -130,7 +130,7 @@ fun PerfilRoute(
     }
 
     if (openedAyuda) {
-        AyudaRoute(onBack = { openedAyuda = false }, modifier = modifier)
+        AyudaRoute(api = api, onBack = { openedAyuda = false }, modifier = modifier)
         return
     }
 

@@ -23,14 +23,14 @@
 
 package app.mirachbudget.android.core.api.generated.models
 
-import app.mirachbudget.android.core.api.generated.models.ApiEventosPostRequestEventosInnerPropiedades
+import app.mirachbudget.android.core.api.generated.models.EventoResumenVistoPropiedades
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * SOP-03: the answer to «¿te sirvió?» on the summary after confirming a statement.
+ * A month of the summary was loaded: on opening it and on changing month, not on refresh.
  *
  * @param nombre 
  * @param ocurridoEn When it happened on the device, ISO-8601.
@@ -38,28 +38,28 @@ import kotlinx.serialization.Contextual
  */
 @Serializable
 
-data class ApiEventosPostRequestEventosInner (
+data class EventoResumenVisto (
 
     @SerialName(value = "nombre")
-    val nombre: ApiEventosPostRequestEventosInner.Nombre,
+    val nombre: EventoResumenVisto.Nombre,
 
     /* When it happened on the device, ISO-8601. */
     @Contextual @SerialName(value = "ocurridoEn")
     val ocurridoEn: java.time.OffsetDateTime,
 
     @SerialName(value = "propiedades")
-    val propiedades: ApiEventosPostRequestEventosInnerPropiedades
+    val propiedades: EventoResumenVistoPropiedades
 
 ) {
 
     /**
      * 
      *
-     * Values: respuesta_te_sirvio
+     * Values: resumen_visto
      */
     @Serializable
     enum class Nombre(val value: kotlin.String) {
-        @SerialName(value = "respuesta_te_sirvio") respuesta_te_sirvio("respuesta_te_sirvio");
+        @SerialName(value = "resumen_visto") resumen_visto("resumen_visto");
     }
 
 }

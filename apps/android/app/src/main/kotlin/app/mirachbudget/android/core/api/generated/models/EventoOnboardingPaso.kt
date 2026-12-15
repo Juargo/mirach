@@ -23,35 +23,43 @@
 
 package app.mirachbudget.android.core.api.generated.models
 
+import app.mirachbudget.android.core.api.generated.models.EventoOnboardingPasoPropiedades
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * An onboarding step was shown.
  *
- * @param respuesta The answer to «¿te sirvió?» (SOP-03).
+ * @param nombre 
+ * @param ocurridoEn When it happened on the device, ISO-8601.
+ * @param propiedades 
  */
 @Serializable
 
-data class ApiEventosPostRequestEventosInnerPropiedades (
+data class EventoOnboardingPaso (
 
-    /* The answer to «¿te sirvió?» (SOP-03). */
-    @SerialName(value = "respuesta")
-    val respuesta: ApiEventosPostRequestEventosInnerPropiedades.Respuesta
+    @SerialName(value = "nombre")
+    val nombre: EventoOnboardingPaso.Nombre,
+
+    /* When it happened on the device, ISO-8601. */
+    @Contextual @SerialName(value = "ocurridoEn")
+    val ocurridoEn: java.time.OffsetDateTime,
+
+    @SerialName(value = "propiedades")
+    val propiedades: EventoOnboardingPasoPropiedades
 
 ) {
 
     /**
-     * The answer to «¿te sirvió?» (SOP-03).
+     * 
      *
-     * Values: si,no
+     * Values: onboarding_paso
      */
     @Serializable
-    enum class Respuesta(val value: kotlin.String) {
-        @SerialName(value = "si") si("si"),
-        @SerialName(value = "no") no("no");
+    enum class Nombre(val value: kotlin.String) {
+        @SerialName(value = "onboarding_paso") onboarding_paso("onboarding_paso");
     }
 
 }
