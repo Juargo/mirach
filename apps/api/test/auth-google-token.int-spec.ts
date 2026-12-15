@@ -37,6 +37,7 @@ import { deriveBlindIndexKey } from '../src/composition/derive-blind-index-key';
 import { buildEncryptedEmailFields } from './support/encrypted-email.fixture';
 import { NoOpLogger } from './support/logger.double';
 import type { IdentidadExterna } from '../src/application/ports/verificador-identidad-externa.port';
+import { EmisorEventosEnMemoria } from './support/emisor-eventos.double';
 
 const ALLOW = process.env.ALLOW_DESTRUCTIVE_DB === '1';
 const API_KEY = process.env.API_KEY ?? '';
@@ -120,6 +121,7 @@ describe('POST /api/auth/google/token (int) — LoginConGoogleUseCase against a 
       tokens,
       reloj,
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     const googleAuthMobile: GoogleAuthMobileGraph = {

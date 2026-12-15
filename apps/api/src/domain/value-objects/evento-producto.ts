@@ -1,3 +1,5 @@
+import type { TipoConsentimiento } from './consentimiento';
+import type { PerfilPresupuestoId } from './perfil-presupuesto';
 import type { PlataformaApp } from './plataforma-app';
 
 /**
@@ -57,11 +59,60 @@ export interface EventoCuentaEliminada {
   readonly propiedades: Record<string, never>;
 }
 
+/** How an account was created (`cuenta_creada`). */
+export enum MetodoAlta {
+  Anonima = 'anonima',
+  Apple = 'apple',
+  Google = 'google',
+}
+
+export const METODOS_ALTA: readonly MetodoAlta[] = Object.values(MetodoAlta);
+
+/** `cuenta_creada`: only when this request created the user. */
+export interface EventoCuentaCreada {
+  readonly nombre: NombreEventoProducto.CuentaCreada;
+  readonly propiedades: { readonly metodo: MetodoAlta };
+}
+
+/** `consentimiento_aceptado`: a new version accepted, never a repeat. */
+export interface EventoConsentimientoAceptado {
+  readonly nombre: NombreEventoProducto.ConsentimientoAceptado;
+  readonly propiedades: { readonly tipo: TipoConsentimiento };
+}
+
+/** What a save of the budget profile changed (`perfil_cambiado`). */
+export enum CambioPerfil {
+  /** The profile or its goals. */
+  Perfil = 'perfil',
+  DiaCorte = 'dia_corte',
+  /** The declared income: whether it changed, never the amount. */
+  Ingreso = 'ingreso',
+}
+
+export const CAMBIOS_PERFIL: readonly CambioPerfil[] =
+  Object.values(CambioPerfil);
+
+/**
+ * `perfil_cambiado`: the budget profile after the save (its id, never custom
+ * goals) and what changed. A save that changes nothing emits nothing.
+ */
+export interface EventoPerfilCambiado {
+  readonly nombre: NombreEventoProducto.PerfilCambiado;
+  readonly propiedades: {
+    readonly perfil: PerfilPresupuestoId;
+    readonly cambios: readonly CambioPerfil[];
+  };
+}
+
 /**
  * One event the API emits. The emitter stamps when it happened; the same rule
  * as the app events holds for its properties.
  */
-export type EventoServidor = EventoCuentaEliminada;
+export type EventoServidor =
+  | EventoCuentaCreada
+  | EventoConsentimientoAceptado
+  | EventoPerfilCambiado
+  | EventoCuentaEliminada;
 
 /**
  * Who an event belongs to: an account, or nobody for `cuenta_eliminada`,

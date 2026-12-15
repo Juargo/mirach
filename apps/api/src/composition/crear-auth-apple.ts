@@ -17,6 +17,7 @@ import { PrismaSessionRepository } from '../infrastructure/persistence/prisma-se
 import { Sha256SessionTokenService } from '../infrastructure/http/auth/sha256-session-token.service';
 import { SystemReloj } from '../infrastructure/http/auth/system-reloj';
 import { IpRateLimiter } from '../infrastructure/http/auth/ip-rate-limiter';
+import type { IEmisorEventos } from '../application/ports/emisor-eventos.port';
 
 /** Presupuesto del limitador propio del endpoint (mismo que Google mobile). */
 const APPLE_TOKEN_RATE_LIMIT_KEY_PREFIX = 'apple-token:ip:';
@@ -50,6 +51,7 @@ export function crearAuthApple(
   logger: ILogger,
   clienteApple: IClienteAppleAuth | undefined,
   tareas: ITareasEnSegundoPlano,
+  emisor: IEmisorEventos,
 ): AppleAuthGraph | undefined {
   if (env.APPLE_BUNDLE_ID === undefined) {
     return undefined;
@@ -65,6 +67,7 @@ export function crearAuthApple(
       new Sha256SessionTokenService(),
       new SystemReloj(),
       logger,
+      emisor,
       clienteApple,
       clienteApple && new PrismaRefreshTokenAppleRepository(prisma, crypto),
       verificador,

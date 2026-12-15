@@ -38,6 +38,7 @@ import { SystemReloj } from '../src/infrastructure/http/auth/system-reloj';
 import { deriveBlindIndexKey } from '../src/composition/derive-blind-index-key';
 import { NoOpLogger } from './support/logger.double';
 import { TareasSincronas } from './support/tareas-en-segundo-plano.double';
+import { EmisorEventosEnMemoria } from './support/emisor-eventos.double';
 
 const ALLOW = process.env.ALLOW_DESTRUCTIVE_DB === '1';
 const RUN_ID = `apple-revocacion-int-${Date.now()}`;
@@ -77,6 +78,7 @@ describe('Apple refresh token (integration — real DB)', () => {
       new Sha256SessionTokenService(),
       new SystemReloj(),
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
       { intercambiarCodigo: canje, revocarRefreshToken: revocarDescartado },
       new PrismaRefreshTokenAppleRepository(prisma, crypto),
       { verificarSubDelCanje: async () => Result.ok(subDelCanje) },
@@ -141,6 +143,7 @@ describe('Apple refresh token (integration — real DB)', () => {
         new NoOpLogger(),
       ),
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
   it('login con code: guarda el refresh token CIFRADO; el siguiente login lo sobrescribe; un canje fallido no lo toca', async () => {

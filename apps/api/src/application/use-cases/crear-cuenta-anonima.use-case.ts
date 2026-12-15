@@ -10,6 +10,11 @@ import { ISessionRepository } from '../ports/session-repository.port';
 import { ISessionTokenService } from '../ports/session-token.port';
 import { IReloj } from '../ports/reloj.port';
 import { ILogger } from '../ports/logger.port';
+import type { IEmisorEventos } from '../ports/emisor-eventos.port';
+import {
+  MetodoAlta,
+  NombreEventoProducto,
+} from '../../domain/value-objects/evento-producto';
 import { LoginUseCaseResult } from './login.use-case';
 
 /**
@@ -26,6 +31,7 @@ export class CrearCuentaAnonimaUseCase {
     private readonly tokens: ISessionTokenService,
     private readonly reloj: IReloj,
     private readonly logger: ILogger,
+    private readonly emisor: IEmisorEventos,
     private readonly exigirTerminos: boolean = false,
   ) {}
 
@@ -44,6 +50,13 @@ export class CrearCuentaAnonimaUseCase {
     const { token, tokenHash } = this.tokens.generar();
     const expiresAt = calcularExpiracionAnonima(this.reloj.ahora());
     await this.sessions.crear({ userId, tokenHash, expiresAt });
+    this.emisor.emitir({
+      userId,
+      evento: {
+        nombre: NombreEventoProducto.CuentaCreada,
+        propiedades: { metodo: MetodoAlta.Anonima },
+      },
+    });
 
     return Result.ok({ token, userId, expiresAt });
   }

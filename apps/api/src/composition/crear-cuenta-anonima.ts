@@ -15,6 +15,7 @@ import { PrismaSessionRepository } from '../infrastructure/persistence/prisma-se
 import { Sha256SessionTokenService } from '../infrastructure/http/auth/sha256-session-token.service';
 import { SystemReloj } from '../infrastructure/http/auth/system-reloj';
 import { IpRateLimiter } from '../infrastructure/http/auth/ip-rate-limiter';
+import type { IEmisorEventos } from '../application/ports/emisor-eventos.port';
 
 /**
  * Alta anónima (ADR-013 §6): 10 por IP por hora, y un alta exitosa nunca
@@ -55,6 +56,7 @@ export function crearCuentaAnonima(
   blindIndex: IBlindIndexService,
   crypto: ICryptoService,
   logger: ILogger,
+  emisor: IEmisorEventos,
 ): CuentaAnonimaGraph {
   const cuentas = new PrismaCuentaAnonimaRepository(prisma, blindIndex, crypto);
   const sessions = new PrismaSessionRepository(prisma);
@@ -68,6 +70,7 @@ export function crearCuentaAnonima(
       tokens,
       reloj,
       logger,
+      emisor,
       env.CONSENTS_REQUIRED,
     ),
     vincularIdentidad: new VincularIdentidadUseCase(

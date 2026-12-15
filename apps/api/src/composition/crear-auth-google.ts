@@ -21,6 +21,7 @@ import { Sha256SessionTokenService } from '../infrastructure/http/auth/sha256-se
 import { SystemReloj } from '../infrastructure/http/auth/system-reloj';
 import { IpRateLimiter } from '../infrastructure/http/auth/ip-rate-limiter';
 import { Argon2PasswordHasher } from '../infrastructure/http/auth/argon2-password-hasher';
+import type { IEmisorEventos } from '../application/ports/emisor-eventos.port';
 
 /** Prefijo de claves + presupuesto del limitador compartido initiate+callback (design §6.4). */
 const GOOGLE_RATE_LIMIT_KEY_PREFIX = 'google:ip:';
@@ -115,6 +116,7 @@ export function crearAuthGoogle(
   blindIndex: IBlindIndexService,
   linkIntentKey: Buffer,
   logger: ILogger,
+  emisor: IEmisorEventos,
 ): GoogleAuthGraph | undefined {
   if (
     env.GOOGLE_CLIENT_ID === undefined ||
@@ -154,6 +156,7 @@ export function crearAuthGoogle(
       tokens,
       reloj,
       logger,
+      emisor,
       env.CONSENTS_REQUIRED,
     ),
     googleRateLimiter: new IpRateLimiter(

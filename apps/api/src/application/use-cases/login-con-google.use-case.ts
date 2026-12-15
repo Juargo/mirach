@@ -13,6 +13,11 @@ import { IReloj } from '../ports/reloj.port';
 import { IdentidadExterna } from '../ports/verificador-identidad-externa.port';
 import { LoginUseCaseResult } from './login.use-case';
 import { ILogger } from '../ports/logger.port';
+import type { IEmisorEventos } from '../ports/emisor-eventos.port';
+import {
+  MetodoAlta,
+  NombreEventoProducto,
+} from '../../domain/value-objects/evento-producto';
 
 /**
  * LoginConGoogleResult — `LoginUseCaseResult` + `esNuevoUsuario` (fix de
@@ -62,6 +67,7 @@ export class LoginConGoogleUseCase {
     private readonly tokens: ISessionTokenService,
     private readonly reloj: IReloj,
     private readonly logger: ILogger,
+    private readonly emisor: IEmisorEventos,
     private readonly exigirTerminos: boolean = false,
   ) {}
 
@@ -200,6 +206,13 @@ export class LoginConGoogleUseCase {
       // ADR-013: solo userId + outcome, nunca email ni sub.
       this.logger.info('login-con-google: usuario creado', {
         userId: nuevoUserId,
+      });
+      this.emisor.emitir({
+        userId: nuevoUserId,
+        evento: {
+          nombre: NombreEventoProducto.CuentaCreada,
+          propiedades: { metodo: MetodoAlta.Google },
+        },
       });
       return this.emitirSesion(nuevoUserId, true);
     }

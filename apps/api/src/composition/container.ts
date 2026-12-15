@@ -113,6 +113,7 @@ import {
   deriveLinkIntentKey,
 } from './derive-blind-index-key';
 import { createPinoLogger } from '../infrastructure/logging/pino-logger';
+import { EmisorEventosProducto } from '../infrastructure/eventos/emisor-eventos-producto';
 
 /**
  * Plazo máximo del apagado ordenado para terminar las tareas en segundo
@@ -303,6 +304,16 @@ export function createContainer(
   });
 
   const auth = crearAuth(prisma, env, crypto, blindIndex, logger);
+  // Compartido: el apagado ordenado las drena antes de cerrar Prisma.
+  const tareasEnSegundoPlano = new TareasEnSegundoPlano(logger);
+  // Eventos de producto del servidor (ADR-011 §2, #389): best-effort, en
+  // segundo plano, por las mismas tareas que el apagado drena.
+  const emisorEventos = new EmisorEventosProducto(
+    new PrismaEventoProductoRepository(prisma),
+    tareasEnSegundoPlano,
+    new SystemReloj(),
+    logger,
+  );
   // Login con Google (design §4.3): `blindIndex` es la MISMA instancia
   // recién derivada arriba — nunca una segunda derivación (4R carry-forward,
   // design §5.5). `undefined` cuando GOOGLE_CLIENT_ID/SECRET están ausentes.
@@ -313,6 +324,7 @@ export function createContainer(
     blindIndex,
     linkIntentKey,
     logger,
+    emisorEventos,
   );
   // Login con Google mobile (design §7): gate independiente de `googleAuth`
   // (AUTH-22) — mismas instancias de `blindIndex`/`crypto` (ADR-041: el
@@ -323,6 +335,7 @@ export function createContainer(
     blindIndex,
     crypto,
     logger,
+    emisorEventos,
   );
 
   // Login con Apple: gate independiente (APPLE_BUNDLE_ID), mismas instancias
@@ -330,8 +343,6 @@ export function createContainer(
   // T4: el cliente de la API REST de Apple (canje del code + revocación) se
   // arma una vez y se comparte con la eliminación de cuenta.
   const clienteApple = crearClienteAppleAuth(env, logger);
-  // Compartido: el apagado ordenado las drena antes de cerrar Prisma.
-  const tareasEnSegundoPlano = new TareasEnSegundoPlano(logger);
   const appleAuth = crearAuthApple(
     prisma,
     env,
@@ -340,6 +351,7 @@ export function createContainer(
     logger,
     clienteApple,
     tareasEnSegundoPlano,
+    emisorEventos,
   );
 
   const cuentaAnonima = crearCuentaAnonima(
@@ -348,6 +360,7 @@ export function createContainer(
     blindIndex,
     crypto,
     logger,
+    emisorEventos,
   );
 
   // Plan rules (ADR-012, ADR-015): one reader, one clock and one trial rule
@@ -536,6 +549,7 @@ export function createContainer(
         )
       : new NoopRevocadorIdentidadExterna(),
     logger,
+    emisorEventos,
   );
   const catalogo = crearCatalogo(prisma, crypto, logger);
   // US-040: reusa las MISMAS instancias crypto/blindIndex derivadas arriba —
@@ -544,7 +558,7 @@ export function createContainer(
   const consentimientos = new PrismaConsentimientoRepository(prisma);
   const consentimientosGraph: ConsentimientosGraph = {
     listar: new ListarConsentimientosUseCase(consentimientos),
-    aceptar: new AceptarConsentimientoUseCase(consentimientos),
+    aceptar: new AceptarConsentimientoUseCase(consentimientos, emisorEventos),
     revocar: new RevocarConsentimientoUseCase(consentimientos),
   };
   const perfilPresupuestoGraph: PerfilPresupuestoGraph = {
@@ -553,6 +567,7 @@ export function createContainer(
       perfilPresupuesto,
       logger,
       verificarPlus,
+      emisorEventos,
     ),
   };
 

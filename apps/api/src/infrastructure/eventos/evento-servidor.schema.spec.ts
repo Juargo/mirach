@@ -75,4 +75,31 @@ describe('server product events (ADR-011 §2, #389)', () => {
       }).success,
     ).toBe(false);
   });
+
+  it.each([
+    ['cuenta_creada', { metodo: 'apple' }],
+    ['consentimiento_aceptado', { tipo: 'cartolas' }],
+    ['perfil_cambiado', { perfil: '80_10_10', cambios: ['perfil', 'ingreso'] }],
+    ['perfil_cambiado', { perfil: 'personalizado', cambios: ['dia_corte'] }],
+  ])('accepts %s with %o', (nombre, propiedades) => {
+    expect(
+      eventoServidorSchema.safeParse({ nombre, propiedades }).success,
+    ).toBe(true);
+  });
+
+  it.each([
+    ['cuenta_creada', { metodo: 'password' }],
+    ['cuenta_creada', {}],
+    ['consentimiento_aceptado', { tipo: 'terminos', version: '1.0' }],
+    ['perfil_cambiado', { perfil: '50_30_20', cambios: [] }],
+    ['perfil_cambiado', { perfil: '60_20_20', cambios: ['perfil'] }],
+    [
+      'perfil_cambiado',
+      { perfil: 'personalizado', cambios: ['perfil'], ingreso: '1500000' },
+    ],
+  ])('rejects %s with %o', (nombre, propiedades) => {
+    expect(
+      eventoServidorSchema.safeParse({ nombre, propiedades }).success,
+    ).toBe(false);
+  });
 });

@@ -18,6 +18,11 @@ import { ILogger } from '../ports/logger.port';
 import type { IVerificadorPlus } from '../ports/verificador-plus.port';
 import { PlanPlusRequeridoError } from '../../domain/errors/plan-plus-requerido.error';
 import { Bucket } from '../../domain/value-objects/bucket';
+import type { IEmisorEventos } from '../ports/emisor-eventos.port';
+import {
+  CambioPerfil,
+  NombreEventoProducto,
+} from '../../domain/value-objects/evento-producto';
 
 /**
  * ObtenerPerfilPresupuestoUseCase — `GET /api/perfil/presupuesto` (#110).
@@ -88,6 +93,7 @@ export class ActualizarPerfilPresupuestoUseCase {
     private readonly repo: IPerfilPresupuestoRepository,
     private readonly logger: ILogger,
     private readonly plus: IVerificadorPlus,
+    private readonly emisor: IEmisorEventos,
   ) {}
 
   async execute(
@@ -125,7 +131,42 @@ export class ActualizarPerfilPresupuestoUseCase {
       userId: input.userId,
       perfil: perfil.perfil,
     });
+    this.emitirCambio(input.userId, guardado, perfil);
     return Result.ok(perfil);
+  }
+
+  /**
+   * `perfil_cambiado` (#389): the profile id and what changed, never the
+   * goals of a custom profile or the declared income. Nothing changed, no
+   * event.
+   */
+  private emitirCambio(
+    userId: string,
+    antes: PerfilPresupuesto,
+    despues: PerfilPresupuesto,
+  ): void {
+    const cambios: CambioPerfil[] = [];
+    if (!mismoPerfil(antes, despues)) cambios.push(CambioPerfil.Perfil);
+    if (
+      antes.mesFinanciero.diaCorte.valor !==
+      despues.mesFinanciero.diaCorte.valor
+    ) {
+      cambios.push(CambioPerfil.DiaCorte);
+    }
+    if (
+      antes.mesFinanciero.ingresoDeclarado !==
+      despues.mesFinanciero.ingresoDeclarado
+    ) {
+      cambios.push(CambioPerfil.Ingreso);
+    }
+    if (cambios.length === 0) return;
+    this.emisor.emitir({
+      userId,
+      evento: {
+        nombre: NombreEventoProducto.PerfilCambiado,
+        propiedades: { perfil: despues.perfil, cambios },
+      },
+    });
   }
 
   private rechazar(

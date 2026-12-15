@@ -8,6 +8,7 @@ import { buildTestEnv } from '../../test/support/env.fixture';
 import type { IBlindIndexService } from '../application/ports/blind-index-service.port';
 import type { ICryptoService } from '../application/ports/crypto-service.port';
 import { NoOpLogger } from '../../test/support/logger.double';
+import { EmisorEventosEnMemoria } from '../../test/support/emisor-eventos.double';
 
 function fakePrisma(
   findUniqueImpl: (args: unknown) => unknown = () => null,
@@ -33,7 +34,7 @@ function makeCryptoDouble(): ICryptoService {
 }
 
 /**
- * crearAuthGoogleMobile(prisma, env, blindIndex) — design §7.
+ * crearAuthGoogleMobile(prisma, env, blindIndex, ..., emisor) — design §7.
  *
  * Mirror de `crearAuthGoogle`: activación por presencia de
  * `GOOGLE_CLIENT_ID_ANDROID` (AUTH-22), gate TOTALMENTE independiente del par
@@ -54,6 +55,7 @@ describe('crearAuthGoogleMobile (design §7)', () => {
       blindIndex,
       makeCryptoDouble(),
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     expect(graph).toBeUndefined();
@@ -69,6 +71,7 @@ describe('crearAuthGoogleMobile (design §7)', () => {
       { compute: vi.fn().mockReturnValue('blind') },
       makeCryptoDouble(),
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     const result = await graph!.loginConGoogle.execute({
@@ -92,6 +95,7 @@ describe('crearAuthGoogleMobile (design §7)', () => {
       blindIndex,
       makeCryptoDouble(),
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     expect(graph).toBeDefined();
@@ -115,6 +119,7 @@ describe('crearAuthGoogleMobile (design §7)', () => {
       blindIndex,
       makeCryptoDouble(),
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     await graph!.loginConGoogle.execute({
@@ -143,6 +148,7 @@ describe('crearAuthGoogleMobile (design §7)', () => {
       blindIndex,
       makeCryptoDouble(),
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
     const webGraph = crearAuthGoogle(
       fakePrisma(),
@@ -151,6 +157,7 @@ describe('crearAuthGoogleMobile (design §7)', () => {
       blindIndex,
       Buffer.alloc(32, 2),
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     expect(mobileGraph!.loginConGoogle).not.toBe(webGraph!.loginConGoogle);
@@ -210,6 +217,7 @@ describe('crearAuthGoogleMobile — solo iOS configurado', () => {
       { compute: vi.fn() },
       makeCryptoDouble(),
       new NoOpLogger(),
+      new EmisorEventosEnMemoria(),
     );
 
     expect(graph).toBeDefined();
@@ -228,6 +236,7 @@ describe('crearAuthGoogleMobile — solo iOS configurado', () => {
         { compute: vi.fn() },
         makeCryptoDouble(),
         new NoOpLogger(),
+        new EmisorEventosEnMemoria(),
       ),
     ).toBeUndefined();
   });
