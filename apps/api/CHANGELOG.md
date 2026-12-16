@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/Juargo/mirach/compare/api-v0.23.0...api-v0.24.0) (2026-12-16)
+
+
+### Features
+
+* **api:** KPI views and 13-month retention of product events ([#389](https://github.com/Juargo/mirach/issues/389)) ([#397](https://github.com/Juargo/mirach/issues/397)) ([f149eec](https://github.com/Juargo/mirach/commit/f149eecf9bf64907fc4de40b707363d17f8175fb))
+
 ## [0.23.0](https://github.com/Juargo/mirach/compare/api-v0.22.0...api-v0.23.0) (2026-12-16)
 
 
