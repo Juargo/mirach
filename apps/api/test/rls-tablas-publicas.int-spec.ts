@@ -34,6 +34,19 @@ describe('RLS on public tables (real dev DB)', () => {
     ).toEqual([]);
   });
 
+  // A view reads as its owner unless it is security_invoker, which would
+  // bypass the RLS of the tables under it (#389, KPI views).
+  it('every view in public runs with the permissions of the caller', async () => {
+    const vistas = await prisma.$queryRaw<
+      { relname: string; invoker: boolean }[]
+    >`SELECT c.relname,
+             COALESCE('security_invoker=true' = ANY (c.reloptions), false) AS invoker
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public' AND c.relkind = 'v'`;
+
+    expect(vistas.filter((v) => !v.invoker).map((v) => v.relname)).toEqual([]);
+  });
+
   it('a role granted SELECT but without BYPASSRLS reads no rows', async () => {
     expect(await prisma.bucketPresupuesto.count()).toBeGreaterThan(0);
     await prisma.$executeRawUnsafe(

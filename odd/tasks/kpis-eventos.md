@@ -13,10 +13,10 @@ Objective: the SQL views of the ADR-011 §1 KPIs over `EventoProducto`, the 13-m
 
 | ID | Specs | Route | Status | Commit |
 |----|-------|-------|--------|--------|
-| T1 — `ingesta_confirmada` counts: domain type, Zod schema, commit use case, tests | S3 | inline | pending | |
-| T2 — Retention purge: port method, Prisma adapter, use case, boot + daily job, tests | S2 | inline | pending | |
-| T3 — Migration with KPI views, checked against the local DB | S1, S4 | inline | pending | |
-| T4 — Docs: ADR-011 note, apps/api/CLAUDE.md | S1–S3 | inline | pending | |
+| T1 — `ingesta_confirmada` counts: domain type, Zod schema, commit use case, tests | S3 | inline | done | 8c9a9517 |
+| T2 — Retention purge: port method, Prisma adapter, use case, boot + daily job, tests | S2 | inline | done | f5b754e3 |
+| T3 — Migration with KPI views, checked against the local DB | S1, S4 | inline | done | see T4 |
+| T4 — Docs: ADR-011 note, apps/api/CLAUDE.md | S1–S3 | inline | done | (same commit as T3) |
 
 Route evidence: no writer reason (one repository area, sequential units under ~200 lines each).
 
@@ -25,4 +25,10 @@ Route evidence: no writer reason (one repository area, sequential units under ~2
 - **L1** (2026-12-15, user): "si" (to "¿Arranco con la etapa 3 de #389?")
 - **L2** (2026-12-15, user, retention): "Purga en el API (Recomendado)"
 - **L3** (2026-12-15, user, classification quality): "Conteo en el evento (Recomendado)"
+- **L4** (2026-12-15, user): "si" (to running the local Docker DB, migrations and integration tests)
 - Map (explorer): emit helper `application/services/eventos-ingesta.ts` `emitirResultadoIngesta`; Zod `infrastructure/eventos/evento-servidor.schema.ts` (`.strict()` props); domain `domain/value-objects/evento-producto.ts:209`; Desconocido id is `categoriaPorDefecto.id` local to `CommitIngestaUseCase.runCommit`; repo port `evento-producto-repository.port.ts` has no delete; `TareasEnSegundoPlano` has no timers; boot in `http-express/server.ts`, shutdown in `container.ts:665`; `IReloj` exists; CI has no migrate-diff check.
+- T1 RED→GREEN: 8 tests failed (4 domain, 2 schema, 2 use case), then passed. The default commit fixture has no patterns, so both spending rows are Desconocido (2/2); a row moved to an own category gives 2/1. Suite 4365 passed; lint 0 errors.
+- T2 RED→GREEN: 8 unit tests failed, then passed. Separate port `IPurgaEventos` (only the job deletes by date), implemented by `PrismaEventoProductoRepository`. `TareaPeriodica` runs through `TareasEnSegundoPlano`, timer `unref`, stopped in `shutdown` before draining; started from `server.ts` after listening. Mutation: removing the month-end clamp turned the cutoff test red. Suite 4373 passed. Integration test of `borrarAnterioresA` written, not run yet (local DB down).
+- T3: 7 views `kpi_*`, `security_invoker` because a view reads as its owner and would bypass the RLS of #105 through the Supabase Data API; the RLS int-spec now checks every view in public. Assumptions: UTC calendar months; a cohort counts once its window passed (7 days, 36 days); time to understand pairs a confirmation with the first summary within one hour; success counts every preview failure as an attempt, and `kpi_fallas_ingesta` splits by code. `test/kpis-eventos.int-spec.ts` fixes data in March 2020. Not run yet (local DB down).
+- Local DB (L4, 2026-12-15, user: "si"): no `.env.test` exists and `.env*` writes are blocked, so the documented local values were passed as environment variables. Migrations including `vistas_kpis` applied to the Docker Postgres 16. Related int specs 17/17 on the first run. Mutations: `lt`→`lte` in the purge, `security_invoker` reset on one view, and the classification view without the counts filter each turned one test red; the view was restored from the migration. Full integration suite 53 files / 388 passed (a first run had 401s from a different random ENCRYPTION_KEY between seed and tests; reseeding with one key fixed it). tsc, lint (0 errors), openapi:check, env:example:check and build OK.
+- Risk: item 1 (the purge deletes stored events, irreversible) and item 2 (views in `public` next to the Supabase Data API). Verification trigger fires.
