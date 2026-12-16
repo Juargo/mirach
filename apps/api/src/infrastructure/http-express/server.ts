@@ -35,6 +35,7 @@ function bootstrap(): void {
 
   const server = app.listen(port, () => {
     container.logger.info('API (Express) escuchando', { port });
+    container.iniciarTareasPeriodicas();
   });
 
   const shutdown = async (): Promise<void> => {

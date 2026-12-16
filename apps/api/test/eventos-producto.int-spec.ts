@@ -132,4 +132,35 @@ describe('PrismaEventoProductoRepository (integración, ADR-011 §2)', () => {
     ).toBe(antes + 1);
     await prisma.eventoProducto.delete({ where: { id: fila.id } });
   });
+
+  it('deletes only the events that happened before the cutoff (13-month retention)', async () => {
+    const corte = new Date('2025-11-15T10:30:00.000Z');
+    const evento = (userId: string, cuando: Date) => ({
+      userId,
+      nombre: NombreEventoProducto.ResumenVisto,
+      ocurridoEn: cuando,
+      propiedades: { conDatos: true },
+    });
+    await prisma.eventoProducto.createMany({
+      data: [
+        evento(userA, new Date('2025-11-15T10:29:59.999Z')),
+        evento(userB, new Date('2024-01-01T00:00:00.000Z')),
+        evento(userA, corte),
+        evento(userB, ocurridoEn),
+      ],
+    });
+
+    const borrados = await repo.borrarAnterioresA(corte);
+
+    expect(borrados).toBe(2);
+    const quedan = await prisma.eventoProducto.findMany({
+      where: { userId: { in: [userA, userB] } },
+      select: { userId: true, ocurridoEn: true },
+      orderBy: { ocurridoEn: 'asc' },
+    });
+    expect(quedan).toEqual([
+      { userId: userA, ocurridoEn: corte },
+      { userId: userB, ocurridoEn },
+    ]);
+  });
 });
