@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import Mirach
 
@@ -56,5 +57,36 @@ struct GuiaBancoTests {
 
     private func steps(_ bank: String) throws -> [String] {
         try #require(GuiaBanco.all.first { $0.bank == bank }).steps
+    }
+
+    // MARK: guia_banco_abierta (S4)
+
+    @Test func openingAGuideNamesTheBankAndTheOrigin() {
+        let guide = GuiaBanco.all[2]
+        #expect(guide.openedEvent(from: .ayuda) == .guiaBancoAbierta(banco: "BCI", origen: .ayuda))
+        #expect(guide.openedEvent(from: .subirCartola) == .guiaBancoAbierta(banco: "BCI", origen: .subirCartola))
+    }
+
+    @Test func everyGuideBankIsOnTheContractList() async throws {
+        for guide in GuiaBanco.all {
+            let transport = FakeTransport.json("", status: .noContent)
+            let api = OpenAPIMirachAPI(
+                serverURL: URL(string: "https://example.test")!, transport: transport,
+                currentToken: { "tok" }, onSessionExpired: { _ in }
+            )
+
+            try await api.enviarEvento(guide.openedEvent(from: .ayuda), ocurridoEn: .now)
+
+            #expect(transport.requests.count == 1, "\(guide.bank) is not in the contract")
+        }
+    }
+
+    @Test func aFailedSendIsSwallowed() async {
+        let api = FakeMirachAPI()
+        api.setTeSirvioResult(.failure(URLError(.notConnectedToInternet)))
+
+        await api.registrar(GuiaBanco.all[0].openedEvent(from: .subirCartola))
+
+        #expect(api.eventosSent == [.guiaBancoAbierta(banco: "Banco de Chile", origen: .subirCartola)])
     }
 }

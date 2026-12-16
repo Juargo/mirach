@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -38,20 +39,28 @@ import app.mirachbudget.android.core.design.MirachTextStyles
 import app.mirachbudget.android.core.design.MirachTheme
 import app.mirachbudget.android.core.design.ScreenBar
 import app.mirachbudget.android.core.networking.LegalDocuments
+import app.mirachbudget.android.core.networking.MirachApi
+import app.mirachbudget.android.core.networking.ProductEvent
+import app.mirachbudget.android.core.networking.sendEventQuietly
 import app.mirachbudget.android.features.subircartola.GuiaBancoScreen
+import kotlinx.coroutines.launch
 
 /**
  * "Ayuda y soporte": FAQ (SOP-02), support contact (SOP-01) and the app version. Opened over the
  * Perfil tab; the per-bank guide is the same screen the upload opens, shown over this one.
  */
 @Composable
-fun AyudaRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun AyudaRoute(api: MirachApi, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val scope = rememberCoroutineScope()
     var showingGuide by rememberSaveable { mutableStateOf(false) }
     var guideBank by rememberSaveable { mutableStateOf<String?>(null) }
     if (showingGuide) {
         GuiaBancoScreen(
             selected = guideBank,
-            onSelect = { guideBank = it },
+            onSelect = { bank ->
+                guideBank = bank
+                if (bank != null) scope.launch { api.sendEventQuietly(ProductEvent.BankGuideOpened(bank, ProductEvent.BankGuideOpened.Origin.Ayuda)) }
+            },
             onClose = { showingGuide = false; guideBank = null },
             modifier = modifier,
         )

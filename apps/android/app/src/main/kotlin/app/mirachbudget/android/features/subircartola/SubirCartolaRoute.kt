@@ -135,7 +135,10 @@ fun SubirCartolaRoute(
     if (showingGuide) {
         GuiaBancoScreen(
             selected = guideBank,
-            onSelect = { guideBank = it },
+            onSelect = { bank ->
+                guideBank = bank
+                if (bank != null) scope.launch { viewModel.guideOpened(bank) }
+            },
             onClose = { showingGuide = false; guideBank = null },
             modifier = modifier,
         )

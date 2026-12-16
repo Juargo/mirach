@@ -187,6 +187,54 @@ struct ResumenViewModelTests {
         #expect(store.load() == nil)
         if case .failed = viewModel.state { Issue.record("an expired session must not show an error") }
     }
+
+    // MARK: resumen_visto (S2)
+
+    @Test func eachLoadedMonthSendsResumenVistoButARefreshDoesNot() async {
+        let api = FakeMirachAPI(resumenResult: .success(SampleData.mes("2026-09")))
+        let viewModel = ResumenViewModel(api: api)
+
+        await viewModel.load()
+        await api.waitForEvents(1)
+        #expect(api.eventosSent == [.resumenVisto(conDatos: true)])
+
+        await viewModel.refresh()
+        await viewModel.select(Periodo("2026-08")!)
+        await api.waitForEvents(2)
+        // Give a wrongly sent third event the chance to arrive.
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(api.eventosSent == [.resumenVisto(conDatos: true), .resumenVisto(conDatos: true)])
+    }
+
+    @Test func aMonthWithoutIncomeSendsConDatosFalse() async {
+        let empty = SampleData.mes("2026-07", ingreso: 0, sinIngreso: true)
+        let api = FakeMirachAPI(resumenResult: .success(empty))
+
+        await ResumenViewModel(api: api).load()
+        await api.waitForEvents(1)
+
+        #expect(api.eventosSent == [.resumenVisto(conDatos: false)])
+    }
+
+    @Test func aFailedLoadSendsNothing() async {
+        let api = FakeMirachAPI(resumenResult: .failure(URLError(.notConnectedToInternet)))
+
+        await ResumenViewModel(api: api).load()
+        try? await Task.sleep(for: .milliseconds(50))
+
+        #expect(api.eventosSent.isEmpty)
+    }
+
+    @Test func aFailedSendDoesNotChangeTheScreen() async {
+        let api = FakeMirachAPI(resumenResult: .success(SampleData.mes("2026-09")))
+        api.setTeSirvioResult(.failure(URLError(.notConnectedToInternet)))
+        let viewModel = ResumenViewModel(api: api)
+
+        await viewModel.load()
+        await api.waitForEvents(1)
+
+        #expect(viewModel.state == .loaded(SampleData.mes("2026-09")))
+    }
 }
 
 /// An API whose `resumen` can be held until the test releases it, to control answer order.
@@ -259,7 +307,7 @@ final class SlowAPI: MirachAPI, @unchecked Sendable {
         throw APIError.badStatus(0)
     }
     func eliminarPatron(id: String) async throws { throw APIError.badStatus(0) }
-    func enviarRespuestaTeSirvio(_ respuesta: RespuestaTeSirvio, ocurridoEn: Date) async throws { throw URLError(.badURL) }
+    func enviarEvento(_ evento: EventoProducto, ocurridoEn: Date) async throws { throw URLError(.badURL) }
 
     func commitIngesta(file: CartolaFile, password: String?, edits: [CartolaEdit]) async throws -> CartolaCommitResult {
         SampleData.commit

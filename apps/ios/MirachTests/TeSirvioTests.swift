@@ -119,7 +119,7 @@ struct EventosAPITests {
     @Test func theAnswerIsPostedAsOneRespuestaTeSirvioEvent() async throws {
         let transport = FakeTransport.json("", status: .noContent)
 
-        try await makeAPI(transport).enviarRespuestaTeSirvio(.no, ocurridoEn: Date(timeIntervalSince1970: 0))
+        try await makeAPI(transport).enviarEvento(.respuestaTeSirvio(.no), ocurridoEn: Date(timeIntervalSince1970: 0))
 
         #expect(transport.requests.first?.path == "/api/eventos")
         let body = try #require(transport.bodies.first)
@@ -134,7 +134,45 @@ struct EventosAPITests {
     @Test func aBadRequestIsReportedAsABadStatus() async {
         let transport = FakeTransport.json(#"{"code":"BODY_INVALIDO","message":"x"}"#, status: .badRequest)
         await #expect(throws: APIError.badStatus(400)) {
-            try await makeAPI(transport).enviarRespuestaTeSirvio(.si, ocurridoEn: .now)
+            try await makeAPI(transport).enviarEvento(.respuestaTeSirvio(.si), ocurridoEn: .now)
         }
+    }
+
+    @Test func eachAppEventIsPostedWithItsNameAndProperties() async throws {
+        let cases: [(EventoProducto, String, [String: AnyHashable])] = [
+            (.resumenVisto(conDatos: true), "resumen_visto", ["conDatos": true]),
+            (.resumenVisto(conDatos: false), "resumen_visto", ["conDatos": false]),
+            (.onboardingPaso(.ingreso), "onboarding_paso", ["paso": "ingreso"]),
+            (.onboardingPaso(.perfil), "onboarding_paso", ["paso": "perfil"]),
+            (.onboardingPaso(.cartola), "onboarding_paso", ["paso": "cartola"]),
+            (.guiaBancoAbierta(banco: "Itaú", origen: .ayuda), "guia_banco_abierta",
+             ["banco": "Itaú", "origen": "ayuda"]),
+            (.guiaBancoAbierta(banco: "Banco de Chile", origen: .subirCartola), "guia_banco_abierta",
+             ["banco": "Banco de Chile", "origen": "subir_cartola"]),
+        ]
+        for (evento, nombre, propiedades) in cases {
+            let transport = FakeTransport.json("", status: .noContent)
+
+            try await makeAPI(transport).enviarEvento(evento, ocurridoEn: Date(timeIntervalSince1970: 0))
+
+            #expect(transport.requests.first?.path == "/api/eventos")
+            let body = try #require(transport.bodies.first)
+            let json = try #require(try JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: [[String: Any]]])
+            let sent = try #require(json["eventos"]?.first)
+            #expect(json["eventos"]?.count == 1)
+            #expect(sent["nombre"] as? String == nombre)
+            #expect(sent["ocurridoEn"] as? String == "1970-01-01T00:00:00Z")
+            #expect((sent["propiedades"] as? [String: AnyHashable]) == propiedades)
+        }
+    }
+
+    @Test func aBankOutsideTheContractListIsNotSent() async throws {
+        let transport = FakeTransport.json("", status: .noContent)
+
+        try await makeAPI(transport).enviarEvento(
+            .guiaBancoAbierta(banco: "Otro", origen: .ayuda), ocurridoEn: .now
+        )
+
+        #expect(transport.requests.isEmpty)
     }
 }

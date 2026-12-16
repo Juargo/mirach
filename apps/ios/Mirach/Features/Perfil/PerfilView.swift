@@ -45,7 +45,7 @@ struct PerfilView: View {
             .navigationDestination(for: InicioMesRoute.self) { _ in
                 AjustePresupuestoView(ajuste: .diaCorte, api: api, onSaved: onBudgetProfileSaved)
             }
-            .navigationDestination(for: AyudaRoute.self) { _ in AyudaView() }
+            .navigationDestination(for: AyudaRoute.self) { _ in AyudaView(api: api) }
             .navigationDestination(for: PlanesRoute.self) { _ in
                 if let planes {
                     PlanesView(api: api, purchases: planes.purchases, userId: planes.userId) {

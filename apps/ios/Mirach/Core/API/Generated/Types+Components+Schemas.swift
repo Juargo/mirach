@@ -1135,6 +1135,438 @@ extension Components {
                 case transacciones
             }
         }
+        /// - Remark: Generated from `#/components/schemas/EventoApp`.
+        internal enum EventoApp: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/EventoApp/EventoGuiaBancoAbierta`.
+            case guia_banco_abierta(Components.Schemas.EventoGuiaBancoAbierta)
+            /// - Remark: Generated from `#/components/schemas/EventoApp/EventoOnboardingPaso`.
+            case onboarding_paso(Components.Schemas.EventoOnboardingPaso)
+            /// - Remark: Generated from `#/components/schemas/EventoApp/EventoRespuestaTeSirvio`.
+            case respuesta_te_sirvio(Components.Schemas.EventoRespuestaTeSirvio)
+            /// - Remark: Generated from `#/components/schemas/EventoApp/EventoResumenVisto`.
+            case resumen_visto(Components.Schemas.EventoResumenVisto)
+            internal enum CodingKeys: String, CodingKey {
+                case nombre
+            }
+            internal init(from decoder: any Swift.Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                let discriminator = try container.decode(
+                    Swift.String.self,
+                    forKey: .nombre
+                )
+                switch discriminator {
+                case "guia_banco_abierta":
+                    self = .guia_banco_abierta(try .init(from: decoder))
+                case "onboarding_paso":
+                    self = .onboarding_paso(try .init(from: decoder))
+                case "respuesta_te_sirvio":
+                    self = .respuesta_te_sirvio(try .init(from: decoder))
+                case "resumen_visto":
+                    self = .resumen_visto(try .init(from: decoder))
+                default:
+                    throw Swift.DecodingError.unknownOneOfDiscriminator(
+                        discriminatorKey: CodingKeys.nombre,
+                        discriminatorValue: discriminator,
+                        codingPath: decoder.codingPath
+                    )
+                }
+            }
+            internal func encode(to encoder: any Swift.Encoder) throws {
+                switch self {
+                case let .guia_banco_abierta(value):
+                    try value.encode(to: encoder)
+                case let .onboarding_paso(value):
+                    try value.encode(to: encoder)
+                case let .respuesta_te_sirvio(value):
+                    try value.encode(to: encoder)
+                case let .resumen_visto(value):
+                    try value.encode(to: encoder)
+                }
+            }
+        }
+        /// The steps of one bank's statement guide were opened (IMP-08).
+        ///
+        /// - Remark: Generated from `#/components/schemas/EventoGuiaBancoAbierta`.
+        internal struct EventoGuiaBancoAbierta: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/EventoGuiaBancoAbierta/nombre`.
+            internal enum nombrePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case guia_banco_abierta = "guia_banco_abierta"
+            }
+            /// - Remark: Generated from `#/components/schemas/EventoGuiaBancoAbierta/nombre`.
+            internal var nombre: Components.Schemas.EventoGuiaBancoAbierta.nombrePayload
+            /// When it happened on the device, ISO-8601.
+            ///
+            /// - Remark: Generated from `#/components/schemas/EventoGuiaBancoAbierta/ocurridoEn`.
+            internal var ocurridoEn: Foundation.Date
+            /// - Remark: Generated from `#/components/schemas/EventoGuiaBancoAbierta/propiedades`.
+            internal struct propiedadesPayload: Codable, Hashable, Sendable {
+                /// The bank whose guide was opened.
+                ///
+                /// - Remark: Generated from `#/components/schemas/EventoGuiaBancoAbierta/propiedades/banco`.
+                internal enum bancoPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                    case Banco_space_de_space_Chile = "Banco de Chile"
+                    case BancoEstado = "BancoEstado"
+                    case BCI = "BCI"
+                    case Santander = "Santander"
+                    case Itaú = "Itaú"
+                }
+                /// The bank whose guide was opened.
+                ///
+                /// - Remark: Generated from `#/components/schemas/EventoGuiaBancoAbierta/propiedades/banco`.
+                internal var banco: Components.Schemas.EventoGuiaBancoAbierta.propiedadesPayload.bancoPayload
+                /// Opened from Help or from uploading a statement.
+                ///
+                /// - Remark: Generated from `#/components/schemas/EventoGuiaBancoAbierta/propiedades/origen`.
+                internal enum origenPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                    case ayuda = "ayuda"
+                    case subir_cartola = "subir_cartola"
+                }
+                /// Opened from Help or from uploading a statement.
+                ///
+                /// - Remark: Generated from `#/components/schemas/EventoGuiaBancoAbierta/propiedades/origen`.
+                internal var origen: Components.Schemas.EventoGuiaBancoAbierta.propiedadesPayload.origenPayload
+                /// Creates a new `propiedadesPayload`.
+                ///
+                /// - Parameters:
+                ///   - banco: The bank whose guide was opened.
+                ///   - origen: Opened from Help or from uploading a statement.
+                internal init(
+                    banco: Components.Schemas.EventoGuiaBancoAbierta.propiedadesPayload.bancoPayload,
+                    origen: Components.Schemas.EventoGuiaBancoAbierta.propiedadesPayload.origenPayload
+                ) {
+                    self.banco = banco
+                    self.origen = origen
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case banco
+                    case origen
+                }
+                internal init(from decoder: any Swift.Decoder) throws {
+                    let container = try decoder.container(keyedBy: CodingKeys.self)
+                    self.banco = try container.decode(
+                        Components.Schemas.EventoGuiaBancoAbierta.propiedadesPayload.bancoPayload.self,
+                        forKey: .banco
+                    )
+                    self.origen = try container.decode(
+                        Components.Schemas.EventoGuiaBancoAbierta.propiedadesPayload.origenPayload.self,
+                        forKey: .origen
+                    )
+                    try decoder.ensureNoAdditionalProperties(knownKeys: [
+                        "banco",
+                        "origen"
+                    ])
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/EventoGuiaBancoAbierta/propiedades`.
+            internal var propiedades: Components.Schemas.EventoGuiaBancoAbierta.propiedadesPayload
+            /// Creates a new `EventoGuiaBancoAbierta`.
+            ///
+            /// - Parameters:
+            ///   - nombre:
+            ///   - ocurridoEn: When it happened on the device, ISO-8601.
+            ///   - propiedades:
+            internal init(
+                nombre: Components.Schemas.EventoGuiaBancoAbierta.nombrePayload,
+                ocurridoEn: Foundation.Date,
+                propiedades: Components.Schemas.EventoGuiaBancoAbierta.propiedadesPayload
+            ) {
+                self.nombre = nombre
+                self.ocurridoEn = ocurridoEn
+                self.propiedades = propiedades
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case nombre
+                case ocurridoEn
+                case propiedades
+            }
+            internal init(from decoder: any Swift.Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                self.nombre = try container.decode(
+                    Components.Schemas.EventoGuiaBancoAbierta.nombrePayload.self,
+                    forKey: .nombre
+                )
+                self.ocurridoEn = try container.decode(
+                    Foundation.Date.self,
+                    forKey: .ocurridoEn
+                )
+                self.propiedades = try container.decode(
+                    Components.Schemas.EventoGuiaBancoAbierta.propiedadesPayload.self,
+                    forKey: .propiedades
+                )
+                try decoder.ensureNoAdditionalProperties(knownKeys: [
+                    "nombre",
+                    "ocurridoEn",
+                    "propiedades"
+                ])
+            }
+        }
+        /// An onboarding step was shown.
+        ///
+        /// - Remark: Generated from `#/components/schemas/EventoOnboardingPaso`.
+        internal struct EventoOnboardingPaso: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/EventoOnboardingPaso/nombre`.
+            internal enum nombrePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case onboarding_paso = "onboarding_paso"
+            }
+            /// - Remark: Generated from `#/components/schemas/EventoOnboardingPaso/nombre`.
+            internal var nombre: Components.Schemas.EventoOnboardingPaso.nombrePayload
+            /// When it happened on the device, ISO-8601.
+            ///
+            /// - Remark: Generated from `#/components/schemas/EventoOnboardingPaso/ocurridoEn`.
+            internal var ocurridoEn: Foundation.Date
+            /// - Remark: Generated from `#/components/schemas/EventoOnboardingPaso/propiedades`.
+            internal struct propiedadesPayload: Codable, Hashable, Sendable {
+                /// The onboarding step shown (PER-01).
+                ///
+                /// - Remark: Generated from `#/components/schemas/EventoOnboardingPaso/propiedades/paso`.
+                internal enum pasoPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                    case ingreso = "ingreso"
+                    case perfil = "perfil"
+                    case cartola = "cartola"
+                }
+                /// The onboarding step shown (PER-01).
+                ///
+                /// - Remark: Generated from `#/components/schemas/EventoOnboardingPaso/propiedades/paso`.
+                internal var paso: Components.Schemas.EventoOnboardingPaso.propiedadesPayload.pasoPayload
+                /// Creates a new `propiedadesPayload`.
+                ///
+                /// - Parameters:
+                ///   - paso: The onboarding step shown (PER-01).
+                internal init(paso: Components.Schemas.EventoOnboardingPaso.propiedadesPayload.pasoPayload) {
+                    self.paso = paso
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case paso
+                }
+                internal init(from decoder: any Swift.Decoder) throws {
+                    let container = try decoder.container(keyedBy: CodingKeys.self)
+                    self.paso = try container.decode(
+                        Components.Schemas.EventoOnboardingPaso.propiedadesPayload.pasoPayload.self,
+                        forKey: .paso
+                    )
+                    try decoder.ensureNoAdditionalProperties(knownKeys: [
+                        "paso"
+                    ])
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/EventoOnboardingPaso/propiedades`.
+            internal var propiedades: Components.Schemas.EventoOnboardingPaso.propiedadesPayload
+            /// Creates a new `EventoOnboardingPaso`.
+            ///
+            /// - Parameters:
+            ///   - nombre:
+            ///   - ocurridoEn: When it happened on the device, ISO-8601.
+            ///   - propiedades:
+            internal init(
+                nombre: Components.Schemas.EventoOnboardingPaso.nombrePayload,
+                ocurridoEn: Foundation.Date,
+                propiedades: Components.Schemas.EventoOnboardingPaso.propiedadesPayload
+            ) {
+                self.nombre = nombre
+                self.ocurridoEn = ocurridoEn
+                self.propiedades = propiedades
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case nombre
+                case ocurridoEn
+                case propiedades
+            }
+            internal init(from decoder: any Swift.Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                self.nombre = try container.decode(
+                    Components.Schemas.EventoOnboardingPaso.nombrePayload.self,
+                    forKey: .nombre
+                )
+                self.ocurridoEn = try container.decode(
+                    Foundation.Date.self,
+                    forKey: .ocurridoEn
+                )
+                self.propiedades = try container.decode(
+                    Components.Schemas.EventoOnboardingPaso.propiedadesPayload.self,
+                    forKey: .propiedades
+                )
+                try decoder.ensureNoAdditionalProperties(knownKeys: [
+                    "nombre",
+                    "ocurridoEn",
+                    "propiedades"
+                ])
+            }
+        }
+        /// SOP-03: the answer to «¿te sirvió?» on the summary after confirming a statement.
+        ///
+        /// - Remark: Generated from `#/components/schemas/EventoRespuestaTeSirvio`.
+        internal struct EventoRespuestaTeSirvio: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/EventoRespuestaTeSirvio/nombre`.
+            internal enum nombrePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case respuesta_te_sirvio = "respuesta_te_sirvio"
+            }
+            /// - Remark: Generated from `#/components/schemas/EventoRespuestaTeSirvio/nombre`.
+            internal var nombre: Components.Schemas.EventoRespuestaTeSirvio.nombrePayload
+            /// When it happened on the device, ISO-8601.
+            ///
+            /// - Remark: Generated from `#/components/schemas/EventoRespuestaTeSirvio/ocurridoEn`.
+            internal var ocurridoEn: Foundation.Date
+            /// - Remark: Generated from `#/components/schemas/EventoRespuestaTeSirvio/propiedades`.
+            internal struct propiedadesPayload: Codable, Hashable, Sendable {
+                /// The answer to «¿te sirvió?» (SOP-03).
+                ///
+                /// - Remark: Generated from `#/components/schemas/EventoRespuestaTeSirvio/propiedades/respuesta`.
+                internal enum respuestaPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                    case si = "si"
+                    case no = "no"
+                }
+                /// The answer to «¿te sirvió?» (SOP-03).
+                ///
+                /// - Remark: Generated from `#/components/schemas/EventoRespuestaTeSirvio/propiedades/respuesta`.
+                internal var respuesta: Components.Schemas.EventoRespuestaTeSirvio.propiedadesPayload.respuestaPayload
+                /// Creates a new `propiedadesPayload`.
+                ///
+                /// - Parameters:
+                ///   - respuesta: The answer to «¿te sirvió?» (SOP-03).
+                internal init(respuesta: Components.Schemas.EventoRespuestaTeSirvio.propiedadesPayload.respuestaPayload) {
+                    self.respuesta = respuesta
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case respuesta
+                }
+                internal init(from decoder: any Swift.Decoder) throws {
+                    let container = try decoder.container(keyedBy: CodingKeys.self)
+                    self.respuesta = try container.decode(
+                        Components.Schemas.EventoRespuestaTeSirvio.propiedadesPayload.respuestaPayload.self,
+                        forKey: .respuesta
+                    )
+                    try decoder.ensureNoAdditionalProperties(knownKeys: [
+                        "respuesta"
+                    ])
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/EventoRespuestaTeSirvio/propiedades`.
+            internal var propiedades: Components.Schemas.EventoRespuestaTeSirvio.propiedadesPayload
+            /// Creates a new `EventoRespuestaTeSirvio`.
+            ///
+            /// - Parameters:
+            ///   - nombre:
+            ///   - ocurridoEn: When it happened on the device, ISO-8601.
+            ///   - propiedades:
+            internal init(
+                nombre: Components.Schemas.EventoRespuestaTeSirvio.nombrePayload,
+                ocurridoEn: Foundation.Date,
+                propiedades: Components.Schemas.EventoRespuestaTeSirvio.propiedadesPayload
+            ) {
+                self.nombre = nombre
+                self.ocurridoEn = ocurridoEn
+                self.propiedades = propiedades
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case nombre
+                case ocurridoEn
+                case propiedades
+            }
+            internal init(from decoder: any Swift.Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                self.nombre = try container.decode(
+                    Components.Schemas.EventoRespuestaTeSirvio.nombrePayload.self,
+                    forKey: .nombre
+                )
+                self.ocurridoEn = try container.decode(
+                    Foundation.Date.self,
+                    forKey: .ocurridoEn
+                )
+                self.propiedades = try container.decode(
+                    Components.Schemas.EventoRespuestaTeSirvio.propiedadesPayload.self,
+                    forKey: .propiedades
+                )
+                try decoder.ensureNoAdditionalProperties(knownKeys: [
+                    "nombre",
+                    "ocurridoEn",
+                    "propiedades"
+                ])
+            }
+        }
+        /// A month of the summary was loaded: on opening it and on changing month, not on refresh.
+        ///
+        /// - Remark: Generated from `#/components/schemas/EventoResumenVisto`.
+        internal struct EventoResumenVisto: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/EventoResumenVisto/nombre`.
+            internal enum nombrePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case resumen_visto = "resumen_visto"
+            }
+            /// - Remark: Generated from `#/components/schemas/EventoResumenVisto/nombre`.
+            internal var nombre: Components.Schemas.EventoResumenVisto.nombrePayload
+            /// When it happened on the device, ISO-8601.
+            ///
+            /// - Remark: Generated from `#/components/schemas/EventoResumenVisto/ocurridoEn`.
+            internal var ocurridoEn: Foundation.Date
+            /// - Remark: Generated from `#/components/schemas/EventoResumenVisto/propiedades`.
+            internal struct propiedadesPayload: Codable, Hashable, Sendable {
+                /// Whether the month was shown with data, not as empty.
+                ///
+                /// - Remark: Generated from `#/components/schemas/EventoResumenVisto/propiedades/conDatos`.
+                internal var conDatos: Swift.Bool
+                /// Creates a new `propiedadesPayload`.
+                ///
+                /// - Parameters:
+                ///   - conDatos: Whether the month was shown with data, not as empty.
+                internal init(conDatos: Swift.Bool) {
+                    self.conDatos = conDatos
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case conDatos
+                }
+                internal init(from decoder: any Swift.Decoder) throws {
+                    let container = try decoder.container(keyedBy: CodingKeys.self)
+                    self.conDatos = try container.decode(
+                        Swift.Bool.self,
+                        forKey: .conDatos
+                    )
+                    try decoder.ensureNoAdditionalProperties(knownKeys: [
+                        "conDatos"
+                    ])
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/EventoResumenVisto/propiedades`.
+            internal var propiedades: Components.Schemas.EventoResumenVisto.propiedadesPayload
+            /// Creates a new `EventoResumenVisto`.
+            ///
+            /// - Parameters:
+            ///   - nombre:
+            ///   - ocurridoEn: When it happened on the device, ISO-8601.
+            ///   - propiedades:
+            internal init(
+                nombre: Components.Schemas.EventoResumenVisto.nombrePayload,
+                ocurridoEn: Foundation.Date,
+                propiedades: Components.Schemas.EventoResumenVisto.propiedadesPayload
+            ) {
+                self.nombre = nombre
+                self.ocurridoEn = ocurridoEn
+                self.propiedades = propiedades
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case nombre
+                case ocurridoEn
+                case propiedades
+            }
+            internal init(from decoder: any Swift.Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                self.nombre = try container.decode(
+                    Components.Schemas.EventoResumenVisto.nombrePayload.self,
+                    forKey: .nombre
+                )
+                self.ocurridoEn = try container.decode(
+                    Foundation.Date.self,
+                    forKey: .ocurridoEn
+                )
+                self.propiedades = try container.decode(
+                    Components.Schemas.EventoResumenVisto.propiedadesPayload.self,
+                    forKey: .propiedades
+                )
+                try decoder.ensureNoAdditionalProperties(knownKeys: [
+                    "nombre",
+                    "ocurridoEn",
+                    "propiedades"
+                ])
+            }
+        }
         /// - Remark: Generated from `#/components/schemas/FraseMes`.
         internal struct FraseMes: Codable, Hashable, Sendable {
             /// Bucket name (Bucket domain enum value, as in `buckets[].bucket` of GET /api/resumen) of the block the phrase is about: the one that defines `estadoMes` of GET /api/resumen. Among several tied at the worst state it is the one furthest from its goal in pesos, then the order Necesidades, Deseos, Ahorro. null when the month is bien.

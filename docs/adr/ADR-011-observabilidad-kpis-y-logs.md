@@ -69,6 +69,12 @@ Las metas son hipótesis iniciales; se ajustan con los primeros datos.
   un código cerrado por cada error de dominio.
 - `plan_cambiado` queda **pospuesto** hasta que el cobro esté activo: el writer de derechos
   Plus no informa qué cuenta cambió ni si cambió algo, y hoy no hay cambios de plan que medir.
+- Eventos de las apps (#389, etapa 2): `resumen_visto` lleva `conDatos` y se envía al abrir el
+  Inicio y al cambiar de mes, no al refrescar; `onboarding_paso` lleva el `paso` mostrado;
+  `guia_banco_abierta` lleva `banco` y `origen` (`ayuda` o `subir_cartola`). Las apps los envían
+  al momento, sin cola: si el envío falla, el evento se pierde. En el contrato cada evento es un
+  esquema con nombre y el lote es una unión con `discriminator` en `nombre`; el cliente Kotlin
+  la recibe como `JsonObject`, porque su generador no sabe construir un `oneOf`.
 - Sin SDK de analítica de terceros en las apps: no hay identificador publicitario, no se
   necesita el aviso de rastreo de iOS y la declaración de datos de las tiendas queda simple.
 

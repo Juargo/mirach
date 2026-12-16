@@ -3,7 +3,9 @@ package app.mirachbudget.android.features.onboarding
 import androidx.lifecycle.ViewModel
 import app.mirachbudget.android.core.networking.MirachApi
 import app.mirachbudget.android.core.networking.PerfilPredefinido
+import app.mirachbudget.android.core.networking.ProductEvent
 import app.mirachbudget.android.core.networking.SessionExpiredException
+import app.mirachbudget.android.core.networking.sendEventQuietly
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -118,6 +120,20 @@ class OnboardingViewModel(private val api: MirachApi) : ViewModel() {
             }
             _state.update { it.copy(save = save) }
         }
+    }
+
+    /** The step last reported, so a recomposition or a rotation does not report it twice. */
+    private var reportedStep: Step? = null
+
+    /**
+     * The screen shows [State.step]: sends `onboarding_paso` once per showing (going back and
+     * forward reports the step again). A failed send is dropped.
+     */
+    suspend fun stepShown() {
+        val step = _state.value.step
+        if (step == reportedStep) return
+        reportedStep = step
+        api.sendEventQuietly(ProductEvent.OnboardingStepShown(ProductEvent.OnboardingStepShown.Step.valueOf(step.name)))
     }
 
     fun back() = _state.update {

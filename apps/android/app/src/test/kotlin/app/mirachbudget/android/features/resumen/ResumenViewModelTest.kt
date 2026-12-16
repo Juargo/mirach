@@ -4,6 +4,7 @@ import app.mirachbudget.android.core.networking.ApiException
 import app.mirachbudget.android.core.networking.LecturaMes
 import app.mirachbudget.android.core.networking.MirachApiFactory
 import app.mirachbudget.android.core.networking.Periodo
+import app.mirachbudget.android.core.networking.ProductEvent
 import app.mirachbudget.android.core.networking.PlanCuenta
 import app.mirachbudget.android.core.networking.ResumenMes
 import app.mirachbudget.android.core.networking.SessionExpiredException
@@ -368,6 +369,66 @@ class ResumenViewModelTest {
         assertEquals("ing-1", vm.teSirvioIngestaId.value)
     }
 
+    // --- resumen_visto (S2, S5)
+
+    private fun summaryViews() = api.events.filterIsInstance<ProductEvent.SummaryViewed>().map { it.withData }
+
+    @Test
+    fun theFirstLoadSendsOneSummaryViewedWithData() = runTest {
+        answers(mes("2026-09"))
+        api.onPeriodos = { periodos("2026-09") }
+
+        viewModel().load()
+
+        assertEquals(listOf(true), summaryViews())
+    }
+
+    @Test
+    fun aMonthWithoutIncomeIsSentWithoutData() = runTest {
+        answers(mes("2026-07", ingreso = 0, sinIngreso = true, totals = listOf(0, 0, 0)))
+        api.onPeriodos = { emptyList() }
+
+        viewModel().load()
+
+        assertEquals(listOf(false), summaryViews())
+    }
+
+    @Test
+    fun changingMonthSendsAnotherEventButRefreshingDoesNot() = runTest {
+        answers(mes("2026-09"), mes("2026-08", ingreso = 0, sinIngreso = true, totals = listOf(0, 0, 0)))
+        api.onPeriodos = { periodos("2026-09", "2026-08") }
+        val vm = viewModel()
+        vm.load()
+
+        vm.select(periodo("2026-08"))
+        assertEquals(listOf(true, false), summaryViews())
+
+        vm.refresh()
+        assertEquals(listOf(true, false), summaryViews())
+    }
+
+    @Test
+    fun aFailedLoadSendsNoSummaryViewed() = runTest {
+        api.onResumen = { throw IOException("offline") }
+        api.onPeriodos = { emptyList() }
+
+        viewModel().load()
+
+        assertTrue(summaryViews().isEmpty())
+    }
+
+    @Test
+    fun aFailedSendNeverChangesTheSummary() = runTest {
+        answers(mes("2026-09"))
+        api.onPeriodos = { periodos("2026-09") }
+        api.onSendEvent = { throw ApiException(500) }
+        val vm = viewModel()
+
+        vm.load()
+
+        assertEquals(State.Loaded(mes("2026-09")), vm.state.value)
+    }
+
     @Test
     fun theCardIsHiddenWhenNoImportWasConfirmed() {
         assertNull(viewModel().teSirvioIngestaId.value)
@@ -421,7 +482,7 @@ class ResumenViewModelTest {
 
     @Test
     fun aFailedSendIsIgnoredAndTheCardStillHidesAndRecords() = runTest {
-        api.onEnviarRespuestaTeSirvio = { throw IOException("offline") }
+        api.onSendEvent = { throw IOException("offline") }
         val vm = viewModel()
         vm.importConfirmed("ing-1")
 

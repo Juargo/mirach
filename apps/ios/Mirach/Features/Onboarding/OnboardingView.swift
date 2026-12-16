@@ -41,7 +41,10 @@ struct OnboardingView: View {
         .background(Color.Mirach.Base.background.ignoresSafeArea(.all))
         .safeAreaInset(edge: .bottom) { footer }
         // Read once, early: the profile step opens with the stored profile already selected.
-        .task { await viewModel.loadProfile() }
+        .task {
+            viewModel.begin()
+            await viewModel.loadProfile()
+        }
         .onChange(of: viewModel.step, initial: true) {
             incomeDigits = PesoInput.digits(from: viewModel.incomeText)
             incomeFocused = viewModel.step == .ingreso

@@ -63,7 +63,7 @@ struct AgregarView: View {
                 case .cartolasSubidas:
                     CartolasSubidasView(api: api, onChange: onCartolaDeleted)
                 case .guiaBanco:
-                    GuiaBancoListView()
+                    GuiaBancoListView(api: api, origen: .subirCartola)
                 case .traspasos:
                     // A confirmed or undone transfer changes the Resumen; the result's count is read again.
                     TraspasosView(api: api, periodo: nil) {

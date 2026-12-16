@@ -5,6 +5,7 @@ struct AyudaRoute: Hashable {}
 
 /// "Ayuda y soporte": the FAQ, a way to write to support, and the app version.
 struct AyudaView: View {
+    let api: any MirachAPI
     @Environment(\.openURL) private var openURL
     @State private var noMailApp = false
     private let appVersion = AyudaContenido.appVersion()
@@ -25,7 +26,7 @@ struct AyudaView: View {
         .background(Color.Mirach.Base.background.ignoresSafeArea(.all))
         .navigationTitle(AyudaContenido.titulo)
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(for: GuiaRoute.self) { _ in GuiaBancoListView() }
+        .navigationDestination(for: GuiaRoute.self) { _ in GuiaBancoListView(api: api, origen: .ayuda) }
     }
 
     private var faqSection: some View {

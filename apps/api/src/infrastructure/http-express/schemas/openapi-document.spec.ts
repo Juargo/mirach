@@ -92,7 +92,23 @@ describe('buildOpenApiDocument', () => {
     expect(post?.responses?.['204']).toBeDefined();
     expect(post?.responses?.['400']).toBeDefined();
     expect(post?.responses?.['401']).toBeDefined();
-    expect(JSON.stringify(post?.requestBody)).toContain('respuesta_te_sirvio');
+    expect(JSON.stringify(post?.requestBody)).toContain(
+      '#/components/schemas/EventoApp',
+    );
+  });
+
+  it('documents the app events as a union told apart by nombre, so the generated clients can build each one (#389)', () => {
+    const eventoApp = buildOpenApiDocument().components?.schemas?.[
+      'EventoApp'
+    ] as { discriminator?: { propertyName: string; mapping: object } };
+
+    expect(eventoApp.discriminator?.propertyName).toBe('nombre');
+    expect(Object.keys(eventoApp.discriminator?.mapping ?? {}).sort()).toEqual([
+      'guia_banco_abierta',
+      'onboarding_paso',
+      'respuesta_te_sirvio',
+      'resumen_visto',
+    ]);
   });
 
   it('does not document the retired one-step POST /api/ingestas (#115)', () => {

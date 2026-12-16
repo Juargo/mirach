@@ -10,7 +10,9 @@ import app.mirachbudget.android.core.networking.IngestaException
 import app.mirachbudget.android.core.networking.IngestaMapper
 import app.mirachbudget.android.core.networking.MirachApi
 import app.mirachbudget.android.core.networking.NuevaCategoria
+import app.mirachbudget.android.core.networking.ProductEvent
 import app.mirachbudget.android.core.networking.SessionExpiredException
+import app.mirachbudget.android.core.networking.sendEventQuietly
 import app.mirachbudget.android.core.staging.CartolaFile
 import app.mirachbudget.android.core.staging.CartolaSource
 import app.mirachbudget.android.core.staging.CartolaStaging
@@ -217,6 +219,11 @@ class SubirCartolaViewModel(
     }
 
     // --- consent (PRI-02)
+
+    /** The steps of [bank]'s guide were opened from the upload flow: sends `guia_banco_abierta`; a failure is dropped. */
+    suspend fun guideOpened(bank: String) {
+        api.sendEventQuietly(ProductEvent.BankGuideOpened(bank, ProductEvent.BankGuideOpened.Origin.SubirCartola))
+    }
 
     /**
      * The flow opens: shows the consent first unless it is in force. A failed check lets the API decide.

@@ -184,4 +184,43 @@ struct OnboardingViewModelTests {
         #expect(OnboardingViewModel.Copy.progress(.cartola) == "Paso 3 de 3")
         #expect(OnboardingViewModel.Copy.incomeSkip == "Prefiero que lo calcule la app")
     }
+
+    // MARK: onboarding_paso (S3)
+
+    @Test func eachStepShownSendsOnboardingPasoIncludingAfterGoingBack() async {
+        let (viewModel, api) = makeRig()
+
+        viewModel.begin()
+        viewModel.begin()
+        viewModel.setIncomeText("1200000")
+        viewModel.continueWithIncome()
+        viewModel.back()
+        viewModel.skipIncome()
+        await viewModel.saveAndContinue()
+        await api.waitForEvents(5)
+
+        // Each send runs in its own task, so arrival order is not guaranteed (S5: no queue);
+        // compare how many times each step was shown instead.
+        let shown = api.eventosSent.compactMap { evento -> OnboardingViewModel.Step? in
+            if case .onboardingPaso(let step) = evento { return step }
+            return nil
+        }
+        #expect(api.eventosSent.count == 5)
+        #expect(shown.filter { $0 == .ingreso }.count == 2)
+        #expect(shown.filter { $0 == .perfil }.count == 2)
+        #expect(shown.filter { $0 == .cartola }.count == 1)
+    }
+
+    @Test func aFailedSendDoesNotChangeTheStep() async {
+        let (viewModel, api) = makeRig()
+        api.setTeSirvioResult(.failure(URLError(.notConnectedToInternet)))
+
+        viewModel.begin()
+        viewModel.setIncomeText("1200000")
+        viewModel.continueWithIncome()
+        await api.waitForEvents(2)
+
+        #expect(viewModel.step == .perfil)
+        #expect(viewModel.saveState == .idle)
+    }
 }

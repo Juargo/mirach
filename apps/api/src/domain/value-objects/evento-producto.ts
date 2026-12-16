@@ -44,12 +44,60 @@ export interface EventoRespuestaTeSirvio {
   readonly propiedades: { readonly respuesta: RespuestaTeSirvio };
 }
 
+/** `resumen_visto`: a month of the summary was loaded (#389). */
+export interface EventoResumenVisto {
+  readonly nombre: NombreEventoProducto.ResumenVisto;
+  readonly ocurridoEn: Date;
+  /** Whether the screen showed the month with data (not the empty month). */
+  readonly propiedades: { readonly conDatos: boolean };
+}
+
+/** The onboarding steps, in order (PER-01). */
+export enum PasoOnboarding {
+  Ingreso = 'ingreso',
+  Perfil = 'perfil',
+  Cartola = 'cartola',
+}
+
+export const PASOS_ONBOARDING: readonly PasoOnboarding[] =
+  Object.values(PasoOnboarding);
+
+/** `onboarding_paso`: an onboarding step was shown (#389). */
+export interface EventoOnboardingPaso {
+  readonly nombre: NombreEventoProducto.OnboardingPaso;
+  readonly ocurridoEn: Date;
+  readonly propiedades: { readonly paso: PasoOnboarding };
+}
+
+/** Where the bank guide (IMP-08) was opened from. */
+export enum OrigenGuiaBanco {
+  Ayuda = 'ayuda',
+  SubirCartola = 'subir_cartola',
+}
+
+export const ORIGENES_GUIA_BANCO: readonly OrigenGuiaBanco[] =
+  Object.values(OrigenGuiaBanco);
+
+/** `guia_banco_abierta`: the steps of one bank's guide were opened (#389). */
+export interface EventoGuiaBancoAbierta {
+  readonly nombre: NombreEventoProducto.GuiaBancoAbierta;
+  readonly ocurridoEn: Date;
+  readonly propiedades: {
+    readonly banco: BancoConocido;
+    readonly origen: OrigenGuiaBanco;
+  };
+}
+
 /**
  * One event an app sends. Its properties only hold values from closed lists:
  * never amounts, descriptions, emails, category names or any free text
  * (ADR-011 §2).
  */
-export type EventoProducto = EventoRespuestaTeSirvio;
+export type EventoProducto =
+  | EventoRespuestaTeSirvio
+  | EventoResumenVisto
+  | EventoOnboardingPaso
+  | EventoGuiaBancoAbierta;
 
 /**
  * `cuenta_eliminada`: written after the deletion, with no user and nothing

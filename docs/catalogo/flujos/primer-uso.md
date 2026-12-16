@@ -25,6 +25,7 @@ El tercer paso del onboarding (primera cartola, se puede saltar) es el flujo [Su
 | GET | `/api/perfil/presupuesto` | Al entrar con una cuenta que no hizo el onboarding en este teléfono (para saber si declaró ingreso) y al abrir el onboarding (perfil guardado) | 200, 401 |
 | GET | `/api/periodos` | Junto con el anterior, para saber si la cuenta tiene movimientos | 200, 401 |
 | PUT | `/api/perfil/presupuesto` | Al continuar desde «Elegir perfil» | 200, 400, 401, 403 |
+| POST | `/api/eventos` | Al mostrarse cada paso del onboarding (`onboarding_paso`, ADR-011 §2, #389) | 204, 400, 401 |
 
 ## Acciones
 
@@ -36,6 +37,7 @@ El tercer paso del onboarding (primera cartola, se puede saltar) es el flujo [Su
 | Reintentar capacidades | `GET /api/auth/capabilities` | Solo `x-api-key` | Muestra los botones activos | Error de red: «Reintentar» |
 | Declarar ingreso o saltar (pantalla 01) | Ninguno todavía: el ingreso viaja con el perfil | — | «Continuar» (solo con un monto mayor que cero) o «Prefiero que lo calcule la app» pasan a elegir perfil | — |
 | Elegir perfil (pantalla 02) | `PUT /api/perfil/presupuesto` | `perfil` (el contrato lo exige siempre) e `ingresoDeclarado` como texto decimal si se declaró. No se envía nada si se saltó el ingreso y el perfil es el que ya tiene la cuenta | Pasa a la primera cartola | Se queda en el paso: «Problema de conexión. Revisa tu conexión e inténtalo de nuevo.» o «No pudimos guardar tus datos. Inténtalo de nuevo.» |
+| Registrar el paso mostrado (ADR-011 §2, #389): cada vez que aparece un paso, también al volver con «Atrás» | `POST /api/eventos` | `{"eventos": [{"nombre": "onboarding_paso", "ocurridoEn": "<ISO-8601>", "propiedades": {"paso": "ingreso"\|"perfil"\|"cartola"}}]}` | 204, sin cambios en pantalla | El evento se pierde, sin reintento ni aviso |
 | Primera cartola | Ninguno | — | «Subir cartola» cierra el onboarding y abre [Subir una cartola](subir-cartola.md); «Ahora no» lo cierra y deja a la persona en Inicio. Las dos lo marcan como visto | — |
 
 Visibilidad de los botones: «Continuar con Apple» si `appleLoginEnabled`, solo en iPhone (ADR-006); «Continuar con Google» si `googleLoginMobileEnabled`. `googleLoginEnabled` es el flujo web y no se usa. El 401 de los endpoints de token es opaco a propósito: la app no distingue token inválido de cuenta no resoluble.

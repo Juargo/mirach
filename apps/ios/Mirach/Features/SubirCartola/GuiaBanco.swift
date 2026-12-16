@@ -8,6 +8,11 @@ struct GuiaBanco: Hashable, Identifiable, Sendable {
 
     var id: String { bank }
 
+    /// The `guia_banco_abierta` event for this guide's steps being opened.
+    func openedEvent(from origen: OrigenGuiaBanco) -> EventoProducto {
+        .guiaBancoAbierta(banco: bank, origen: origen)
+    }
+
     static let all: [GuiaBanco] = [
         GuiaBanco(bank: "Banco de Chile", steps: [
             "Entra a Banco en Línea con tu RUT y clave.",

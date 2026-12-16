@@ -1006,18 +1006,30 @@ final class FakeMirachAPI: MirachAPI, @unchecked Sendable {
         try result.get()
     }
 
+    /// Every product event sent, in order.
+    var eventosSent: [EventoProducto] { lock.withLock { _eventosSent } }
+    private var _eventosSent: [EventoProducto] = []
     /// Every `respuesta_te_sirvio` sent, in order.
-    var teSirvioSent: [RespuestaTeSirvio] { lock.withLock { _teSirvioSent } }
-    private var _teSirvioSent: [RespuestaTeSirvio] = []
+    var teSirvioSent: [RespuestaTeSirvio] {
+        eventosSent.compactMap { if case .respuestaTeSirvio(let respuesta) = $0 { respuesta } else { nil } }
+    }
     private var teSirvioResult: Result<Void, any Error> = .success(())
 
+    /// Events are sent from a detached task: waits (bounded) until `count` have arrived.
+    func waitForEvents(_ count: Int) async {
+        for _ in 0..<200 where eventosSent.count < count {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    /// The result every `enviarEvento` answers with.
     func setTeSirvioResult(_ result: Result<Void, any Error>) {
         lock.withLock { teSirvioResult = result }
     }
 
-    func enviarRespuestaTeSirvio(_ respuesta: RespuestaTeSirvio, ocurridoEn: Date) async throws {
+    func enviarEvento(_ evento: EventoProducto, ocurridoEn: Date) async throws {
         let result = lock.withLock {
-            _teSirvioSent.append(respuesta)
+            _eventosSent.append(evento)
             return teSirvioResult
         }
         try result.get()

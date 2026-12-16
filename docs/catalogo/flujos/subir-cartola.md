@@ -36,6 +36,7 @@ Importar una cartola (`.xlsx` o `.pdf`) de Banco de Chile, BancoEstado, BCI, San
 | GET | `/api/traspasos/sugeridos` | Al terminar la importación, para mostrar la entrada a la pantalla 25; en la pantalla 25, al abrirla y tras un error que obliga a recargar | 200, 400, 401, 403 |
 | POST | `/api/traspasos` | Al «Confirmar» un par en la pantalla 25 | 201, 400, 401, 404, 409 |
 | DELETE | `/api/traspasos/{id}` | Al «Deshacer» un traspaso recién confirmado | 204, 401, 404 |
+| POST | `/api/eventos` | Al abrir los pasos de un banco en la guía (17): `guia_banco_abierta` con `banco` y `origen: "subir_cartola"` (ADR-011 §2, #389); si falla, el evento se pierde sin aviso | 204, 400, 401 |
 | POST | `/api/traspasos/descartados` | Al tocar «No es traspaso» en la pantalla 25 | 204, 400, 401, 404 |
 
 ## Acciones
