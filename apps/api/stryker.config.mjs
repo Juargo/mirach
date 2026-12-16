@@ -1,0 +1,34 @@
+// Mutation testing of the money domain (ADR-010 §2, #165).
+//
+// Stryker plants one small bug (a mutant) per run — `>` to `>=`, `+` to `-`,
+// a removed `return` — and runs the unit tests against it. A mutant that no
+// test kills is a missing assertion. The scope is limited to the files that
+// compute money (50/30/20 split, traffic light, annual summary, BigInt
+// mapper) because the run costs one test pass per mutant.
+//
+// Run: `pnpm api test:mutation`. CI runs it only when one of these files
+// changes, and fails below `thresholds.break`.
+/** @type {import('@stryker-mutator/api/core').PartialStrykerOptions} */
+export default {
+  testRunner: 'vitest',
+  // pnpm installs packages isolated, so Stryker's default plugin discovery
+  // (siblings of @stryker-mutator/core) finds nothing: name the runner.
+  plugins: ['@stryker-mutator/vitest-runner'],
+  vitest: {
+    configFile: 'vitest.config.ts',
+    // Run only the specs that import the mutated file, not the whole suite.
+    related: true,
+  },
+  mutate: [
+    'src/domain/value-objects/resumen-mes.ts',
+    'src/domain/value-objects/estado-semaforo.ts',
+    'src/domain/value-objects/semaforo-detalle.ts',
+    'src/domain/value-objects/resumen-anual.ts',
+    'src/infrastructure/persistence/transaccion.mapper.ts',
+  ],
+  coverageAnalysis: 'perTest',
+  reporters: ['clear-text', 'progress', 'html'],
+  htmlReporter: { fileName: 'reports/mutation/index.html' },
+  tempDirName: '.stryker-tmp',
+  thresholds: { high: 90, low: 80, break: 80 },
+};
