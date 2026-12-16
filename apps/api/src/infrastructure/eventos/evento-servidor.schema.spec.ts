@@ -147,6 +147,29 @@ describe('server product events (ADR-011 §2, #389)', () => {
       'ingesta_confirmada',
       { banco: 'BCI', formato: 'pdf', movimientos: 3, desconocidos: 4 },
     ],
+    [
+      'ingesta_confirmada',
+      {
+        banco: 'BCI',
+        formato: 'pdf',
+        movimientos: 3_000_000_000,
+        desconocidos: 0,
+      },
+    ],
+    [
+      'ingesta_confirmada',
+      { banco: 'BCI', formato: 'pdf', movimientos: null, desconocidos: 0 },
+    ],
+    [
+      'ingesta_confirmada',
+      {
+        banco: 'BCI',
+        formato: 'pdf',
+        movimientos: 3,
+        desconocidos: 1,
+        monto: '15000',
+      },
+    ],
     ['ingesta_fallida', { etapa: 'preview', codigo: 'otro' }],
     [
       'ingesta_fallida',

@@ -60,4 +60,15 @@ describe('PurgarEventosVencidosUseCase (ADR-011 §2, 13-month retention)', () =>
       },
     ]);
   });
+
+  it('never logs the error message, only its name', async () => {
+    const purga = new PurgaEnMemoria(0);
+    purga.falla = new Error('postgresql://user:secret@host/db unreachable');
+    const logger = new FakeLogger();
+
+    await new PurgarEventosVencidosUseCase(purga, reloj, logger).execute();
+
+    expect(JSON.stringify(logger.calls)).not.toContain('secret');
+    expect(logger.calls[0]?.context).toEqual({ errorName: 'Error' });
+  });
 });
