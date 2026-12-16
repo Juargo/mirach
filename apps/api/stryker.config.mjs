@@ -30,5 +30,7 @@ export default {
   reporters: ['clear-text', 'progress', 'html'],
   htmlReporter: { fileName: 'reports/mutation/index.html' },
   tempDirName: '.stryker-tmp',
-  thresholds: { high: 90, low: 80, break: 80 },
+  // ADR-010 §2: every surviving mutant is a missing test. An equivalent
+  // mutant is justified in place with a `Stryker disable` comment instead.
+  thresholds: { high: 100, low: 100, break: 100 },
 };
