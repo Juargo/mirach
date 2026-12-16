@@ -27,6 +27,11 @@ export default {
     'src/infrastructure/persistence/transaccion.mapper.ts',
   ],
   coverageAnalysis: 'perTest',
+  // The money code is pure and has no loops that a mutant can make endless,
+  // so a timeout here means a loaded machine, not a detected mutant. With the
+  // default factor (1.5) a busy runner counted equivalent mutants as
+  // timeouts, which Stryker scores as killed, and the 100 gate flaked.
+  timeoutFactor: 4,
   reporters: ['clear-text', 'progress', 'html'],
   htmlReporter: { fileName: 'reports/mutation/index.html' },
   tempDirName: '.stryker-tmp',

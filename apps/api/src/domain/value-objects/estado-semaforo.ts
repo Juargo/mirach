@@ -104,9 +104,14 @@ export const BANDAS_SEMAFORO = Object.freeze({
  * table verified case by case against the 33 pre-existing tests).
  */
 function estadoDesdeBandas(bp: bigint, b: BandasBucket): EstadoSemaforo {
+  // Equivalent mutants: dropping a `=== null` check leaves `bp >= null`,
+  // which JavaScript evaluates as `bp >= 0`, always true because a spend
+  // percentage is never negative (cargo/abono ≥ 0).
+  // Stryker disable next-line ConditionalExpression: equivalent, see above.
   const enVerde = (b.verdeMin === null || bp >= b.verdeMin) && bp <= b.verdeMax;
   if (enVerde) return EstadoSemaforo.Verde;
   const enAmarillo =
+    // Stryker disable next-line ConditionalExpression: equivalent, see above.
     (b.amarilloMin === null || bp >= b.amarilloMin) && bp <= b.amarilloMax;
   if (enAmarillo) return EstadoSemaforo.Amarillo;
   return EstadoSemaforo.Rojo;
@@ -152,7 +157,12 @@ export function calcularEstadoGlobal(
 ): EstadoSemaforo | null {
   let peor: EstadoSemaforo | null = null;
   for (const e of estados) {
+    // Equivalent mutants: without the skip, a null `e` either keeps `peor`
+    // null or compares `undefined > n` (false); on a severity tie `>=`
+    // reassigns the same estado.
+    // Stryker disable next-line ConditionalExpression: equivalent, see above.
     if (e === null) continue;
+    // Stryker disable next-line EqualityOperator: equivalent, see above.
     if (peor === null || SEVERIDAD[e] > SEVERIDAD[peor]) peor = e;
   }
   return peor;
