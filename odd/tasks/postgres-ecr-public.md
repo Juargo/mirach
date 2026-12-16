@@ -22,3 +22,4 @@ Risk: item 5 (CI).
 - **L1** (2026-12-16, user): "vamos con el #400"
 - Evidence: `16-alpine` index digest is `sha256:32d89e53fae4fdd5b1dfc4d5b3bab30ddc63bc11828467ac89f80e4fcb9ae585` on both `public.ecr.aws/docker/library/postgres` and Docker Hub `library/postgres` (registry HEAD, 2026-12-16): same official image. Dependabot covers only `npm` and `github-actions`, so the digest is refreshed by hand.
 - Local: the pinned ECR reference pulls and runs `postgres (PostgreSQL) 16.16`; actionlint clean.
+- Verifier (2026-12-16): S1, S2 met; S3 pending CI; no blockers. Tag+digest form for service images to be confirmed by the first CI run.
