@@ -15,9 +15,9 @@ Objective: Stryker mutation testing limited to the money domain, with a script a
 
 | ID | Specs | Route | Status | Commit |
 |----|-------|-------|--------|--------|
-| T1 — Dependencies, `stryker.config`, script, first run report | S1–S3, S6 | inline | in progress | |
-| T2 — Kill or justify surviving mutants | S5 | inline | pending | |
-| T3 — CI job with path filter and `thresholds.break`; docs | S4, S6 | inline | pending | |
+| T1 — Dependencies, `stryker.config`, script, first run report | S1–S3, S6 | inline | done | e989e447 |
+| T2 — Kill or justify surviving mutants | S5 | inline | done | d6b3d574 |
+| T3 — CI job with path filter and `thresholds.break`; docs | S4, S6 | inline | done | (this commit) |
 
 Route evidence: no writer reason (one area, sequential dependent units).
 Risk: item 5 (dependencies and CI).
@@ -25,3 +25,6 @@ Risk: item 5 (dependencies and CI).
 ## Log
 
 - **L1** (2026-12-16, user): "si, vamos con el #165"
+- First run (T1): 93.36 % (221 killed, 4 timeout, 16 survived, all in `semaforo-detalle.ts`), 43 s. Stryker needed `plugins: ['@stryker-mutator/vitest-runner']` (pnpm isolated resolution).
+- T2: 2 real gaps killed by tests (Amarillo state word "Saludable"; `bucketsCriticos` empty without income). 14 equivalent mutants justified with `Stryker disable` comments (redundant fail-closed guards, `?.` on slices that `ResumenMes.crear` always provides, unused Verde word). Score 100 %. `break: 100` chosen from ADR-010 §2 ("cada mutante sobreviviente es una prueba que falta"); assumption, adjustable.
+- T3: CI job `mutation` with `money` path filter (forced on `main` like the other filters), added to the `CI success` gate; actionlint clean. Full unit suite 4380/4380, tsc and lint clean (3 pre-existing warnings).

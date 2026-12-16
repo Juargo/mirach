@@ -26,6 +26,7 @@ Las operaciones destructivas sobre la BD (seed, tests de integración y e2e, que
 pnpm api test              # unit (sin BD)
 pnpm api test:integration  # integración contra BD real de dev
 pnpm api test:e2e          # e2e HTTP contra BD real de dev
+pnpm api test:mutation     # mutación (Stryker) del dominio de dinero, sin BD
 ```
 
 ## Contrato
