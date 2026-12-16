@@ -301,6 +301,18 @@ describe('diagnosticar (Group D — SEM-01, D-10)', () => {
     );
   });
 
+  it('Amarillo month → the state word is "Saludable"', () => {
+    const resumen = resumenCon({
+      necesidades: 550_000n, // bp 5500 — Amarillo (5000 < bp ≤ 6000)
+      deseos: 200_000n, // bp 2000 — Verde
+      ahorro: 250_000n, // bp 2500 — Verde
+    });
+    expect(resumen.estadoGlobal).toBe(EstadoSemaforo.Amarillo);
+    expect(diagnosticar(resumen)).toBe(
+      'Tu veredicto del mes es Saludable por Necesidades.',
+    );
+  });
+
   it('Deseos driving → uses the product label "Gustos", never "Deseos"', () => {
     const resumen = resumenCon({
       necesidades: 400_000n, // bp 4000 — Verde
@@ -492,6 +504,7 @@ describe('construirSemaforoDetalle (Group G — SEM-01/02/05/06, D-01/D-03)', ()
     const detalle = construirSemaforoDetalle(resumenCon({ totalIngreso: 0n }));
     expect(detalle.sinIngreso).toBe(true);
     expect(detalle.diagnostico).toBe(DIAGNOSTICO_SIN_INGRESO);
+    expect(detalle.bucketsCriticos).toEqual([]);
     for (const b of detalle.buckets) {
       expect(b.estadoSemaforo).toBeNull();
       expect(b.consejo).toBeNull();

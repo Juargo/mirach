@@ -84,6 +84,7 @@ export const ETIQUETA_BUCKET_COPY = Object.freeze({
 // DIAGNOSTICO_VERDE) but is kept for Record<EstadoSemaforo, string>
 // completeness.
 const PALABRA_ESTADO: Record<EstadoSemaforo, string> = {
+  // Stryker disable next-line StringLiteral: unused by design, see above.
   [EstadoSemaforo.Verde]: 'Muy Saludable',
   [EstadoSemaforo.Amarillo]: 'Saludable',
   [EstadoSemaforo.Rojo]: 'En peligro',
@@ -131,6 +132,7 @@ function bucketsQueDrivenEstadoGlobal(
   }
   return BUCKETS_SEMAFORO_ORDEN.filter(
     (bucket) =>
+      // Stryker disable next-line OptionalChaining: ResumenMes.crear always holds the three spend buckets.
       resumen.buckets.find((slice) => slice.bucket === bucket)
         ?.estadoSemaforo === resumen.estadoGlobal,
   );
@@ -206,7 +208,12 @@ export function montoParaVerde(
   base: bigint,
   metaBp?: bigint,
 ): ConsejoVerde | null {
+  // Equivalent mutants: both early returns are redundant with the null
+  // `bp`/`estado` guard below (a zero base gives a null bp; Ingreso has no
+  // bands, so its estado is null). They stay as explicit fail-closed guards.
+  // Stryker disable next-line ConditionalExpression: equivalent, see above.
   if (base === 0n) return null; // sinIngreso — nothing to advise
+  // Stryker disable next-line ConditionalExpression: equivalent, see above.
   if (!esBucketSemaforo(bucket)) return null; // Ingreso — no rule defined
   const bandas =
     metaBp === undefined
@@ -215,6 +222,9 @@ export function montoParaVerde(
 
   const bp = porcentajeBasisPoints(total, base);
   const estado = calcularEstadoBucket(bucket, bp, metaBp);
+  // `estado` is null exactly when `bp` is null, so either null check alone
+  // suffices: mutating one of them is equivalent.
+  // Stryker disable next-line ConditionalExpression,LogicalOperator: equivalent, see above.
   if (bp === null || estado === null || estado === EstadoSemaforo.Verde) {
     return null;
   }
@@ -228,7 +238,11 @@ export function montoParaVerde(
     objetivo = montoMaximoConBpHasta(base, bandas.verdeMax);
     direccion = 'reducir';
     caso = 'excede';
-  } else if (bp < bandas.verdeMin) {
+  } else if (
+    // bp === verdeMin is Verde and already returned above: `<=` is equivalent.
+    // Stryker disable next-line EqualityOperator: equivalent, see above.
+    bp < bandas.verdeMin
+  ) {
     // (b) Ahorro below the band.
     objetivo = montoMinimoConBpDesde(base, bandas.verdeMin);
     direccion = 'aumentar';
@@ -241,6 +255,9 @@ export function montoParaVerde(
   }
 
   const monto = direccion === 'reducir' ? total - objetivo : objetivo - total;
+  // Unreachable: a non-Verde bucket is always strictly past its target.
+  // Kept as a fail-closed guard (never advise a zero or negative amount).
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: equivalent, see above.
   if (monto <= 0n) return null;
 
   // POST-CONDITION (D-11, R1): unconditional — re-apply the amount and
@@ -295,6 +312,9 @@ export interface SemaforoDetalle {
 export function construirSemaforoDetalle(resumen: ResumenMes): SemaforoDetalle {
   const buckets: BucketSemaforoDetalle[] = BUCKETS_SEMAFORO_ORDEN.map(
     (bucket) => {
+      // ResumenMes.crear always holds the three spend buckets, so `slice` is
+      // never undefined there and dropping `?.` is equivalent.
+      // Stryker disable OptionalChaining: equivalent, see above.
       const slice = resumen.buckets.find((s) => s.bucket === bucket);
       const total = slice?.total ?? 0n;
       return {
@@ -302,6 +322,7 @@ export function construirSemaforoDetalle(resumen: ResumenMes): SemaforoDetalle {
         total,
         porcentajeBp: slice?.porcentajeBp ?? null,
         estadoSemaforo: slice?.estadoSemaforo ?? null,
+        // Stryker restore OptionalChaining
         // Bands and advice follow the profile goal (#110, decision A).
         bandas: bandasParaMeta(bucket, resumen.metas[bucket]),
         consejo: montoParaVerde(

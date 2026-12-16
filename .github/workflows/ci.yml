@@ -67,6 +67,7 @@ jobs:
     # de iOS inestable deja de verse en los push a `main` que no tocan iOS.
     outputs:
       api: ${{ steps.f.outputs.api == 'true' || steps.full.outputs.todo == 'true' }}
+      money: ${{ steps.f.outputs.money == 'true' || steps.full.outputs.todo == 'true' }}
       landing: ${{ steps.f.outputs.landing == 'true' || steps.full.outputs.todo == 'true' }}
       shared: ${{ steps.f.outputs.shared == 'true' || steps.full.outputs.todo == 'true' }}
       release-please-config: ${{ steps.f.outputs.release-please-config == 'true' || steps.full.outputs.todo == 'true' }}
@@ -84,6 +85,10 @@ jobs:
         with:
           filters: |
             api:     ['apps/api/**']
+            # Money domain under mutation testing (#165): the mutated files,
+            # their specs and the Stryker config. Keep in step with `mutate`
+            # in apps/api/stryker.config.mjs.
+            money:   ['apps/api/src/domain/value-objects/resumen-mes*.ts', 'apps/api/src/domain/value-objects/estado-semaforo*.ts', 'apps/api/src/domain/value-objects/semaforo-detalle*.ts', 'apps/api/src/domain/value-objects/resumen-anual*.ts', 'apps/api/src/infrastructure/persistence/transaccion.mapper*.ts', 'apps/api/stryker.config.mjs']
             landing: ['apps/landing/**']
             # Fail-safe: security/build-relevant ROOT files must trigger the
             # workspace jobs, so a change to them can never skip the secret-scans
@@ -245,6 +250,40 @@ jobs:
 
       # Integration/e2e run in the dedicated `integration` job below, against an
       # ephemeral Postgres service container — NOT here (this job has no DB).
+
+  # ADR-010 §2 (#165): mutation testing of the money domain with Stryker.
+  # Path-filtered: a PR pays for it only when a money file, its spec or the
+  # Stryker config changes (~1 min). Stryker exits non-zero when the score
+  # falls below `thresholds.break` in apps/api/stryker.config.mjs.
+  mutation:
+    name: Mutation tests (api money domain)
+    needs: changes
+    if: ${{ needs.changes.outputs.money == 'true' }}
+    runs-on: ubuntu-latest
+    env:
+      # Same dummy URLs as the `api` job: prisma.config.ts needs both set.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Stryker runs the unit specs related to each mutated file, the same
+      # suite the `api` job runs after generating the client.
+      - name: Generate Prisma client
+        run: pnpm api exec prisma generate
+
+      - name: Mutation tests
+        run: pnpm api test:mutation
 
   # ADR-005 §4.6, ADR-008 §3 (#117): an installed app cannot be updated at will,
   # so an incompatible change of `apps/api/openapi.json` fails here. The default
@@ -1150,7 +1189,7 @@ jobs:
   ci-success:
     name: CI success
     if: always()
-    needs: [changes, commitlint, release-please-config-check, api, contract-compatibility, integration, dast, sast, landing, security, ios-checks, ios, android]
+    needs: [changes, commitlint, release-please-config-check, api, mutation, contract-compatibility, integration, dast, sast, landing, security, ios-checks, ios, android]
     runs-on: ubuntu-latest
     steps:
       - name: Verify every required job passed or was skipped

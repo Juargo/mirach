@@ -1,0 +1,4 @@
+
+# Stryker (pnpm test:mutation)
+.stryker-tmp
+reports/mutation
