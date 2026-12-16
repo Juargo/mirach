@@ -57,6 +57,22 @@ Las metas son hipótesis iniciales; se ajustan con los primeros datos.
 - Los KPIs se calculan con vistas SQL. Esas vistas son también la base del panel de
   métricas agregadas (ADM-01) y del reporte de errores por banco y formato (ADM-03).
 - Retención: 13 meses. Al borrar la cuenta, sus eventos se borran en la misma transacción.
+- Purga de la retención (#389, etapa 3, 2026-12-15): el API borra los eventos de más de 13
+  meses al arrancar y después una vez al día, por las tareas en segundo plano. Si el borrado
+  falla, queda un `warn` y la corrida siguiente borra lo que quedó. En el plan gratis Render
+  duerme el servicio; la purga corre de nuevo al despertar.
+- Vistas de los KPIs (#389, etapa 3, 2026-12-15): `kpi_activacion`, `kpi_tiempo_onboarding`,
+  `kpi_tiempo_entender_mes`, `kpi_retencion_30_dias`, `kpi_exito_ingesta`,
+  `kpi_fallas_ingesta` (por etapa, banco, formato y código, para ADM-03) y
+  `kpi_calidad_clasificacion`, por mes calendario UTC. Una cohorte cuenta recién cuando pasó
+  su ventana (7 días para la activación, 36 para la retención), y un par de eventos en orden
+  inverso por el reloj del dispositivo se descarta. El tiempo hasta entender el mes empareja
+  cada `ingesta_confirmada` con el primer `resumen_visto` de la hora siguiente. Las vistas son
+  `security_invoker`, así que la RLS de `EventoProducto` sigue negando a los roles de la Data
+  API de Supabase. Las conversiones quedan fuera hasta que exista `plan_cambiado`.
+- `ingesta_confirmada` lleva `movimientos` y `desconocidos` (#389, etapa 3): los movimientos
+  de gasto guardados y cuántos cayeron en la "Desconocido" por defecto, contados al confirmar
+  con la misma regla que el resumen de la vista previa. Son conteos, nunca montos.
 - Emisión de los eventos del servidor (#389, 2026-12-15): los casos de uso llaman al puerto
   `IEmisorEventos` después de terminar bien. Es *best-effort*: el evento se valida contra su
   esquema Zod y se guarda en segundo plano; si falla, queda un `warn` con el nombre del evento

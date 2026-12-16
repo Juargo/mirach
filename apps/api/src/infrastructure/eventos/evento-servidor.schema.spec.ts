@@ -105,7 +105,15 @@ describe('server product events (ADR-011 §2, #389)', () => {
 
   it.each([
     ['ingesta_preview', { banco: 'Itaú', formato: 'pdf' }],
-    ['ingesta_confirmada', { banco: 'Banco de Chile', formato: 'xlsx' }],
+    [
+      'ingesta_confirmada',
+      {
+        banco: 'Banco de Chile',
+        formato: 'xlsx',
+        movimientos: 40,
+        desconocidos: 0,
+      },
+    ],
     [
       'ingesta_fallida',
       {
@@ -126,6 +134,42 @@ describe('server product events (ADR-011 §2, #389)', () => {
     ['ingesta_preview', { banco: 'Banco Falso', formato: 'pdf' }],
     ['ingesta_preview', { banco: 'BCI', formato: 'csv' }],
     ['ingesta_confirmada', { banco: 'BCI' }],
+    ['ingesta_confirmada', { banco: 'BCI', formato: 'pdf' }],
+    [
+      'ingesta_confirmada',
+      { banco: 'BCI', formato: 'pdf', movimientos: -1, desconocidos: 0 },
+    ],
+    [
+      'ingesta_confirmada',
+      { banco: 'BCI', formato: 'pdf', movimientos: 3, desconocidos: 1.5 },
+    ],
+    [
+      'ingesta_confirmada',
+      { banco: 'BCI', formato: 'pdf', movimientos: 3, desconocidos: 4 },
+    ],
+    [
+      'ingesta_confirmada',
+      {
+        banco: 'BCI',
+        formato: 'pdf',
+        movimientos: 3_000_000_000,
+        desconocidos: 0,
+      },
+    ],
+    [
+      'ingesta_confirmada',
+      { banco: 'BCI', formato: 'pdf', movimientos: null, desconocidos: 0 },
+    ],
+    [
+      'ingesta_confirmada',
+      {
+        banco: 'BCI',
+        formato: 'pdf',
+        movimientos: 3,
+        desconocidos: 1,
+        monto: '15000',
+      },
+    ],
     ['ingesta_fallida', { etapa: 'preview', codigo: 'otro' }],
     [
       'ingesta_fallida',

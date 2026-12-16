@@ -60,6 +60,8 @@ const perfilCambiadoSchema = z
 
 const bancoSchema = z.enum(BancoConocido);
 const formatoSchema = z.enum(FORMATOS_CARTOLA as [string, ...string[]]);
+// Capped at the PostgreSQL integer range: the KPI views cast the counts to int.
+const conteoSchema = z.number().int().nonnegative().max(2_147_483_647);
 
 const ingestaPreviewSchema = z
   .object({
@@ -74,8 +76,14 @@ const ingestaConfirmadaSchema = z
   .object({
     nombre: z.literal(NombreEventoProducto.IngestaConfirmada),
     propiedades: z
-      .object({ banco: bancoSchema, formato: formatoSchema })
-      .strict(),
+      .object({
+        banco: bancoSchema,
+        formato: formatoSchema,
+        movimientos: conteoSchema,
+        desconocidos: conteoSchema,
+      })
+      .strict()
+      .refine((p) => p.desconocidos <= p.movimientos),
   })
   .strict();
 

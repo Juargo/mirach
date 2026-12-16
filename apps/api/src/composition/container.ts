@@ -63,6 +63,8 @@ import {
   VerificarConsentimientoCartolasUseCase,
 } from '../application/use-cases/consentimientos.use-case';
 import { TareasEnSegundoPlano } from '../infrastructure/jobs/tareas-en-segundo-plano';
+import { TareaPeriodica } from '../infrastructure/jobs/tarea-periodica';
+import { PurgarEventosVencidosUseCase } from '../application/use-cases/purgar-eventos-vencidos.use-case';
 import { crearClienteAppleAuth } from './crear-cliente-apple-auth';
 import { crearPreviewIngesta } from './crear-preview-ingesta';
 import { crearCommitIngesta } from './crear-commit-ingesta';
@@ -122,6 +124,9 @@ import { EmisorEventosProducto } from '../infrastructure/eventos/emisor-eventos-
  * según la documentación de Render; no se pudo verificar sin red).
  */
 export const PLAZO_DRENADO_APAGADO_MS = 8_000;
+
+/** The retention purge of product events runs once a day (ADR-011 §2). */
+const INTERVALO_PURGA_EVENTOS_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Composition Root — ensamblado del grafo de dependencias (ADR-028/029).
@@ -251,6 +256,11 @@ export interface Container {
   readonly fusionarRateLimiter: CuentaAnonimaGraph['fusionarRateLimiter'];
   /** Rate limiter de login (por IP + email). */
   readonly loginRateLimiter: LoginRateLimiter;
+  /**
+   * Starts the periodic jobs (the 13-month purge of product events): once now
+   * and then once a day. Only the server bootstrap calls it, after listening.
+   */
+  readonly iniciarTareasPeriodicas: () => void;
   /** Cierra la conexión Prisma. Lo invoca el bootstrap ante SIGTERM/SIGINT. */
   readonly shutdown: () => Promise<void>;
   /** Logger estructurado (ADR-033 slice 2/A) — instancia única del composition
@@ -308,11 +318,25 @@ export function createContainer(
   const tareasEnSegundoPlano = new TareasEnSegundoPlano(logger);
   // Eventos de producto del servidor (ADR-011 §2, #389): best-effort, en
   // segundo plano, por las mismas tareas que el apagado drena.
+  const eventosProducto = new PrismaEventoProductoRepository(prisma);
   const emisorEventos = new EmisorEventosProducto(
-    new PrismaEventoProductoRepository(prisma),
+    eventosProducto,
     tareasEnSegundoPlano,
     new SystemReloj(),
     logger,
+  );
+  // 13-month retention of product events (ADR-011 §2, #389).
+  const purgarEventosVencidos = new PurgarEventosVencidosUseCase(
+    eventosProducto,
+    new SystemReloj(),
+    logger,
+  );
+  const purgaEventos = new TareaPeriodica(
+    tareasEnSegundoPlano,
+    async () => {
+      await purgarEventosVencidos.execute();
+    },
+    INTERVALO_PURGA_EVENTOS_MS,
   );
   // Login con Google (design §4.3): `blindIndex` es la MISMA instancia
   // recién derivada arriba — nunca una segunda derivación (4R carry-forward,
@@ -662,7 +686,9 @@ export function createContainer(
     fusionarCuenta: cuentaAnonima.fusionarCuenta,
     fusionarRateLimiter: cuentaAnonima.fusionarRateLimiter,
     loginRateLimiter: auth.loginRateLimiter,
+    iniciarTareasPeriodicas: () => purgaEventos.iniciar(),
     shutdown: async () => {
+      purgaEventos.detener();
       await tareasEnSegundoPlano.drenar(PLAZO_DRENADO_APAGADO_MS);
       await prisma.$disconnect();
     },

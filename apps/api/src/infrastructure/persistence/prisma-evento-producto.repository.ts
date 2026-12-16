@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import type { IEventoProductoRepository } from '../../application/ports/evento-producto-repository.port';
+import type { IPurgaEventos } from '../../application/ports/purga-eventos.port';
 import type {
   ContextoEventos,
   EventoProducto,
@@ -9,9 +10,12 @@ import type {
 /**
  * PrismaEventoProductoRepository — one `createMany` per batch, so a batch is
  * stored whole or not at all. The CHECKs on `nombre` and `plataforma` back up
- * the Zod validation of the route.
+ * the Zod validation of the route. It also deletes the events past their
+ * retention, by the `ocurridoEn` index.
  */
-export class PrismaEventoProductoRepository implements IEventoProductoRepository {
+export class PrismaEventoProductoRepository
+  implements IEventoProductoRepository, IPurgaEventos
+{
   constructor(private readonly prisma: PrismaClient) {}
 
   async registrar(
@@ -46,5 +50,12 @@ export class PrismaEventoProductoRepository implements IEventoProductoRepository
         propiedades: { ...evento.propiedades },
       },
     });
+  }
+
+  async borrarAnterioresA(corte: Date): Promise<number> {
+    const { count } = await this.prisma.eventoProducto.deleteMany({
+      where: { ocurridoEn: { lt: corte } },
+    });
+    return count;
   }
 }

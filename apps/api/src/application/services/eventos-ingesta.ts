@@ -20,6 +20,7 @@ import type { Result } from '../../shared/result';
 import type { IEmisorEventos } from '../ports/emisor-eventos.port';
 import type { IFileReader } from '../ports/file-reader.port';
 import type { BancoConocido } from '../../domain/value-objects/nombre-banco';
+import type { ConteoClasificacion } from '../../domain/value-objects/conteo-clasificacion';
 import {
   CodigoFallaIngesta,
   EtapaIngesta,
@@ -85,8 +86,9 @@ export function formatoDeLector(
 /**
  * Emits the outcome of a preview or a commit (#389): `ingesta_preview` or
  * `ingesta_confirmada` when it succeeded, `ingesta_fallida` with the code of
- * the error when it failed. A success always knows its bank and format; if one
- * is missing the event is skipped rather than invented.
+ * the error when it failed. A success always knows its bank and format, and a
+ * commit its classification counts; if one is missing the event is skipped
+ * rather than invented.
  */
 export function emitirResultadoIngesta(
   emisor: IEmisorEventos,
@@ -96,9 +98,11 @@ export function emitirResultadoIngesta(
     readonly resultado: Result<unknown, Error>;
     readonly banco: BancoConocido | undefined;
     readonly formato: FormatoCartola | undefined;
+    /** Commit only: how the stored rows were classified. */
+    readonly conteo?: ConteoClasificacion;
   },
 ): void {
-  const { userId, etapa, resultado, banco, formato } = datos;
+  const { userId, etapa, resultado, banco, formato, conteo } = datos;
   if (resultado.isFail()) {
     emisor.emitir({
       userId,
@@ -115,14 +119,27 @@ export function emitirResultadoIngesta(
     return;
   }
   if (banco === undefined || formato === undefined) return;
+  if (etapa === EtapaIngesta.Preview) {
+    emisor.emitir({
+      userId,
+      evento: {
+        nombre: NombreEventoProducto.IngestaPreview,
+        propiedades: { banco, formato },
+      },
+    });
+    return;
+  }
+  if (conteo === undefined) return;
   emisor.emitir({
     userId,
     evento: {
-      nombre:
-        etapa === EtapaIngesta.Preview
-          ? NombreEventoProducto.IngestaPreview
-          : NombreEventoProducto.IngestaConfirmada,
-      propiedades: { banco, formato },
-    } as const,
+      nombre: NombreEventoProducto.IngestaConfirmada,
+      propiedades: {
+        banco,
+        formato,
+        movimientos: conteo.movimientos,
+        desconocidos: conteo.desconocidos,
+      },
+    },
   });
 }
