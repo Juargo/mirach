@@ -51,6 +51,10 @@ import {
   formatoDeLector,
 } from '../services/eventos-ingesta';
 import { EtapaIngesta } from '../../domain/value-objects/evento-producto';
+import {
+  contarClasificacion,
+  type ConteoClasificacion,
+} from '../../domain/value-objects/conteo-clasificacion';
 
 // ---------------------------------------------------------------------------
 // Public contracts
@@ -64,6 +68,14 @@ import { EtapaIngesta } from '../../domain/value-objects/evento-producto';
 export interface CommitEdit {
   readonly rowIndex: number;
   readonly categoriaId: string | null;
+}
+
+/**
+ * What one commit learns on the way for its product event: the bank (filled
+ * by the pipeline) and, after storing, the classification counts.
+ */
+interface ContextoCommit extends ContextoPipelineIngesta {
+  conteo?: ConteoClasificacion;
 }
 
 /** Input for CommitIngestaUseCase.execute. */
@@ -198,7 +210,7 @@ export class CommitIngestaUseCase {
   async execute(
     input: CommitIngestaInput,
   ): Promise<Result<CommitIngestaResult, CommitIngestaError>> {
-    const contexto: ContextoPipelineIngesta = {};
+    const contexto: ContextoCommit = {};
     const resultado = await this.ejecutar(input, contexto);
     emitirResultadoIngesta(this.emisor, {
       userId: input.userId,
@@ -206,13 +218,14 @@ export class CommitIngestaUseCase {
       resultado,
       banco: contexto.banco,
       formato: formatoDeLector(input.fileReader),
+      conteo: contexto.conteo,
     });
     return resultado;
   }
 
   private async ejecutar(
     input: CommitIngestaInput,
-    contexto: ContextoPipelineIngesta,
+    contexto: ContextoCommit,
   ): Promise<Result<CommitIngestaResult, CommitIngestaError>> {
     // OUTER backstop — catches unexpected mid-flight explosions AFTER pipeline succeeds.
     // If we reach here before the pipeline completes, we still try to register FALLIDA
@@ -255,7 +268,7 @@ export class CommitIngestaUseCase {
   private async runCommit(
     input: CommitIngestaInput,
     markPipelineSucceeded: (v: boolean) => void,
-    contexto: ContextoPipelineIngesta,
+    contexto: ContextoCommit,
   ): Promise<Result<CommitIngestaResult, CommitIngestaError>> {
     // ── 1. Shared front pipeline ──────────────────────────────────────────────
     const pipelineResult = await this.ejecutarPipelineUseCase.execute(
@@ -572,6 +585,12 @@ export class CommitIngestaUseCase {
       total,
       duplicadosOmitidos,
     });
+
+    // For the classification quality KPI (#389): counts of what was stored.
+    contexto.conteo = contarClasificacion(
+      transaccionesAPersistir,
+      categoriaPorDefecto.id,
+    );
 
     // ── 14. Build CommitIngestaResult from the retained pre-persist array (§5.2b) ─
     return Result.ok({

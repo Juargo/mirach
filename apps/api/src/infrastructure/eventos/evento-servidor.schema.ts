@@ -60,6 +60,7 @@ const perfilCambiadoSchema = z
 
 const bancoSchema = z.enum(BancoConocido);
 const formatoSchema = z.enum(FORMATOS_CARTOLA as [string, ...string[]]);
+const conteoSchema = z.number().int().nonnegative();
 
 const ingestaPreviewSchema = z
   .object({
@@ -74,8 +75,14 @@ const ingestaConfirmadaSchema = z
   .object({
     nombre: z.literal(NombreEventoProducto.IngestaConfirmada),
     propiedades: z
-      .object({ banco: bancoSchema, formato: formatoSchema })
-      .strict(),
+      .object({
+        banco: bancoSchema,
+        formato: formatoSchema,
+        movimientos: conteoSchema,
+        desconocidos: conteoSchema,
+      })
+      .strict()
+      .refine((p) => p.desconocidos <= p.movimientos),
   })
   .strict();
 

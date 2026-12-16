@@ -1496,7 +1496,7 @@ describe('CommitIngestaUseCase', () => {
 });
 
 describe('CommitIngestaUseCase — product events (ADR-011 §2, #389)', () => {
-  it('emits ingesta_confirmada with the bank and the format', async () => {
+  it('emits ingesta_confirmada with the bank, the format and the classification counts', async () => {
     const { sut, emisor } = buildSut();
 
     const result = await sut.execute({
@@ -1505,16 +1505,42 @@ describe('CommitIngestaUseCase — product events (ADR-011 §2, #389)', () => {
       edits: NO_EDITS,
     });
 
+    // Two spending rows (the income row does not count); the default catalog
+    // has no patterns, so both land in the default Desconocido.
     expect(result.isOk()).toBe(true);
     expect(emisor.emitidos).toEqual([
       {
         userId: USUARIO_ID,
         evento: {
           nombre: 'ingesta_confirmada',
-          propiedades: { banco: 'BancoEstado', formato: 'xlsx' },
+          propiedades: {
+            banco: 'BancoEstado',
+            formato: 'xlsx',
+            movimientos: 2,
+            desconocidos: 2,
+          },
         },
       },
     ]);
+  });
+
+  it('does not count a row the person moved to an own category', async () => {
+    const categoriaRepo = new FakeCategoriaRepository();
+    categoriaRepo.categorias = [
+      makeCategoria(CAT_SIN_PATRON_ID, Bucket.Ahorro, []),
+    ];
+    const { sut, emisor } = buildSut({ categoriaRepo });
+
+    await sut.execute({
+      fileReader: FILE_READER,
+      userId: USUARIO_ID,
+      edits: [{ rowIndex: 0, categoriaId: CAT_SIN_PATRON_ID }],
+    });
+
+    expect(emisor.emitidos[0]?.evento).toMatchObject({
+      nombre: 'ingesta_confirmada',
+      propiedades: { movimientos: 2, desconocidos: 1 },
+    });
   });
 
   it('emits ingesta_fallida at the commit stage when the bank is not recognized', async () => {

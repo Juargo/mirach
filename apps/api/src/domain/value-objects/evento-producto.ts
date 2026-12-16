@@ -206,12 +206,18 @@ export interface EventoIngestaPreview {
   };
 }
 
-/** `ingesta_confirmada`: a statement whose movements were stored. */
+/**
+ * `ingesta_confirmada`: a statement whose movements were stored. The counts
+ * feed the classification quality KPI (ADR-011 §1): the spending rows stored
+ * and those of them in the default "Desconocido" (`ConteoClasificacion`).
+ */
 export interface EventoIngestaConfirmada {
   readonly nombre: NombreEventoProducto.IngestaConfirmada;
   readonly propiedades: {
     readonly banco: BancoConocido;
     readonly formato: FormatoCartola;
+    readonly movimientos: number;
+    readonly desconocidos: number;
   };
 }
 
