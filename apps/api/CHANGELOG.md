@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/Juargo/mirach/compare/api-v0.22.0...api-v0.23.0) (2026-12-16)
+
+
+### Features
+
+* app product events (ADR-011 §2, [#389](https://github.com/Juargo/mirach/issues/389) stage 2) ([#395](https://github.com/Juargo/mirach/issues/395)) ([0287a1b](https://github.com/Juargo/mirach/commit/0287a1b0901002f78f6018e818c993784238ddf9))
+
 ## [0.22.0](https://github.com/Juargo/mirach/compare/api-v0.21.0...api-v0.22.0) (2026-12-15)
 
 
