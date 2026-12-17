@@ -14,7 +14,7 @@ Objective: a backup of production that is proven to restore, decryption included
 
 | ID | Specs | Route | Status | Commit |
 |----|-------|-------|--------|--------|
-| T1 — `respaldo:crear` and `respaldo:verificar`, unit specs, runbook, local rehearsal | S1–S3, S5 | inline | done, independent check pending | see git log |
+| T1 — `respaldo:crear` and `respaldo:verificar`, unit specs, runbook, local rehearsal | S1–S3, S5 | inline | done | see git log |
 | T2 — Production run by the owner and result in the issue | S1–S4 | owner | pending | |
 
 Route evidence: one behavior, no writer reason.
@@ -26,3 +26,5 @@ Risk: item 2 (handles production credentials and `ENCRYPTION_KEY`).
 - Assumption: the separate environment is a throwaway local PostgreSQL 17 cluster (socket only, deleted at the end), not a second Supabase project.
 - T1 evidence (2026-12-17): RED was the missing module, GREEN is 12 unit tests; full unit suite 4392 passed. Local rehearsal with the real migrations and the sample account: identical content, 32 encryption checks fine. Wrong `ENCRYPTION_KEY`, altered file, edited manifest, bad recipient and foreign `age` identity all exit 1; no temporary cluster or folder left.
 - Not rehearsed: the Supabase side (TLS, session pooler, server version) and a restore into an empty Supabase project.
+- Independent check (2026-12-17): claims on read-only access, secrets, bad-restore detection, column coverage, schema fidelity and runbook hold. Two blockers, both on interruption: `verificar` could leave the restored folder when the signal reached only the node process, and `crear` left a `.parcial` file. Fixed with `alInterrumpir` (children stopped before cleaning). Recheck by the author with the signal sent only to node: 10 interruptions of `verificar` and 4 of `crear`, all exit 1 with nothing left.
+- Next: T2, run by the owner with `apps/api/docs/respaldo-runbook.md`.

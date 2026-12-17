@@ -181,8 +181,39 @@ export function verificarCifrado(
   return resultado;
 }
 
+/** Children still running, by name. */
+const vivos = new Map<ChildProcess, string>();
+
+/**
+ * On a signal: stops the children, waits until they are gone and only then
+ * cleans up. Cleaning while they run would let them write the files again.
+ */
+export function alInterrumpir(limpiar: () => void): void {
+  let interrumpido = false;
+  const manejar = async (): Promise<void> => {
+    if (interrumpido) return;
+    interrumpido = true;
+    while (vivos.size > 0) {
+      for (const [proceso, nombre] of vivos) {
+        // `pg_ctl` is left to finish: killing it could orphan the server.
+        if (nombre !== 'pg_ctl') proceso.kill('SIGKILL');
+      }
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    limpiar();
+    console.error('Interrumpido: se borró lo que estaba a medias.');
+    process.exit(1);
+  };
+  for (const senal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+    process.on(senal, () => void manejar());
+  }
+}
+
 /** Rejects unless the process ends with code 0. */
 export function terminar(proceso: ChildProcess, nombre: string): Promise<void> {
+  vivos.set(proceso, nombre);
+  proceso.once('error', () => vivos.delete(proceso));
+  proceso.once('close', () => vivos.delete(proceso));
   return new Promise((resolve, reject) => {
     proceso.once('error', (error) =>
       reject(new Error(`No se pudo ejecutar ${nombre}: ${error.message}`)),

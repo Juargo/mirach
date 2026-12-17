@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { Client } from 'pg';
 import {
+  alInterrumpir,
   leerConexion,
   sha256,
   terminar,
@@ -36,6 +37,7 @@ async function main(): Promise<void> {
   const creadoEn = new Date().toISOString();
   const base = join(carpeta, `mirach-${creadoEn.replace(/[:.]/g, '-')}`);
   const parcial = `${base}.parcial`;
+  alInterrumpir(() => rmSync(parcial, { force: true }));
 
   console.log(`origen: ${conexion.PGHOST}/${conexion.PGDATABASE}`);
   const cliente = new Client({

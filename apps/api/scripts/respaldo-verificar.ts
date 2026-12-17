@@ -6,6 +6,7 @@ import { pipeline } from 'node:stream/promises';
 import { Client } from 'pg';
 import { isValid32ByteBase64Key } from '../src/config/env';
 import {
+  alInterrumpir,
   comparar,
   ejecutar,
   sha256,
@@ -58,12 +59,7 @@ async function main(): Promise<boolean> {
     });
     rmSync(carpeta, { recursive: true, force: true });
   };
-  for (const senal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
-    process.once(senal, () => {
-      limpiar();
-      process.exit(1);
-    });
-  }
+  alInterrumpir(limpiar);
 
   try {
     await ejecutar('initdb', [
