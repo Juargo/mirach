@@ -357,7 +357,14 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16-alpine
+        # Official Postgres image from its Amazon ECR Public mirror, not Docker
+        # Hub: anonymous Docker Hub pulls hit rate limits (429, then auth
+        # errors) and failed this job before any test ran (#400). Same
+        # image, same digest as `postgres:16-alpine` on Docker Hub. Pinned by
+        # digest like the actions; Dependabot does not update it. To refresh:
+        # HEAD https://public.ecr.aws/v2/docker/library/postgres/manifests/16-alpine
+        # and copy `docker-content-digest`. Keep the `dast` job on the same one.
+        image: public.ecr.aws/docker/library/postgres:16-alpine@sha256:32d89e53fae4fdd5b1dfc4d5b3bab30ddc63bc11828467ac89f80e4fcb9ae585
         env:
           POSTGRES_USER: mirach
           POSTGRES_PASSWORD: mirach
@@ -442,7 +449,8 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16-alpine
+        # Same image and digest as the `integration` job (see the note there, #400).
+        image: public.ecr.aws/docker/library/postgres:16-alpine@sha256:32d89e53fae4fdd5b1dfc4d5b3bab30ddc63bc11828467ac89f80e4fcb9ae585
         env:
           POSTGRES_USER: mirach
           POSTGRES_PASSWORD: mirach
