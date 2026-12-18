@@ -43,7 +43,7 @@ Quedan dos archivos en `~/mirach-respaldos` (o en `RESPALDO_DIR`): `mirach-<fech
 ```bash
 read -rs "ENCRYPTION_KEY?ENCRYPTION_KEY: "; export ENCRYPTION_KEY
 export RESPALDO_AGE_IDENTITY=~/.config/mirach-respaldo.txt
-pnpm api respaldo:verificar ~/mirach-respaldos/mirach-<fecha>.dump.age
+pnpm api respaldo:verificar "$(ls -t ~/mirach-respaldos/*.dump.age | head -1)"   # el más reciente; o la ruta exacta que mostró respaldo:crear
 unset ENCRYPTION_KEY
 ```
 

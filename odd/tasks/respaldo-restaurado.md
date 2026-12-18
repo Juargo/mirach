@@ -15,7 +15,7 @@ Objective: a backup of production that is proven to restore, decryption included
 | ID | Specs | Route | Status | Commit |
 |----|-------|-------|--------|--------|
 | T1 — `respaldo:crear` and `respaldo:verificar`, unit specs, runbook, local rehearsal | S1–S3, S5 | inline | done | see git log |
-| T2 — Production run by the owner and result in the issue | S1–S4 | owner | pending | |
+| T2 — Production run by the owner and result in the issue | S1–S4 | owner | done | see git log |
 
 Route evidence: one behavior, no writer reason.
 Risk: item 2 (handles production credentials and `ENCRYPTION_KEY`).
@@ -28,3 +28,5 @@ Risk: item 2 (handles production credentials and `ENCRYPTION_KEY`).
 - Not rehearsed: the Supabase side (TLS, session pooler, server version) and a restore into an empty Supabase project.
 - Independent check (2026-12-17): claims on read-only access, secrets, bad-restore detection, column coverage, schema fidelity and runbook hold. Two blockers, both on interruption: `verificar` could leave the restored folder when the signal reached only the node process, and `crear` left a `.parcial` file. Fixed with `alInterrumpir` (children stopped before cleaning). Recheck by the author with the signal sent only to node: 10 interruptions of `verificar` and 4 of `crear`, all exit 1 with nothing left.
 - Next: T2, run by the owner with `apps/api/docs/respaldo-runbook.md`.
+- T2 evidence (2026-12-17, owner): `respaldo:crear` against production through the Supabase session pooler with `pg_dump` 17.10 worked on the first try. `respaldo:verificar` on the 2026-12-18T00:55:29Z backup: 17 tables, content identical to the source, every encrypted column and blind index checked with 0 failures, `RESULTADO: correcto`. The first `verificar` attempt failed only because of a mistyped file name (the runbook's `<fecha>` placeholder is a redirection in zsh); the runbook now uses a command that picks the newest backup.
+- Still not rehearsed: a restore into an empty Supabase project.
