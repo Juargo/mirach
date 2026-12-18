@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.0](https://github.com/Juargo/mirach/compare/api-v0.24.0...api-v0.25.0) (2026-12-18)
+
+
+### Features
+
+* **api:** encrypted backup and tested restore ([#153](https://github.com/Juargo/mirach/issues/153)) ([#402](https://github.com/Juargo/mirach/issues/402)) ([fa6f2a5](https://github.com/Juargo/mirach/commit/fa6f2a5de163d974c8cfef9b44897b1b5c61a3a6))
+
 ## [0.24.0](https://github.com/Juargo/mirach/compare/api-v0.23.0...api-v0.24.0) (2026-12-16)
 
 
