@@ -15,6 +15,7 @@ Tu presupuesto 50/30/20 a partir de tus cartolas bancarias.
 
 Mirach te ayuda a entender en qué se va tu dinero. Toma los movimientos de tus cartolas de Banco de Chile, BancoEstado, BCI, Santander e Itaú, los clasifica y te muestra cómo va cada mes frente a la regla 50/30/20: Necesidades, Gustos y Ahorro.
 
+• Sube tu cartola en Excel o PDF desde tu teléfono y revisa sus movimientos antes de guardarlos.
 • Resumen de cada mes: lo que gastaste en cada grupo frente a su meta.
 • Navega entre meses para ver cómo cambian tus gastos.
 • Inicia sesión con tu cuenta de Google, sin crear otra contraseña.
@@ -22,7 +23,7 @@ Mirach te ayuda a entender en qué se va tu dinero. Toma los movimientos de tus 
 
 Mirach no mueve dinero, no se conecta a tu banco y nunca te pide claves bancarias: solo trabaja con las cartolas que tú subes. Sin anuncios y sin rastreo.
 
-Mirach está en fase beta. La carga de cartolas desde Android llega en una próxima versión.
+Mirach está en fase beta.
 
 ## Other fields
 
