@@ -41,7 +41,9 @@ struct PrivacyManifestTests {
     /// Purchase history is the one type with a second purpose: RevenueCat (ADR-012) also uses
     /// it for the sales statistics of its dashboard, so its documentation asks every app that
     /// ships the SDK to declare Analytics next to App Functionality. It is linked to the user
-    /// because the SDK is configured with the Mirach user id.
+    /// because the SDK is configured with the Mirach user id. Product interaction is the
+    /// product events the app sends to the Mirach API (ADR-011 §2, #389): stored with the
+    /// user id and used only for Analytics.
     @Test
     func declaresTheCollectedDataTypesLinkedToTheUserAndNeverForTracking() throws {
         let collected = try #require(try manifest()["NSPrivacyCollectedDataTypes"] as? [[String: Any]])
@@ -52,6 +54,7 @@ struct PrivacyManifestTests {
             "NSPrivacyCollectedDataTypeUserID": appFunctionality,
             "NSPrivacyCollectedDataTypeOtherFinancialInfo": appFunctionality,
             "NSPrivacyCollectedDataTypePurchaseHistory": appFunctionality + ["NSPrivacyCollectedDataTypePurposeAnalytics"],
+            "NSPrivacyCollectedDataTypeProductInteraction": ["NSPrivacyCollectedDataTypePurposeAnalytics"],
         ]
         let types = collected.compactMap { $0["NSPrivacyCollectedDataType"] as? String }
         #expect(Set(types) == Set(purposes.keys))
