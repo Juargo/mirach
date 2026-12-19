@@ -141,6 +141,15 @@ overrides:
   # de ella el 2026-12-06: ya no necesita dispensa en `minimumReleaseAgeExclude`.
   cross-spawn: '>=7.1.2 <8.0.0'
 
+  # --- 2026-12-18 ---
+  # Not a security floor: a compatibility pin. @napi-rs/wasm-runtime accepts
+  # @emnapi/runtime 2.0.0 betas as a peer, so re-resolving the lockfile picked
+  # 2.0.0-beta.3 while @emnapi/core stayed on 1.11.3. The mismatched pair
+  # breaks `astro check` in apps/landing (via @astrojs/check > astro2tsx) with
+  # "this.bridge.setLastError is not a function". Keeps runtime on the same
+  # 1.x line as core. Remove when astro2tsx moves core to 2.x as well.
+  '@emnapi/runtime': '>=1.11.3 <2.0.0'
+
 # ADR-006 — defensas de instalación. Viven ACÁ, no en `.npmrc`: pnpm 11 lee sus
 # settings de este archivo. Declararlos en `.npmrc` los deja INERTES sin ningún
 # error (verificado el 2026-09-04 — ver el encabezado de `.npmrc`).
