@@ -10,13 +10,13 @@ Hay dos temas, claro y oscuro. Las apps siguen el tema del sistema; no hay selec
 
 | Tema | Fondo | Tarjeta | Tinta | Tinta secundaria | Borde |
 |---|---|---|---|---|---|
-| Claro | `#ffffff` | `#f6f7f8` | `#1a1c23` | `#6b7080` | `#e1e3e8` |
-| Oscuro | `#1c1e24` | `#262930` | `#ecedf0` | `#a3a8b5` | `#41454f` |
+| Claro | `#faf7f2` | `#f2ede4` | `#26211b` | `#6e665c` | `#e3dccf` |
+| Oscuro | `#1f1c18` | `#2a2621` | `#f0ebe3` | `#b3a999` | `#484139` |
 
 **Key Characteristics:**
 - Todo color es un token con valor en ambos temas; ningún componente decide un color según el tema.
-- La acción primaria usa la tinta como relleno (`primary`) y el fondo como texto encima (`primary-foreground`). No hay un color de acento aparte.
-- Contraste mínimo en ambos temas: WCAG 2.x AA (texto 4.5:1, elementos no textuales 3:1). Lo verifica `scripts/check-design-tokens.mjs` (`pnpm design:check`), que corre en CI junto con la paridad entre temas. Hoy tiene una excepción conocida: texto de fondo sobre el relleno de Ahorro en claro (3.51:1).
+- La paleta es «Arena»: fondos cálidos de papel y un acento tierra. La acción primaria usa ese acento como relleno (`primary`: `#7a4a28` en claro, `#dba779` en oscuro) y `primary-foreground` como texto encima (`#ffffff` en claro, `#1f1c18` en oscuro). Es el único color de acento; no se usa en buckets ni en el semáforo.
+- Contraste mínimo en ambos temas: WCAG 2.x AA (texto 4.5:1, elementos no textuales 3:1). Lo verifica `scripts/check-design-tokens.mjs` (`pnpm design:check`), que corre en CI junto con la paridad entre temas. Hoy tiene una excepción conocida: texto de fondo sobre el relleno de Ahorro en claro (3.28:1).
 - Tipografía: Inter es la única familia; las dos apps la empaquetan (Regular, Medium, SemiBold, Bold) y la fuente del sistema es solo fallback. Todas las cifras, fechas y montos usan dígitos tabulares (`tnum`). La landing es la única excepción (ver "Excepción tipográfica de la landing").
 - Bordes de 1px nítidos en lugar de contenedores flotantes, sin sombras.
 - Esquinas cuadradas: el único radio es `radius.base = 0`.

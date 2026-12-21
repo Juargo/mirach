@@ -39,7 +39,7 @@ struct HalfDonutPresentation {
         inner = Self.segments(buckets, whole: 0, weight: { $0.metaBp }, label: { $0.metaBp })
     }
 
-    /// White on jade is 3.51:1: the documented contrast exception puts Ahorro's outer label on `foreground`.
+    /// The background color on jade is 3.28:1: the documented contrast exception puts Ahorro's outer label on `foreground`.
     static func outerLabelOnBackground(_ bucket: Bucket) -> Bool {
         bucket != .ahorro
     }
