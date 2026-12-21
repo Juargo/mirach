@@ -83,7 +83,7 @@ fun HalfDonut(fills: List<Color>, realBp: List<Int?>, targetBp: List<Int>, modif
     val target = donutSegments(targetBp)
     Canvas(modifier.size(150.dp, 300.dp).clipToBounds().clearAndSetSemantics {}) {
         val center = Offset(size.width, size.height / 2)
-        // White on the jade of Ahorro is 3.51:1: the documented contrast exception uses the dark text there.
+        // The background color on the jade of Ahorro is 3.28:1: the documented contrast exception uses the dark text there.
         // The track shows through where the month has income left unspent.
         val trackMiddle = (outerRing.outerRadius * (1 + outerRing.innerRatio) / 2).dp.toPx()
         drawArc(

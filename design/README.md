@@ -72,7 +72,7 @@ Excepción conocida, reportada al dueño del diseño y sin cambiar aquí. Las ap
 
 | Par | Tema | Razón | Mínimo |
 |---|---|---|---|
-| Etiqueta del gráfico (`base.background`) sobre `bucket.ahorro` | claro | 3,51 | 4,5 |
+| Etiqueta del gráfico (`base.background`) sobre `bucket.ahorro` | claro | 3,28 | 4,5 |
 
 ## Historia
 

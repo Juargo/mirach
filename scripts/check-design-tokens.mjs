@@ -81,7 +81,7 @@ const pairs = [
 // Known exceptions: real Figma pairs below threshold, reported to the owner (values are NOT changed here).
 // Key: "<theme> <fg> on <bg>". Each one is also listed in design/README.md.
 const KNOWN_EXCEPTIONS = new Set([
-  // Chart percentage label over the Ahorro slice in light mode (3.51:1).
+  // Chart percentage label over the Ahorro slice in light mode (3.28:1).
   'light base.background on bucket.ahorro',
 ]);
 const results = [];
